@@ -10,6 +10,20 @@ const TABLES = ['transactions', 'wallets', 'categories', 'budgets'];
 const TYPE_LABEL = {expense: 'Expense', income: 'Income', transfer: 'Transfer'};
 const EMOJIS = '🍜 ☕ 🍺 🛒 🛵 🚗 ⛽ 🏠 💡 📱 🌐 🛍️ 👕 💄 🎮 🎬 ✈️ 💊 🏋️ 📚 👪 👶 🐶 🎁 💼 📈 🏦 💰 💵 💳 🐷 🔧 ❤️ 📦'.split(' ');
 const WD = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
+const WD_LONG = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];
+const TITLES = {activity: 'Activity', insights: 'Insights', settings: 'Settings'};
+
+/* Line icons (24×24, stroke) */
+const ICON = {
+  home: '<path d="M3 10.5 12 3l9 7.5V20a1 1 0 0 1-1 1h-5v-6h-6v6H4a1 1 0 0 1-1-1z"/>',
+  activity: '<path d="M8 6h13M8 12h13M8 18h13"/><circle cx="3.5" cy="6" r="1"/><circle cx="3.5" cy="12" r="1"/><circle cx="3.5" cy="18" r="1"/>',
+  insights: '<path d="M21 12a9 9 0 1 1-9-9v9z"/><path d="M15 3.4A9 9 0 0 1 20.6 9H15z"/>',
+  settings: '<path d="M4 7h9M17 7h3M4 17h3M11 17h9"/><circle cx="15" cy="7" r="2"/><circle cx="9" cy="17" r="2"/>',
+  plus: '<path d="M12 5v14M5 12h14"/>',
+  arrowIn: '<path d="M17 7 7 17M7 9v8h8"/>',
+  arrowOut: '<path d="M7 17 17 7M9 7h8v8"/>'
+};
+const svg = (n, cls = 'i') => `<svg class="${cls}" viewBox="0 0 24 24" aria-hidden="true">${ICON[n]}</svg>`;
 const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
 const CURRENCY = '₫';
 
@@ -32,6 +46,8 @@ let S = {
 };
 let curMonth = today().slice(0, 7);
 let tab = 'home';
+let actView = 'list';     // Activity: list | calendar
+let insView = 'reports';  // Insights: reports | budgets
 let repType = 'expense';
 let selDay = today();
 let charts = {};
@@ -184,13 +200,13 @@ function syncReady() { return !!(S.sync.url && S.sync.key); }
 
 function setSyncUI() {
   const b = $('syncBtn'); const n = pendingCount(); let txt, cls = '';
-  if (!syncReady()) txt = '💾 Local only';
-  else if (syncing) txt = '🔄 Syncing…';
-  else if (!navigator.onLine) { txt = '📴 Offline' + (n ? ' · ' + n + ' pending' : ''); cls = n ? 'warn' : ''; }
-  else if (S.sync.lastError) { txt = '⚠️ Sync error'; cls = 'err'; }
-  else if (n) { txt = '⏳ ' + n + ' pending'; cls = 'warn'; }
-  else txt = '☁️ Synced';
-  b.textContent = txt; b.className = 'sync ' + cls;
+  if (!syncReady()) txt = 'Local only';
+  else if (syncing) { txt = 'Syncing…'; cls = 'busy'; }
+  else if (!navigator.onLine) { txt = n ? `Offline · ${n}` : 'Offline'; cls = n ? 'warn' : ''; }
+  else if (S.sync.lastError) { txt = 'Sync error'; cls = 'err'; }
+  else if (n) { txt = `${n} pending`; cls = 'warn'; }
+  else { txt = 'Synced'; cls = 'ok'; }
+  b.innerHTML = `<i class="dot"></i>${txt}`; b.className = 'sync ' + cls;
   const info = $('syncInfo'); if (info) info.innerHTML = syncInfoHtml();
 }
 function syncInfoHtml() {
@@ -273,70 +289,100 @@ async function sync(manual) {
 /* ================= Rendering ================= */
 function go(t) { tab = t; render(); window.scrollTo(0, 0); }
 function render() {
-  document.querySelectorAll('nav.tabs button').forEach(b => b.classList.toggle('on', b.dataset.tab === tab));
+  document.querySelectorAll('nav.tabs button[data-tab]').forEach(b => b.classList.toggle('on', b.dataset.tab === tab));
+  const h = new Date().getHours();
+  $('hdTitle').textContent = tab === 'home' ? (h < 12 ? 'Good morning' : h < 18 ? 'Good afternoon' : 'Good evening') : TITLES[tab];
+  $('hdSub').textContent = tab === 'home' ? WD_LONG[new Date().getDay()] + ', ' + fmtDate(today()) : '';
   $('monthBar').classList.toggle('hidden', tab === 'settings');
   $('monthLabel').textContent = monthName(curMonth);
   Object.values(charts).forEach(c => c.destroy()); charts = {};
-  ({home: renderHome, cal: renderCal, tx: renderTx, report: renderReport, budget: renderBudget, settings: renderSettings})[tab]($('view'));
+  ({home: renderHome, activity: renderActivity, insights: renderInsights, settings: renderSettings})[tab]($('view'));
 }
 
 function txItem(t, showDate = true) {
   let icon, color, name, sign, cls, where;
   if (t.type === 'transfer') {
-    icon = '🔁'; color = '#2563eb'; name = 'Transfer'; cls = 'tr'; sign = '';
+    icon = '🔁'; color = '#3b82f6'; name = 'Transfer'; cls = 'tr'; sign = '';
     where = walletName(t.walletId) + ' → ' + walletName(t.toWalletId);
   } else {
     const c = catOf(t.categoryId); icon = c.icon; color = safeColor(c.color); name = c.name;
-    cls = t.type === 'income' ? 'inc' : 'exp'; sign = t.type === 'income' ? '+' : '−'; where = walletName(t.walletId);
+    cls = t.type === 'income' ? 'inc' : ''; sign = t.type === 'income' ? '+' : '−'; where = walletName(t.walletId);
   }
   const sub = [showDate ? fmtDate(t.date) : '', where, t.note].filter(Boolean).join(' · ');
   return `<div class="tx" data-tx="${esc(t.id)}">
-    <div class="ico" style="background:${color}22">${esc(icon)}</div>
+    <div class="ico" style="background:${color}1f">${esc(icon)}</div>
     <div class="mid"><div class="name">${esc(name)}</div><div class="sub">${esc(sub)}</div></div>
     <div class="amt ${cls}">${sign}${fmt(t.amount)}</div></div>`;
 }
 
-function progress(a, l) {
+function progress(a, l, color) {
   const p = l > 0 ? Math.min(100, a / l * 100) : 0;
-  const col = a > l ? 'var(--exp)' : p >= 80 ? '#d97706' : 'var(--inc)';
+  const col = color || (a > l ? 'var(--exp)' : p >= 80 ? 'var(--warn)' : 'var(--inc)');
   return `<div class="bar"><i style="width:${p}%;background:${col}"></i></div>`;
 }
 
 function budgetAlerts() {
   return live('budgets').map(b => {
     const sp = spent(b.categoryId, curMonth), pct = b.limit > 0 ? sp / b.limit * 100 : 0, n = esc(catOf(b.categoryId).name);
-    if (pct >= 100) return `<div class="alert">⚠️ <b>${n}</b> is over budget by ${fmtShort(sp - b.limit)} (${pct.toFixed(0)}%)</div>`;
-    if (pct >= 80) return `<div class="alert warn">🔔 <b>${n}</b> has used ${pct.toFixed(0)}% of its budget</div>`;
+    if (pct >= 100) return `<div class="alert">⚠️ <span><b>${n}</b> is over budget by ${fmtShort(sp - b.limit)} (${pct.toFixed(0)}%)</span></div>`;
+    if (pct >= 80) return `<div class="alert warn">🔔 <span><b>${n}</b> has used ${pct.toFixed(0)}% of its budget</span></div>`;
     return '';
   }).join('');
 }
 
-/* ================= Tab: Overview ================= */
+const emptyState = (ill, text) => `<div class="empty"><span class="ill">${ill}</span>${text}</div>`;
+
+/* ================= Tab: Home ================= */
 function renderHome(v) {
   const wallets = live('wallets');
   const total = wallets.reduce((s, w) => s + walletBalance(w.id), 0);
   const {inc, exp} = sums(monthTx());
-  const recent = sortTx(live('transactions')).slice(0, 6);
+  const prev = sums(monthTx(shiftMonth(curMonth, -1)));
+  const pctChange = (a, b) => b ? Math.round((a - b) / b * 100) : null;
+  const delta = d => d === null ? '<div class="delta">No data last month</div>'
+    : `<div class="delta ${d > 0 ? 'up' : d < 0 ? 'down' : ''}">${d > 0 ? '▲' : d < 0 ? '▼' : '='} ${Math.abs(d)}% vs last month</div>`;
+
+  const by = {};
+  monthTx().filter(t => t.type === 'expense').forEach(t => by[t.categoryId] = (by[t.categoryId] || 0) + +t.amount);
+  const top = Object.entries(by).sort((a, b) => b[1] - a[1]).slice(0, 4);
+  const max = top.length ? top[0][1] : 1;
+  const recent = sortTx(live('transactions')).slice(0, 5);
+  const alerts = budgetAlerts();
+
   v.innerHTML = `
-  <div class="card">
-    <div class="muted">Total balance</div>
-    <div class="big ${total < 0 ? 'exp' : ''}">${fmt(total)}</div>
+  <div class="hero">
+    <div class="lbl">Total balance</div>
+    <div class="amt-xl">${fmt(total)}</div>
     <div class="chips">${wallets.map(w => { const b = walletBalance(w.id);
       return `<div class="chip" data-wallet="${esc(w.id)}"><div>${esc(w.icon)} ${esc(w.name)}</div><b class="${b < 0 ? 'exp' : ''}">${fmt(b)}</b></div>`; }).join('')}</div>
   </div>
-  <div class="card">
-    <h3>${esc(monthName(curMonth))}</h3>
-    <div class="grid3">
-      <div><div class="muted">Income</div><b class="inc">${fmtShort(inc)}</b></div>
-      <div><div class="muted">Expenses</div><b class="exp">${fmtShort(exp)}</b></div>
-      <div><div class="muted">Net</div><b class="${inc - exp < 0 ? 'exp' : 'inc'}">${fmtShort(inc - exp)}</b></div>
-    </div>
-    ${budgetAlerts()}
+  <div class="tiles">
+    <div class="tile in"><div class="tico">${svg('arrowIn')}</div><div class="muted">Income</div><div class="v">${fmtShort(inc)}</div>${delta(pctChange(inc, prev.inc))}</div>
+    <div class="tile out"><div class="tico">${svg('arrowOut')}</div><div class="muted">Expenses</div><div class="v">${fmtShort(exp)}</div>${delta(pctChange(exp, prev.exp))}</div>
   </div>
-  <div class="card">
-    <div class="row" style="margin-bottom:4px"><h3 style="margin:0">Recent transactions</h3><button class="btn sm" data-tab="tx">See all</button></div>
-    ${recent.length ? recent.map(t => txItem(t)).join('') : '<div class="empty">No transactions yet.<br>Tap + to add one.</div>'}
-  </div>`;
+  ${alerts ? `<div class="card" style="padding:4px 12px 12px">${alerts}</div>` : ''}
+  ${top.length ? `<div class="sec"><h3>Top spending</h3><button class="link" data-goto="insights:reports">See report</button></div>
+  <div class="card spend">${top.map(([id, a]) => { const c = catOf(id);
+    return `<div><div class="row"><span>${esc(c.icon)} ${esc(c.name)}</span><b>${fmt(a)}</b></div>${progress(a, max, catColor(id))}</div>`; }).join('<div style="height:8px"></div>')}</div>` : ''}
+  <div class="sec"><h3>Recent</h3><button class="link" data-goto="activity:list">See all</button></div>
+  <div class="card" style="padding:4px 16px">${recent.length ? recent.map(t => txItem(t)).join('') : emptyState('🧾', 'No transactions yet.<br>Tap + to add your first one.')}</div>`;
+}
+
+/* ================= Tab: Activity (list + calendar) ================= */
+function segHtml(id, items, cur, attr) {
+  return `<div class="seg top" id="${id}">${items.map(([k, l]) => `<button data-${attr}="${k}" class="${cur === k ? 'on' : ''}">${l}</button>`).join('')}</div>`;
+}
+function renderActivity(v) {
+  v.innerHTML = segHtml('actSeg', [['list', 'List'], ['calendar', 'Calendar']], actView, 'act') + '<div id="actBody"></div>';
+  $('actSeg').onclick = e => { const b = e.target.closest('[data-act]'); if (b) { actView = b.dataset.act; renderActivity(v); } };
+  if (actView === 'list') renderTx($('actBody')); else renderCal($('actBody'));
+}
+
+/* ================= Tab: Insights (reports + budgets) ================= */
+function renderInsights(v) {
+  v.innerHTML = segHtml('insSeg', [['reports', 'Reports'], ['budgets', 'Budgets']], insView, 'ins') + '<div id="insBody"></div>';
+  $('insSeg').onclick = e => { const b = e.target.closest('[data-ins]'); if (b) { insView = b.dataset.ins; render(); } };
+  if (insView === 'reports') renderReport($('insBody')); else renderBudget($('insBody'));
 }
 
 /* ================= Tab: Calendar ================= */
@@ -496,20 +542,23 @@ function renderReport(v) {
   </div>`;
 
   if (!window.Chart) return;
+  const css = getComputedStyle(document.documentElement), cv = n => css.getPropertyValue(n).trim();
+  Chart.defaults.font.family = "'Jakarta', system-ui, sans-serif";
+  Chart.defaults.color = cv('--muted');
   if (rows.length) {
     charts.pie = new Chart($('pie'), {
       type: 'doughnut',
-      data: {labels: rows.map(r => catOf(r[0]).name), datasets: [{data: rows.map(r => r[1]), backgroundColor: rows.map(r => catColor(r[0])), borderWidth: 2}]},
+      data: {labels: rows.map(r => catOf(r[0]).name), datasets: [{data: rows.map(r => r[1]), backgroundColor: rows.map(r => catColor(r[0])), borderWidth: 3, borderColor: cv('--card'), borderRadius: 6}]},
       options: {maintainAspectRatio: false, cutout: '62%', plugins: {legend: {display: false}, tooltip: {callbacks: {label: c => ' ' + c.label + ': ' + fmt(c.raw)}}}}
     });
   }
   charts.bar = new Chart($('barc'), {
     type: 'bar',
     data: {labels: months.map(m => MONTHS[Number(m.slice(5)) - 1]),
-      datasets: [{label: 'Income', data: ms.map(s => s.inc), backgroundColor: '#16a34a', borderRadius: 4},
-                 {label: 'Expenses', data: ms.map(s => s.exp), backgroundColor: '#dc2626', borderRadius: 4}]},
-    options: {maintainAspectRatio: false, scales: {y: {ticks: {callback: x => fmtShort(x)}}},
-      plugins: {tooltip: {callbacks: {label: c => ' ' + c.dataset.label + ': ' + fmt(c.raw)}}}}
+      datasets: [{label: 'Income', data: ms.map(s => s.inc), backgroundColor: cv('--inc'), borderRadius: 8, borderSkipped: false, maxBarThickness: 18},
+                 {label: 'Expenses', data: ms.map(s => s.exp), backgroundColor: cv('--exp'), borderRadius: 8, borderSkipped: false, maxBarThickness: 18}]},
+    options: {maintainAspectRatio: false, scales: {x: {grid: {display: false}, border: {display: false}}, y: {grid: {color: cv('--line')}, border: {display: false}, ticks: {callback: x => fmtShort(x)}}},
+      plugins: {legend: {labels: {usePointStyle: true, pointStyle: 'rectRounded'}}, tooltip: {callbacks: {label: c => ' ' + c.dataset.label + ': ' + fmt(c.raw)}}}}
   });
 }
 
@@ -783,7 +832,11 @@ function openBudgetForm(b) {
 /* ================= Events ================= */
 $('prevM').onclick = () => { curMonth = shiftMonth(curMonth, -1); render(); };
 $('nextM').onclick = () => { curMonth = shiftMonth(curMonth, 1); render(); };
-$('fab').onclick = () => openTxForm(null, tab === 'cal' ? selDay : null);
+$('fab').onclick = () => openTxForm(null, tab === 'activity' && actView === 'calendar' ? selDay : null);
+document.querySelectorAll('nav.tabs button[data-tab]').forEach(b => {
+  const t = b.dataset.tab; b.innerHTML = svg(t) + ({home: 'Home', activity: 'Activity', insights: 'Insights', settings: 'Settings'})[t];
+});
+$('fab').innerHTML = svg('plus');
 $('monthLabel').onclick = openMonthPicker;
 $('syncBtn').onclick = () => syncReady() ? sync(true) : go('settings');
 $('modal').addEventListener('click', e => {
@@ -793,10 +846,11 @@ $('modal').addEventListener('click', e => {
 });
 document.addEventListener('click', e => {
   if (e.target.closest('#modal')) return;
-  const el = e.target.closest('[data-day],[data-tab],[data-tx],[data-wallet],[data-cat],[data-budget],[data-rep]');
+  const el = e.target.closest('[data-day],[data-goto],[data-tab],[data-tx],[data-wallet],[data-cat],[data-budget],[data-rep]');
   if (!el) return;
   const d = el.dataset;
-  if (d.day) { selDay = d.day; renderCal($('view'), true); }
+  if (d.day) { selDay = d.day; renderCal($('actBody'), true); }
+  else if (d.goto) { const [t, sub] = d.goto.split(':'); if (t === 'activity') actView = sub; if (t === 'insights') insView = sub; go(t); }
   else if (d.tab) go(d.tab);
   else if (d.tx) openTxForm(byId('transactions', d.tx));
   else if (d.wallet) openWalletForm(byId('wallets', d.wallet));

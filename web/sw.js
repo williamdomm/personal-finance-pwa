@@ -10,7 +10,8 @@
 const VERSION = 'dev-1';
 const CACHE = 'pf-' + VERSION;
 const ASSETS = ['./', './index.html', './style.css', './app.js', './vendor/chart.umd.js',
-  './manifest.webmanifest', './icons/icon-192.png', './icons/icon-512.png'];
+  './manifest.webmanifest', './icons/icon-192.png', './icons/icon-512.png',
+  './vendor/fonts/plus-jakarta-sans.woff2', './vendor/fonts/plus-jakarta-sans-vietnamese.woff2'];
 
 self.addEventListener('install', e => {
   // cache: 'reload' → bypass the HTTP cache so we always get the latest files from the server
