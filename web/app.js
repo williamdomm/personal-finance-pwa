@@ -626,7 +626,7 @@ function renderSettings(v) {
   <div class="card">
     <h3>🏦 Bank notifications</h3>
     ${isNative() ? `<div class="muted" id="notifState">Checking…</div>
-      <div class="hint">The app reads balance-change notifications from your bank and e-wallet apps (even when it's closed) and puts them in the Bank inbox for you to confirm. Nothing leaves your phone.</div>
+      <div class="hint">The app reads balance-change notifications from your bank and e-wallet apps (even when it's closed) and puts them in the Bank inbox for you to confirm. Nothing leaves your phone.<br>Switch greyed out? Android 13+: Settings → Apps → Finance → ⋮ → <b>Allow restricted settings</b>.</div>
       <div class="actions"><button class="btn" id="openInbox">📥 Inbox (${S.inbox.length})</button><button class="btn pri" id="notifBtn">Enable access</button></div>`
     : `<div class="hint" style="margin-top:0">Install the <b>Android app</b> to capture bank notifications automatically. On any device you can also <b>share</b> or <b>paste</b> a bank SMS into the Bank inbox.</div>
       <div class="actions"><a class="btn" href="${APK_URL}" target="_blank" rel="noopener" style="text-decoration:none;text-align:center">⬇️ Android app</a><button class="btn pri" id="openInbox">📥 Inbox (${S.inbox.length})</button></div>`}
