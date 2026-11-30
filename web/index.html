@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="en" data-theme="light">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
@@ -40,12 +40,15 @@
   <button data-tab="settings" aria-label="Settings"></button>
 </nav>
 
+<button id="bubble" class="hidden" aria-label="Quick add"></button>
+
 <div id="modal" class="modal hidden"><div class="sheet" id="modalBody"></div></div>
 <div id="loading" class="hidden"><div class="spinner"></div></div>
 <div id="toast"></div>
 <input type="file" id="importFile" accept=".json,application/json" class="hidden">
 
 <script src="vendor/chart.umd.js"></script>
+<script src="i18n.js"></script>
 <script src="bank-parser.js"></script>
 <script src="quick-parser.js"></script>
 <script src="app.js"></script>

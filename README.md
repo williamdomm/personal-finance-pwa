@@ -32,6 +32,10 @@ It's a Progressive Web App (PWA): install it straight from Chrome on Android or 
 - **Quick add in plain language**: type or say “hôm qua phở 45k tiền mặt, cafe 30k” → two transactions
   - Offline rule-based parser for everyday notes (amounts like 45k / 1tr2 / 2 triệu, dates, wallets, categories)
   - Longer sentences: **Gemini Nano** on-device (Android app, supported phones) or **Gemini** online via your Apps Script
+- **Floating quick-add button**: drag it anywhere, it snaps to the nearest edge and remembers its place. Tap to open quick add, hold to speak
+  - Quick add sheet: plain-language input, one-tap repeat of your frequent transactions (with Undo), category shortcuts
+- **English / Vietnamese** interface (default follows the phone's language)
+- **Light / dark theme**: Auto (dark 6 pm–6 am), System, Light or Dark
 - **Default wallet** setting (Bank by default)
 - **Manual backup**: export and import a JSON file
 
@@ -44,6 +48,7 @@ web/                     The PWA (plain HTML/CSS/JS, no build step)
   manifest.webmanifest   Install metadata
   vendor/chart.umd.js    Chart.js 4.4.1 (MIT), bundled for offline use
   icons/
+web/i18n.js              English / Vietnamese texts
 web/bank-parser.js       Parses Vietnamese bank / e-wallet messages (offline)
 web/quick-parser.js      Parses quick-add notes like "phở 45k tiền mặt" (offline)
 android/                 Capacitor Android project + native notification listener
