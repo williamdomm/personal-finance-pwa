@@ -175,6 +175,17 @@ main { padding: 6px 16px calc(var(--nav-h) + 40px + env(safe-area-inset-bottom))
 .spend .row { padding: 7px 0; font-size: 14px; }
 .spend .bar { margin-top: 6px; height: 6px; }
 
+/* Bank inbox */
+.inbox-banner {
+  width: 100%; display: flex; align-items: center; gap: 12px; text-align: left; border: 0; margin-bottom: 14px;
+  background: var(--card); border-radius: 20px; padding: 12px 14px; box-shadow: var(--shadow); border-left: 4px solid var(--pri);
+}
+.inbox-banner .ib-ico { font-size: 24px; }
+.inbox-banner small { color: var(--muted); font-size: 12.5px; }
+.inbox-banner .go { margin-left: auto; color: var(--pri); font-weight: 700; font-size: 13.5px; white-space: nowrap; }
+.ib + .ib { border-top: 1px solid var(--line); }
+.ib-act { display: flex; gap: 8px; justify-content: flex-end; margin: -2px 0 12px; }
+
 /* ---------- Bottom navigation ---------- */
 nav.tabs {
   position: fixed; z-index: 6; left: 50%; transform: translateX(-50%);
@@ -211,7 +222,11 @@ input, select {
   width: 100%; padding: 13px 14px; border: 1.5px solid var(--line); border-radius: 14px; font: inherit; font-size: 16px;
   background: var(--card-2); color: var(--text); outline: none; transition: border-color .15s, background .15s;
 }
-input:focus, select:focus { border-color: var(--pri); background: var(--card); }
+textarea {
+  width: 100%; padding: 12px 14px; border: 1.5px solid var(--line); border-radius: 14px; font: inherit; font-size: 15px;
+  background: var(--card-2); color: var(--text); outline: none; resize: vertical;
+}
+input:focus, select:focus, textarea:focus { border-color: var(--pri); background: var(--card); }
 input[type=color] { height: 48px; padding: 5px; }
 input.money { font-size: 30px; font-weight: 800; text-align: center; letter-spacing: -.02em; border: 0; background: transparent; padding: 6px; }
 .hint { font-size: 12.5px; color: var(--muted); margin-top: 6px; }

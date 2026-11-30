@@ -1,0 +1,8 @@
+{
+  "appId": "io.github.williamdomm.personalfinance",
+  "appName": "Finance",
+  "webDir": "web",
+  "android": {
+    "backgroundColor": "#f4f5fa"
+  }
+}

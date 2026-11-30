@@ -25,6 +25,11 @@ It's a Progressive Web App (PWA): install it straight from Chrome on Android or 
 - **Budgets**: monthly limits per category, with warnings at 80% and when you go over
 - **Fully offline**: data is stored in IndexedDB on the device
 - **Google Sheets sync**: changes are pushed automatically when online; on a new device, just enter your URL and key
+- **Bank inbox**: balance-change messages from your bank become draft transactions you confirm with one tap
+  - **Android app** reads bank / e-wallet notifications automatically (even when closed)
+  - On any device: share or paste a bank SMS into the app
+  - Category is guessed from the description and learns from your past choices
+- **Default wallet** setting (Bank by default)
 - **Manual backup**: export and import a JSON file
 
 ## Project structure
@@ -36,7 +41,10 @@ web/                     The PWA (plain HTML/CSS/JS, no build step)
   manifest.webmanifest   Install metadata
   vendor/chart.umd.js    Chart.js 4.4.1 (MIT), bundled for offline use
   icons/
+web/bank-parser.js       Parses Vietnamese bank / e-wallet messages (offline)
+android/                 Capacitor Android project + native notification listener
 apps-script/Code.gs      Sync server (Google Apps Script bound to a Google Sheet)
+tests/                   Parser tests (npm test)
 scripts/bump-version.sh  Bumps the app version for manual deploys
 .github/workflows/       Automatic deploy to GitHub Pages
 netlify.toml             Config for deploying via Netlify
@@ -57,6 +65,17 @@ On Netlify, choose **Add new project → Import from Git** and pick this repo. `
 
 ### Option 3: Manual drag & drop
 Run `./scripts/bump-version.sh`, then drag the `web/` folder onto https://app.netlify.com/drop.
+
+## Android app (bank notifications)
+
+A PWA can't read other apps' notifications, so the same web app is also packaged as a native Android app with [Capacitor](https://capacitorjs.com/). A small native `NotificationListenerService` (`android/app/src/main/java/.../BankNotificationListener.java`) queues notifications that look like account movements; the web app reads the queue and shows each one in the **Bank inbox**.
+
+- Every push to `main` builds the APK with GitHub Actions (`.github/workflows/android.yml`) and publishes it as a release.
+- **Download:** https://github.com/williamdomm/personal-finance-pwa/releases/latest/download/personal-finance.apk
+- After installing: **Settings → Bank notifications → Enable access**, and turn on *Finance*.
+- iPhone doesn't allow any app to read other apps' notifications; use share/paste there.
+
+The APK is signed with a key committed to the repo (`android/app/sideload.keystore`) so updates install over the previous version. Use a private key stored in GitHub Secrets before publishing to Google Play.
 
 ## Updating the app
 
@@ -82,6 +101,15 @@ Each user needs **their own Google Sheet and sync key**. Never share your sync k
 - Every record has an `id`, an `updatedAt` timestamp and a `deleted` flag. Deletes are "soft" (`deleted = 1`), so other devices learn about them too.
 - Local changes are flagged as pending and pushed when online. The server returns everything changed on other devices since the previous sync, tracked with a `syncedAt` cursor.
 - Conflicts are resolved with **last write wins**, based on `updatedAt`.
+
+## Development
+
+```bash
+npm install
+npm test                      # bank message parser tests
+cd web && python3 -m http.server 8080   # run the web app at http://localhost:8080
+npm run android:build         # needs Android SDK + JDK 21 locally (CI does this for you)
+```
 
 ## Run locally
 

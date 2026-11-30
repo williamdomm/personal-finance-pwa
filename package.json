@@ -1,0 +1,18 @@
+{
+  "name": "personal-finance-pwa",
+  "version": "1.1.0",
+  "private": true,
+  "description": "Offline-first personal finance PWA with Google Sheets sync and an Android build that reads bank notifications",
+  "scripts": {
+    "test": "node --test tests/*.test.js",
+    "android:sync": "cap sync android",
+    "android:build": "cap sync android && cd android && ./gradlew assembleDebug"
+  },
+  "dependencies": {
+    "@capacitor/android": "8.6.3",
+    "@capacitor/core": "8.6.3"
+  },
+  "devDependencies": {
+    "@capacitor/cli": "8.6.3"
+  }
+}

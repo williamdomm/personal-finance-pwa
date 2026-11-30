@@ -42,8 +42,13 @@ const SEED_WALLETS = [['w_cash', 'Cash', '💵'], ['w_bank', 'Bank', '🏦']];
 
 let S = {
   transactions: [], wallets: [], categories: [], budgets: [], seeded: false,
-  sync: {url: '', key: '', serverTs: 0, lastSync: 0, lastError: ''}
+  sync: {url: '', key: '', serverTs: 0, lastSync: 0, lastError: ''},
+  prefs: {defaultWallet: 'w_bank'},
+  inbox: [],      // transactions detected from bank messages, waiting for confirmation (this device only)
+  inboxSeen: []   // ids already handled, so the same message is never offered twice
 };
+const APK_URL = 'https://github.com/williamdomm/personal-finance-pwa/releases/latest/download/personal-finance.apk';
+const isNative = () => !!(window.Capacitor && window.Capacitor.isNativePlatform && window.Capacitor.isNativePlatform());
 let curMonth = today().slice(0, 7);
 let tab = 'home';
 let actView = 'list';     // Activity: list | calendar
@@ -144,6 +149,10 @@ const byId = (t, id) => S[t].find(r => r.id === id);
 function catOf(id) { return byId('categories', id) || {name: '(Unknown)', icon: '❔', color: '#94a3b8'}; }
 function catColor(id) { return safeColor(catOf(id).color); }
 function walletName(id) { const w = byId('wallets', id); return w ? w.name : '(Unknown)'; }
+function defaultWalletId() {
+  const ws = live('wallets');
+  return (ws.find(w => w.id === S.prefs.defaultWallet) || ws.find(w => w.id === 'w_bank') || ws[0] || {}).id;
+}
 function monthTx(m = curMonth) { return live('transactions').filter(t => ym(t.date) === m); }
 function sortTx(list) { return [...list].sort((a, b) => (b.date + b.createdAt).localeCompare(a.date + a.createdAt)); }
 function sums(list) {
@@ -349,7 +358,9 @@ function renderHome(v) {
   const recent = sortTx(live('transactions')).slice(0, 5);
   const alerts = budgetAlerts();
 
+  const nIn = S.inbox.length;
   v.innerHTML = `
+  ${nIn ? `<button class="inbox-banner" data-inbox="1"><span class="ib-ico">📥</span><span><b>${nIn} new transaction${nIn > 1 ? 's' : ''}</b><br><small>detected from your bank</small></span><span class="go">Review ›</span></button>` : ''}
   <div class="hero">
     <div class="lbl">Total balance</div>
     <div class="amt-xl">${fmt(total)}</div>
@@ -607,6 +618,20 @@ function renderSettings(v) {
     </div>
   </div>
   <div class="card">
+    <h3>⚙️ Preferences</h3>
+    <label class="f" style="margin-top:0">Default wallet</label>
+    <select id="defWallet">${live('wallets').map(w => `<option value="${esc(w.id)}" ${w.id === defaultWalletId() ? 'selected' : ''}>${esc(w.icon)} ${esc(w.name)}</option>`).join('')}</select>
+    <div class="hint">Pre-selected when you add a transaction or a bank message is detected.</div>
+  </div>
+  <div class="card">
+    <h3>🏦 Bank notifications</h3>
+    ${isNative() ? `<div class="muted" id="notifState">Checking…</div>
+      <div class="hint">The app reads balance-change notifications from your bank and e-wallet apps (even when it's closed) and puts them in the Bank inbox for you to confirm. Nothing leaves your phone.</div>
+      <div class="actions"><button class="btn" id="openInbox">📥 Inbox (${S.inbox.length})</button><button class="btn pri" id="notifBtn">Enable access</button></div>`
+    : `<div class="hint" style="margin-top:0">Install the <b>Android app</b> to capture bank notifications automatically. On any device you can also <b>share</b> or <b>paste</b> a bank SMS into the Bank inbox.</div>
+      <div class="actions"><a class="btn" href="${APK_URL}" target="_blank" rel="noopener" style="text-decoration:none;text-align:center">⬇️ Android app</a><button class="btn pri" id="openInbox">📥 Inbox (${S.inbox.length})</button></div>`}
+  </div>
+  <div class="card">
     <div class="row" style="margin-bottom:4px"><h3 style="margin:0">Wallets / Accounts</h3><button class="btn sm" id="addWallet">+ Add wallet</button></div>
     ${live('wallets').map(w => { const b = walletBalance(w.id);
       return `<div class="tx" data-wallet="${esc(w.id)}"><div class="ico" style="background:var(--bg)">${esc(w.icon)}</div>
@@ -622,12 +647,22 @@ function renderSettings(v) {
     <h3>💾 Manual backup</h3>
     <div class="hint" style="margin:0 0 10px">Export a backup file to keep it safe, or to move to a new device without internet.</div>
     <div class="actions" style="margin-top:0">
-      <button class="btn" id="exportBtn">⬇️ Export</button>
+      <button class="btn ${isNative() ? 'hidden' : ''}" id="exportBtn">⬇️ Export</button>
       <button class="btn" id="importBtn">⬆️ Import</button>
     </div>
   </div>`;
 
   $('sSave').onclick = saveSyncSettings;
+  $('defWallet').onchange = e => { S.prefs.defaultWallet = e.target.value; persist(); toast('Default wallet saved'); };
+  $('openInbox').onclick = openInbox;
+  if (isNative()) {
+    notifStatus().then(on => {
+      if (!$('notifState')) return;
+      $('notifState').innerHTML = on ? '<b class="inc">● Enabled</b> – bank notifications are captured' : '<b class="exp">● Not enabled</b> – tap “Enable access” and turn on <b>Finance</b>';
+      $('notifBtn').textContent = on ? 'Settings' : 'Enable access';
+    });
+    $('notifBtn').onclick = () => BankN && BankN.openSettings();
+  }
   $('sNow').onclick = () => sync(true);
   $('addWallet').onclick = () => openWalletForm(null);
   document.querySelectorAll('[data-addcat]').forEach(b => b.onclick = () => openCatForm(null, b.dataset.addcat));
@@ -693,6 +728,114 @@ $('importFile').onchange = async e => {
   } catch (err) { toast('Import failed: ' + err.message, 'err'); }
 };
 
+/* ================= Bank inbox ================= */
+function hashStr(str) { let h = 0; for (const c of str) h = (h * 31 + c.codePointAt(0)) | 0; return 'x' + (h >>> 0).toString(36); }
+
+/** Category for a bank description: what you chose before for the same merchant, else keywords. */
+function guessCat(note, type) {
+  const key = BankParser.merchantKey(note);
+  const learned = key && sortTx(live('transactions')).find(t => t.type === type && t.categoryId && BankParser.merchantKey(t.note) === key);
+  const id = (learned && learned.categoryId) || BankParser.guessCategory(note, type) || (type === 'income' ? 'c_other_income' : 'c_other_expense');
+  const c = byId('categories', id);
+  return c && !c.deleted ? id : ((live('categories').find(x => x.type === type) || {}).id || '');
+}
+
+/** E-wallet apps go to a wallet with a matching name; everything else to the default (bank) wallet. */
+function walletForSource(src) {
+  const text = [src.pkg, src.title].filter(Boolean).join(' ');
+  for (const k of ['momo', 'zalopay', 'shopeepay', 'viettelmoney', 'vnpay']) {
+    if (new RegExp(k, 'i').test(text.replace(/\s/g, ''))) {
+      const w = live('wallets').find(x => new RegExp(k, 'i').test(x.name.replace(/\s/g, '')));
+      if (w) return w.id;
+    }
+  }
+  return defaultWalletId();
+}
+
+/** src: {id?, title?, text, time?, pkg?, source} → adds a draft to the inbox. Returns true if added. */
+function addToInbox(src) {
+  const full = [src.title, src.text].filter(Boolean).join('\n');
+  const p = BankParser.parse(full, {time: src.time});
+  if (!p) return false;
+  const id = src.id || hashStr(full + '|' + (src.time || ''));
+  if (S.inbox.some(i => i.id === id) || S.inboxSeen.includes(id)) return false;
+  // The same movement can arrive twice (SMS + app notification) → keep one
+  if (S.inbox.some(i => i.amount === p.amount && i.type === p.type && i.date === p.date && Math.abs((i.time || 0) - (src.time || Date.now())) < 10 * 60 * 1000)) return false;
+  S.inbox.unshift({id, ...p, categoryId: guessCat(p.note, p.type), walletId: walletForSource(src),
+    source: src.source || 'paste', time: src.time || Date.now(), raw: full.slice(0, 600)});
+  return true;
+}
+function removeInbox(id) {
+  S.inbox = S.inbox.filter(i => i.id !== id);
+  S.inboxSeen.push(id); if (S.inboxSeen.length > 800) S.inboxSeen.splice(0, S.inboxSeen.length - 800);
+}
+function inboxConfirm(id) {
+  const it = S.inbox.find(i => i.id === id); if (!it) return;
+  upsert('transactions', {type: it.type, amount: it.amount, categoryId: it.categoryId, walletId: it.walletId, toWalletId: '',
+    date: it.date, note: it.note, createdAt: stamp()}, 't');
+  removeInbox(id);
+}
+
+function openInbox() {
+  const draw = () => {
+    $('ibList').innerHTML = S.inbox.length ? S.inbox.map(it => { const c = catOf(it.categoryId);
+      return `<div class="ib" data-ib="${esc(it.id)}">
+        <div class="tx" style="cursor:default"><div class="ico" style="background:${safeColor(c.color)}1f">${esc(c.icon)}</div>
+          <div class="mid"><div class="name">${esc(it.note || c.name)}</div><div class="sub">${esc(c.name)} · ${esc(walletName(it.walletId))} · ${fmtDate(it.date)}</div></div>
+          <div class="amt ${it.type === 'income' ? 'inc' : ''}">${it.type === 'income' ? '+' : '−'}${fmt(it.amount)}</div></div>
+        <div class="ib-act"><button class="btn sm" data-ibx="skip">Skip</button><button class="btn sm" data-ibx="edit">Edit</button><button class="btn sm pri" data-ibx="add">Add</button></div>
+      </div>`; }).join('') : emptyState('📭', 'All caught up!<br>New bank transactions will appear here.');
+    $('ibAll').classList.toggle('hidden', S.inbox.length < 2);
+  };
+  openModal(`<h3>📥 Bank inbox</h3>
+    <div class="hint" style="margin:-8px 0 12px">Transactions detected from your bank. Check the category, then tap Add.</div>
+    <button class="btn pri block hidden" id="ibAll" style="margin-bottom:8px">Add all</button>
+    <div id="ibList"></div>
+    <label class="f">Paste a bank message</label>
+    <textarea id="ibPaste" rows="3" placeholder="e.g. TK 1903… PS:-85,000VND SD:4,512,300VND ND: HIGHLANDS COFFEE"></textarea>
+    <div class="actions"><button class="btn" id="mCancel">Close</button><button class="btn pri" id="ibParse">Read message</button></div>`);
+  draw();
+  $('mCancel').onclick = closeModal;
+  $('ibAll').onclick = () => { const n = S.inbox.length; S.inbox.slice().forEach(i => inboxConfirm(i.id)); commit(`${n} transactions added`); };
+  $('ibParse').onclick = () => {
+    const v = $('ibPaste').value.trim(); if (!v) return;
+    if (addToInbox({text: v, source: 'paste'})) { $('ibPaste').value = ''; persist(); draw(); render(); }
+    else toast('No transaction found in this message', 'err');
+  };
+  $('ibList').onclick = e => {
+    const b = e.target.closest('[data-ibx]'); if (!b) return;
+    const id = b.closest('[data-ib]').dataset.ib, it = S.inbox.find(i => i.id === id); if (!it) return;
+    if (b.dataset.ibx === 'skip') { removeInbox(id); persist(); draw(); render(); }
+    else if (b.dataset.ibx === 'add') { inboxConfirm(id); persist(); draw(); render(); setSyncUI(); scheduleSync(); toast('Transaction added'); }
+    else openTxForm(null, null, it);
+  };
+}
+
+/* Android app: read bank notifications captured by the native listener */
+let BankN = null;
+function initNative() {
+  if (!isNative()) return;
+  BankN = window.Capacitor.registerPlugin('BankNotifications');
+  BankN.addListener('notification', () => pullNative());
+  document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') pullNative(); });
+  pullNative();
+}
+async function pullNative() {
+  if (!BankN) return;
+  try {
+    const {items = []} = await BankN.getPending();
+    if (!items.length) return;
+    let n = 0;
+    items.forEach(it => { if (addToInbox({id: 'n:' + it.id, title: it.title, text: it.text, time: it.time, pkg: it.pkg, source: 'android'})) n++; });
+    await BankN.remove({ids: items.map(i => i.id)});
+    if (n) { persist(); if ($('modal').classList.contains('hidden')) render(); toast(`📥 ${n} new transaction${n > 1 ? 's' : ''} from your bank`); }
+  } catch (e) { /* plugin not available */ }
+}
+async function notifStatus() {
+  if (!BankN) return null;
+  try { return (await BankN.isEnabled()).enabled; } catch (e) { return null; }
+}
+
 /* ================= Modals & forms ================= */
 function openModal(html) { $('modalBody').innerHTML = html; $('modal').classList.remove('hidden'); }
 function closeModal() { $('modal').classList.add('hidden'); $('modalBody').innerHTML = ''; }
@@ -716,21 +859,23 @@ function emojiPicker(id, val) {
     <div class="emojis" data-for="${id}">${EMOJIS.map(e => `<button type="button">${e}</button>`).join('')}</div>`;
 }
 
-function openTxForm(t, defDate) {
+function openTxForm(t, defDate, draft) {
   const wallets = live('wallets');
   if (!wallets.length) { toast('Create at least one wallet first', 'err'); go('settings'); return; }
   const isEdit = !!t;
-  const s = {type: t ? t.type : 'expense', categoryId: t ? t.categoryId : ''};
-  const w1 = (wallets[1] || wallets[0]).id;
-  openModal(`<h3>${isEdit ? 'Edit' : 'New'} transaction</h3>
+  const d = draft || {};
+  const s = {type: t ? t.type : (d.type || 'expense'), categoryId: t ? t.categoryId : (d.categoryId || '')};
+  const w0 = d.walletId || defaultWalletId();
+  const w1 = (wallets.find(w => w.id !== w0) || wallets[0]).id;
+  openModal(`<h3>${isEdit ? 'Edit' : draft ? 'Review' : 'New'} transaction</h3>
     <div class="seg" id="tType">${['expense', 'income', 'transfer'].map(k => `<button type="button" data-type="${k}">${TYPE_LABEL[k]}</button>`).join('')}</div>
     <label class="f">Amount (${CURRENCY})</label>
-    <input id="tAmt" class="money" inputmode="numeric" placeholder="0" value="${moneyStr(t && t.amount)}">
+    <input id="tAmt" class="money" inputmode="numeric" placeholder="0" value="${moneyStr(t ? t.amount : d.amount)}">
     <div id="tCatWrap"><label class="f">Category</label><div class="catgrid" id="tCats"></div></div>
-    <label class="f" id="tWalletLbl">Wallet</label><select id="tWallet">${walletOpts(t ? t.walletId : wallets[0].id)}</select>
+    <label class="f" id="tWalletLbl">Wallet</label><select id="tWallet">${walletOpts(t ? t.walletId : w0)}</select>
     <div id="tToWrap"><label class="f">To wallet</label><select id="tTo">${walletOpts(t && t.toWalletId ? t.toWalletId : w1)}</select></div>
-    <label class="f">Date</label><input id="tDate" type="date" value="${t ? t.date : (defDate || today())}">
-    <label class="f">Note</label><input id="tNote" maxlength="500" placeholder="Optional" value="${esc(t ? t.note : '')}">
+    <label class="f">Date</label><input id="tDate" type="date" value="${t ? t.date : (d.date || defDate || today())}">
+    <label class="f">Note</label><input id="tNote" maxlength="500" placeholder="Optional" value="${esc(t ? t.note : (d.note || ''))}">
     ${actionsHtml(isEdit)}`);
   bindMoney($('tAmt'));
   const refresh = () => {
@@ -747,7 +892,7 @@ function openTxForm(t, defDate) {
   $('tType').onclick = e => { const b = e.target.closest('[data-type]'); if (b) { s.type = b.dataset.type; refresh(); } };
   $('tCats').onclick = e => { const b = e.target.closest('[data-pick]'); if (b) { s.categoryId = b.dataset.pick; refresh(); } };
   refresh();
-  if (!isEdit) setTimeout(() => $('tAmt').focus(), 80);
+  if (!isEdit && !draft) setTimeout(() => $('tAmt').focus(), 80);
   bindActions(() => {
     const tr = s.type === 'transfer';
     const tx = {
@@ -760,6 +905,7 @@ function openTxForm(t, defDate) {
     if (tr && tx.walletId === tx.toWalletId) return toast('Choose two different wallets', 'err');
     if (!/^\d{4}-\d{2}-\d{2}$/.test(tx.date)) return toast('Choose a date', 'err');
     upsert('transactions', tx, 't');
+    if (draft && draft.id) removeInbox(draft.id);
     commit(isEdit ? 'Updated' : 'Transaction added');
   }, isEdit && (() => { softDelete('transactions', t.id); commit('Transaction deleted'); }));
 }
@@ -846,10 +992,11 @@ $('modal').addEventListener('click', e => {
 });
 document.addEventListener('click', e => {
   if (e.target.closest('#modal')) return;
-  const el = e.target.closest('[data-day],[data-goto],[data-tab],[data-tx],[data-wallet],[data-cat],[data-budget],[data-rep]');
+  const el = e.target.closest('[data-inbox],[data-day],[data-goto],[data-tab],[data-tx],[data-wallet],[data-cat],[data-budget],[data-rep]');
   if (!el) return;
   const d = el.dataset;
-  if (d.day) { selDay = d.day; renderCal($('actBody'), true); }
+  if (d.inbox) openInbox();
+  else if (d.day) { selDay = d.day; renderCal($('actBody'), true); }
   else if (d.goto) { const [t, sub] = d.goto.split(':'); if (t === 'activity') actView = sub; if (t === 'insights') insView = sub; go(t); }
   else if (d.tab) go(d.tab);
   else if (d.tx) openTxForm(byId('transactions', d.tx));
@@ -869,13 +1016,27 @@ setInterval(() => sync(false), 5 * 60 * 1000);
 (async function init() {
   try {
     const saved = await idb.get('state');
-    if (saved) { S = Object.assign(S, saved); S.sync = Object.assign({url: '', key: '', serverTs: 0, lastSync: 0, lastError: ''}, saved.sync); }
+    if (saved) {
+      S = Object.assign(S, saved);
+      S.sync = Object.assign({url: '', key: '', serverTs: 0, lastSync: 0, lastError: ''}, saved.sync);
+      S.prefs = Object.assign({defaultWallet: 'w_bank'}, saved.prefs);
+      S.inbox = saved.inbox || []; S.inboxSeen = saved.inboxSeen || [];
+    }
   } catch (e) { toast('Could not read on-device data: ' + e.message, 'err'); }
   ensureSeed();
   persist();
   render(); setSyncUI();
   if (navigator.storage && navigator.storage.persist) navigator.storage.persist().catch(() => {});
-  if ('serviceWorker' in navigator && location.protocol.startsWith('http')) {
+  // Shared from another app (Android share sheet → "Finance"): read it as a bank message
+  const q = new URLSearchParams(location.search);
+  if (q.get('share_text') || q.get('share_title')) {
+    const ok = addToInbox({title: q.get('share_title') || '', text: q.get('share_text') || '', source: 'share'});
+    history.replaceState(null, '', location.pathname);
+    persist(); render();
+    if (ok) openInbox(); else toast('No transaction found in the shared text', 'err');
+  }
+  initNative();
+  if ('serviceWorker' in navigator && location.protocol.startsWith('http') && !isNative()) {
     const hadController = !!navigator.serviceWorker.controller;
     navigator.serviceWorker.register('sw.js').catch(() => {});
     // A new version was downloaded in the background → tell the user to reopen the app

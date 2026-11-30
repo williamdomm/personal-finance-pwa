@@ -72,6 +72,17 @@ Then open the app, go to **⚙️ Settings → Google Sheets sync**, paste the *
 
 > You can skip Step 1 if you don't need cloud sync. The app works fine with data stored only on the device; in that case, use **Export** regularly to back up.
 
+## Android app: capture bank notifications automatically
+
+1. On your Android phone, open https://github.com/williamdomm/personal-finance-pwa/releases/latest and download **personal-finance.apk**.
+2. Open the file and allow installing from this source (Android shows a warning for apps outside Google Play; that's expected).
+3. Open **Finance → Settings → Bank notifications → Enable access**, then turn on **Finance** in the list.
+4. Some phones (Xiaomi, Oppo, Vivo, Samsung…) stop background apps to save battery. If notifications stop being captured, set **Battery → No restrictions** for Finance (and on Xiaomi also enable **Autostart**).
+
+New bank notifications appear on the Home screen as **"N new transactions"**. Tap **Review**, check the category and tap **Add** (or **Add all**). Promotions and OTP messages are ignored.
+
+> The web app and the Android app keep separate on-device data. Use Google Sheets sync (same URL + key) to keep them in step.
+
 ## Moving to a new phone
 
 - **Online:** install the app as in Step 3, then enter the same URL and sync key. All your data downloads.

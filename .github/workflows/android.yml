@@ -1,0 +1,80 @@
+# Builds the Android app (APK) on every push to main and publishes it as a GitHub Release.
+# Latest APK: https://github.com/<owner>/<repo>/releases/latest/download/personal-finance.apk
+name: Build Android APK
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'web/**'
+      - 'android/**'
+      - 'capacitor.config.json'
+      - 'package.json'
+      - 'package-lock.json'
+      - 'tests/**'
+      - '.github/workflows/android.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: android
+  cancel-in-progress: true
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 21
+          cache: gradle
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Run tests
+        run: npm test
+
+      - name: Stamp the commit hash into the service worker
+        run: sed -i "s/^const VERSION = .*/const VERSION = '${GITHUB_SHA::7}';/" web/sw.js
+
+      - name: Copy web app into the Android project
+        run: npx cap sync android
+
+      - name: Build APK
+        working-directory: android
+        env:
+          VERSION_CODE: ${{ github.run_number }}
+          VERSION_NAME: 1.1.${{ github.run_number }}
+        run: |
+          chmod +x gradlew
+          ./gradlew assembleDebug --no-daemon --stacktrace
+          cp app/build/outputs/apk/debug/app-debug.apk ../personal-finance.apk
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: personal-finance-apk
+          path: personal-finance.apk
+
+      - name: Publish release
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: android-v1.1.${{ github.run_number }}
+          name: Android app v1.1.${{ github.run_number }}
+          make_latest: true
+          files: personal-finance.apk
+          body: |
+            Android build of commit ${{ github.sha }}.
+
+            **Install:** open this page on your Android phone, download `personal-finance.apk`, open it and allow installing from this source.
+            Then open the app → Settings → Bank notifications → **Enable access**.
