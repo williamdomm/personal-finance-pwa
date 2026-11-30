@@ -1,0 +1,10 @@
+# Netlify config when the site is connected to this GitHub repo (deploys on every push).
+[build]
+  publish = "web"
+  command = '''sed -i "s/^const VERSION = .*/const VERSION = '${COMMIT_REF:0:7}';/" web/sw.js'''
+
+# Make browsers always revalidate sw.js so new versions are detected
+[[headers]]
+  for = "/sw.js"
+  [headers.values]
+    Cache-Control = "no-cache"
