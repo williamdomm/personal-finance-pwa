@@ -84,6 +84,20 @@ New bank notifications appear on the Home screen as **"N new transactions"**. Ta
 
 > The web app and the Android app keep separate on-device data. Use Google Sheets sync (same URL + key) to keep them in step.
 
+## Optional: AI for quick add
+
+Short notes such as `phở 45k`, `grab 32k hôm qua` or `lương 25tr` work offline with no setup. For longer sentences (e.g. *"tối qua đi lẩu hết 650k, mình trả một nửa"*):
+
+- **Android app on a supported phone:** open **Settings → AI quick add**. If *Gemini Nano* says *Model not downloaded*, tap **Download on-device model** (over Wi-Fi). After that it works offline.
+- **Online AI (any device):**
+  1. Create a free API key at https://aistudio.google.com/apikey.
+  2. In Apps Script, open **Project Settings (⚙️) → Script properties → Add script property**, and set Name `GEMINI_API_KEY`, Value = your key.
+  3. Run the `testGemini` function once to check it works.
+  4. **Deploy → Manage deployments → ✏️ → Version: New version → Deploy**, so the web app picks up the new code.
+  5. In the app, **Settings → AI quick add → Online** should show **Ready**.
+
+> Google's free tier may use your prompts to improve its models (outside the UK/EU). The app only sends the sentence you typed plus your category and wallet names, never your transaction history.
+
 ## Moving to a new phone
 
 - **Online:** install the app as in Step 3, then enter the same URL and sync key. All your data downloads.

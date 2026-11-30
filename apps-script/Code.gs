@@ -52,6 +52,16 @@ function showSyncKey() {
   Logger.log('SYNC KEY: ' + PropertiesService.getScriptProperties().getProperty('SYNC_KEY'));
 }
 
+/**
+ * AI (optional): add your free Gemini API key from https://aistudio.google.com/apikey as a Script property:
+ *   Project Settings (⚙️) → Script properties → Add property → GEMINI_API_KEY = <your key>
+ * Optional: GEMINI_MODEL (default: gemini-flash-lite-latest). Then run testGemini to check it works.
+ */
+function testGemini() {
+  const r = ai_({prompt: 'Return only this JSON: {"items":[{"type":"expense","amount":45000,"category":"Food & Drinks","note":"test"}]}'});
+  Logger.log(JSON.stringify(r));
+}
+
 /** Generate a new sync key (if you think it leaked). Every device must enter the new key. */
 function rotateSyncKey() {
   PropertiesService.getScriptProperties().deleteProperty('SYNC_KEY');
@@ -73,6 +83,8 @@ function doPost(e) {
   try {
     if (body.action === 'ping') return json_({ ok: true });
     if (body.action === 'sync') return json_(sync_(body));
+    if (body.action === 'ai') return json_(ai_(body));
+    if (body.action === 'aiStatus') return json_(aiStatus_());
     return json_({ ok: false, error: 'Unknown action' });
   } catch (err) {
     return json_({ ok: false, error: String(err && err.message || err) });
@@ -81,6 +93,48 @@ function doPost(e) {
 
 function json_(o) {
   return ContentService.createTextOutput(JSON.stringify(o)).setMimeType(ContentService.MimeType.JSON);
+}
+
+/* ============ AI (Gemini API) ============ */
+
+const DEFAULT_MODEL = 'gemini-flash-lite-latest';
+
+function aiStatus_() {
+  const props = PropertiesService.getScriptProperties();
+  return { ok: true, configured: !!props.getProperty('GEMINI_API_KEY'), model: props.getProperty('GEMINI_MODEL') || DEFAULT_MODEL };
+}
+
+/** body.prompt is built by the app (the user's sentence + category / wallet names). Returns { ok, result: <parsed JSON> }. */
+function ai_(body) {
+  const props = PropertiesService.getScriptProperties();
+  const key = props.getProperty('GEMINI_API_KEY');
+  if (!key) return { ok: false, error: 'AI is not set up: add GEMINI_API_KEY in Apps Script → Project Settings → Script properties' };
+  const prompt = String(body.prompt || '').slice(0, 6000);
+  if (!prompt) return { ok: false, error: 'Empty prompt' };
+  const model = props.getProperty('GEMINI_MODEL') || DEFAULT_MODEL;
+  const res = UrlFetchApp.fetch('https://generativelanguage.googleapis.com/v1beta/models/' + encodeURIComponent(model) + ':generateContent', {
+    method: 'post',
+    contentType: 'application/json',
+    headers: { 'x-goog-api-key': key },
+    muteHttpExceptions: true,
+    payload: JSON.stringify({
+      contents: [{ role: 'user', parts: [{ text: prompt }] }],
+      generationConfig: { responseMimeType: 'application/json' }
+    })
+  });
+  const code = res.getResponseCode();
+  let data;
+  try { data = JSON.parse(res.getContentText()); } catch (e) { data = {}; }
+  if (code !== 200) {
+    const msg = (data.error && data.error.message) || ('HTTP ' + code);
+    return { ok: false, error: code === 429 ? 'AI limit reached, try again in a minute' : 'Gemini error: ' + msg };
+  }
+  const parts = (((data.candidates || [])[0] || {}).content || {}).parts || [];
+  const text = parts.map(function (p) { return p.text || ''; }).join('');
+  const m = text.match(/\{[\s\S]*\}/);
+  if (!m) return { ok: false, error: 'AI returned no JSON' };
+  try { return { ok: true, result: JSON.parse(m[0]), model: model }; }
+  catch (e) { return { ok: false, error: 'AI returned invalid JSON' }; }
 }
 
 /* ============ Sync ============ */

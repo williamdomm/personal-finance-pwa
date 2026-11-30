@@ -21,7 +21,10 @@ const ICON = {
   settings: '<path d="M4 7h9M17 7h3M4 17h3M11 17h9"/><circle cx="15" cy="7" r="2"/><circle cx="9" cy="17" r="2"/>',
   plus: '<path d="M12 5v14M5 12h14"/>',
   arrowIn: '<path d="M17 7 7 17M7 9v8h8"/>',
-  arrowOut: '<path d="M7 17 17 7M9 7h8v8"/>'
+  arrowOut: '<path d="M7 17 17 7M9 7h8v8"/>',
+  mic: '<rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/>',
+  send: '<path d="M12 19V5M5 12l7-7 7 7"/>',
+  spark: '<path d="M12 3l1.8 4.9L19 9.7l-5.2 1.8L12 16.4l-1.8-4.9L5 9.7l5.2-1.8zM19 15l.8 2.2L22 18l-2.2.8L19 21l-.8-2.2L16 18l2.2-.8z"/>'
 };
 const svg = (n, cls = 'i') => `<svg class="${cls}" viewBox="0 0 24 24" aria-hidden="true">${ICON[n]}</svg>`;
 const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
@@ -360,6 +363,12 @@ function renderHome(v) {
 
   const nIn = S.inbox.length;
   v.innerHTML = `
+  <form class="quick" id="quickForm" autocomplete="off">
+    <span class="q-ico">${svg('spark')}</span>
+    <input id="quickIn" placeholder="phở 45k, grab 30k hôm qua…" enterkeyhint="send" aria-label="Quick add">
+    ${SR && !isNative() ? `<button type="button" class="q-btn" id="micBtn" aria-label="Voice input">${svg('mic')}</button>` : ''}
+    <button type="submit" class="q-btn send" aria-label="Add">${svg('send')}</button>
+  </form>
   ${nIn ? `<button class="inbox-banner" data-inbox="1"><span class="ib-ico">📥</span><span><b>${nIn} new transaction${nIn > 1 ? 's' : ''}</b><br><small>detected from your bank</small></span><span class="go">Review ›</span></button>` : ''}
   <div class="hero">
     <div class="lbl">Total balance</div>
@@ -376,7 +385,14 @@ function renderHome(v) {
   <div class="card spend">${top.map(([id, a]) => { const c = catOf(id);
     return `<div><div class="row"><span>${esc(c.icon)} ${esc(c.name)}</span><b>${fmt(a)}</b></div>${progress(a, max, catColor(id))}</div>`; }).join('<div style="height:8px"></div>')}</div>` : ''}
   <div class="sec"><h3>Recent</h3><button class="link" data-goto="activity:list">See all</button></div>
-  <div class="card" style="padding:4px 16px">${recent.length ? recent.map(t => txItem(t)).join('') : emptyState('🧾', 'No transactions yet.<br>Tap + to add your first one.')}</div>`;
+  <div class="card" style="padding:4px 16px">${recent.length ? recent.map(t => txItem(t)).join('') : emptyState('🧾', 'No transactions yet.<br>Type above or tap + to add one.')}</div>`;
+  bindQuick();
+}
+
+function bindQuick() {
+  const f = $('quickForm'); if (!f) return;
+  f.onsubmit = e => { e.preventDefault(); processQuick($('quickIn').value); };
+  if ($('micBtn')) $('micBtn').onclick = startVoice;
 }
 
 /* ================= Tab: Activity (list + calendar) ================= */
@@ -624,6 +640,14 @@ function renderSettings(v) {
     <div class="hint">Pre-selected when you add a transaction or a bank message is detected.</div>
   </div>
   <div class="card">
+    <h3>✨ AI quick add</h3>
+    <label class="switch-row"><span>Use AI for complex sentences</span><input type="checkbox" id="aiOn" ${S.prefs.ai !== false ? 'checked' : ''}></label>
+    <div class="ai-row"><span><b>On-device</b> · Gemini Nano</span><span id="aiNano" class="muted">…</span></div>
+    <div class="ai-row"><span><b>Online</b> · Gemini</span><span id="aiCloud" class="muted">…</span></div>
+    <button class="btn block hidden" id="nanoDl" style="margin-top:8px">Download on-device model</button>
+    <div class="hint">Short notes like “phở 45k tiền mặt” are understood offline, without AI. Longer sentences use Gemini Nano on your phone (offline, private) or, when online, Gemini through your own Apps Script. Only the sentence and your category / wallet names are sent.</div>
+  </div>
+  <div class="card">
     <h3>🏦 Bank notifications</h3>
     ${isNative() ? `<div class="muted" id="notifState">Checking…</div>
       <div class="hint">The app reads balance-change notifications from your bank and e-wallet apps (even when it's closed) and puts them in the Bank inbox for you to confirm. Nothing leaves your phone.<br>Switch greyed out? Android 13+: Settings → Apps → Finance → ⋮ → <b>Allow restricted settings</b>.</div>
@@ -654,6 +678,8 @@ function renderSettings(v) {
 
   $('sSave').onclick = saveSyncSettings;
   $('defWallet').onchange = e => { S.prefs.defaultWallet = e.target.value; persist(); toast('Default wallet saved'); };
+  $('aiOn').onchange = e => { S.prefs.ai = e.target.checked; persist(); };
+  refreshAiStatus();
   $('openInbox').onclick = openInbox;
   if (isNative()) {
     notifStatus().then(on => {
@@ -731,11 +757,15 @@ $('importFile').onchange = async e => {
 /* ================= Bank inbox ================= */
 function hashStr(str) { let h = 0; for (const c of str) h = (h * 31 + c.codePointAt(0)) | 0; return 'x' + (h >>> 0).toString(36); }
 
+/** The category you chose last time for the same merchant / description. */
+function learnedCat(note, type) {
+  const key = BankParser.merchantKey(note);
+  const hit = key && sortTx(live('transactions')).find(t => t.type === type && t.categoryId && BankParser.merchantKey(t.note) === key);
+  return hit ? hit.categoryId : null;
+}
 /** Category for a bank description: what you chose before for the same merchant, else keywords. */
 function guessCat(note, type) {
-  const key = BankParser.merchantKey(note);
-  const learned = key && sortTx(live('transactions')).find(t => t.type === type && t.categoryId && BankParser.merchantKey(t.note) === key);
-  const id = (learned && learned.categoryId) || BankParser.guessCategory(note, type) || (type === 'income' ? 'c_other_income' : 'c_other_expense');
+  const id = learnedCat(note, type) || BankParser.guessCategory(note, type) || (type === 'income' ? 'c_other_income' : 'c_other_expense');
   const c = byId('categories', id);
   return c && !c.deleted ? id : ((live('categories').find(x => x.type === type) || {}).id || '');
 }
@@ -815,6 +845,7 @@ function openInbox() {
 let BankN = null;
 function initNative() {
   if (!isNative()) return;
+  LocalAI = window.Capacitor.registerPlugin('LocalAI');
   BankN = window.Capacitor.registerPlugin('BankNotifications');
   BankN.addListener('notification', () => pullNative());
   document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') pullNative(); });
@@ -831,9 +862,175 @@ async function pullNative() {
     if (n) { persist(); if ($('modal').classList.contains('hidden')) render(); toast(`📥 ${n} new transaction${n > 1 ? 's' : ''} from your bank`); }
   } catch (e) { /* plugin not available */ }
 }
+async function refreshAiStatus() {
+  const nano = $('aiNano'), cloud = $('aiCloud'), dl = $('nanoDl');
+  if (!nano) return;
+  if (!LocalAI) nano.textContent = 'Android app only';
+  else {
+    let st = 'unavailable';
+    try { st = (await LocalAI.status()).status; } catch (e) { /* not supported */ }
+    if (!$('aiNano')) return;
+    nano.innerHTML = {available: '<b class="inc">Ready</b>', downloadable: 'Model not downloaded', downloading: 'Downloading…', unavailable: 'Not supported on this phone'}[st];
+    dl.classList.toggle('hidden', st !== 'downloadable');
+    dl.onclick = async () => { try { await LocalAI.download(); toast('Downloading the model in the background'); setTimeout(refreshAiStatus, 4000); } catch (e) { toast(e.message, 'err'); } };
+  }
+  if (!syncReady()) cloud.textContent = 'Set up Google Sheets sync first';
+  else if (!navigator.onLine) cloud.textContent = 'Offline';
+  else {
+    try {
+      const r = await api({key: S.sync.key, action: 'aiStatus'});
+      if ($('aiCloud')) cloud.innerHTML = r.configured ? `<b class="inc">Ready</b> · ${esc(r.model)}` : 'Add GEMINI_API_KEY in Apps Script';
+    } catch (e) { if ($('aiCloud')) cloud.textContent = 'Update Code.gs in Apps Script'; }
+  }
+}
 async function notifStatus() {
   if (!BankN) return null;
   try { return (await BankN.isEnabled()).enabled; } catch (e) { return null; }
+}
+
+/* ================= Quick add (natural language) ================= */
+let LocalAI = null;          // Gemini Nano plugin (Android app)
+let quickPending = [];       // items shown in the preview sheet
+let quickSource = 'offline';
+const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+
+function quickCtx() {
+  return {
+    today: today(), defaultWallet: defaultWalletId(), learn: learnedCat,
+    wallets: live('wallets').map(({id, name}) => ({id, name})),
+    categories: live('categories').map(({id, name, type}) => ({id, name, type}))
+  };
+}
+
+function aiPrompt(text) {
+  const cats = t => live('categories').filter(c => c.type === t).map(c => c.name).join(', ');
+  return `You turn a short note about money (Vietnamese or English) into transactions for a personal finance app.
+Today is ${today()} (${WD_LONG[new Date().getDay()]}). Currency: VND. "k", "nghìn", "ngàn" = x1,000. "tr", "triệu", "củ" = x1,000,000. "1tr2" = 1,200,000.
+Expense categories: ${cats('expense')}.
+Income categories: ${cats('income')}.
+Wallets: ${live('wallets').map(w => w.name).join(', ')}. If no wallet is mentioned, use "${walletName(defaultWalletId())}".
+Rules: one item per amount spent or received. If the user paid only a share of a bill, use the user's share. Moving money between the user's own wallets is type "transfer" with "wallet" (from) and "toWallet" (to). "date" is YYYY-MM-DD; resolve words like "yesterday", "hôm qua", "thứ 7". "note" is a short description in the user's own words and language. Pick "category" exactly from the lists above.
+Answer with JSON only, no explanation:
+{"items":[{"type":"expense|income|transfer","amount":0,"category":"","wallet":"","toWallet":"","date":"YYYY-MM-DD","note":""}]}
+Note: «${String(text).replace(/[«»]/g, '').slice(0, 500)}»`;
+}
+
+function extractJson(text) {
+  const m = String(text || '').match(/\{[\s\S]*\}/);
+  try { return m ? JSON.parse(m[0]) : null; } catch (e) { return null; }
+}
+
+/** Validate AI output and map names → ids. */
+function mapAiItems(obj) {
+  const items = obj && Array.isArray(obj.items) ? obj.items : [];
+  const norm = x => BankParser.fold(String(x || '')).toLowerCase().trim();
+  const findBy = (list, name) => list.find(x => norm(x.name) === norm(name)) || (name ? list.find(x => norm(x.name).includes(norm(name)) || norm(name).includes(norm(x.name))) : null);
+  return items.map(it => {
+    let type = ['expense', 'income', 'transfer'].includes(it.type) ? it.type : 'expense';
+    const amount = typeof it.amount === 'number' ? Math.round(it.amount) : QuickParser.amountOf(String(it.amount || '').replace(/[^\d.,]/g, ''), '');
+    const note = String(it.note || '').slice(0, 140);
+    const wallet = findBy(live('wallets'), it.wallet);
+    const toWallet = type === 'transfer' ? findBy(live('wallets'), it.toWallet) : null;
+    if (type === 'transfer' && (!toWallet || (wallet && wallet.id === toWallet.id))) type = 'expense';
+    const cat = type === 'transfer' ? null : findBy(live('categories').filter(c => c.type === type), it.category);
+    return {
+      type, amount, note,
+      categoryId: type === 'transfer' ? '' : (cat ? cat.id : guessCat(note, type)),
+      walletId: wallet ? wallet.id : defaultWalletId(), toWalletId: type === 'transfer' ? toWallet.id : '',
+      date: /^\d{4}-\d{2}-\d{2}$/.test(it.date || '') ? it.date : today()
+    };
+  }).filter(i => i.amount > 0);
+}
+
+/** Try on-device Gemini Nano first, then online Gemini (through your Apps Script). */
+async function aiParse(text) {
+  const prompt = aiPrompt(text);
+  if (LocalAI) {
+    try {
+      if ((await LocalAI.status()).status === 'available') {
+        const items = mapAiItems(extractJson((await LocalAI.generate({prompt})).text));
+        if (items.length) return {items, source: 'nano'};
+      }
+    } catch (e) { /* fall through to online */ }
+  }
+  if (syncReady() && navigator.onLine) {
+    try {
+      const r = await api({key: S.sync.key, action: 'ai', prompt});
+      const items = mapAiItems(r.result);
+      if (items.length) return {items, source: 'cloud'};
+    } catch (e) { toast(e.message, 'err'); }
+  }
+  return null;
+}
+
+async function processQuick(text) {
+  text = String(text || '').trim();
+  const form = $('quickForm');
+  if (!text || (form && form.classList.contains('busy'))) return;
+  if (form) form.classList.add('busy');
+  try {
+    const local = QuickParser.parse(text, quickCtx());
+    let items = local.items, source = 'offline';
+    if (local.confidence !== 'high' && S.prefs.ai !== false) {
+      const ai = await aiParse(text);
+      if (ai) { items = ai.items; source = ai.source; }
+    }
+    if (!items.length) { openTxForm(null, null, {note: text}); toast('No amount found – please fill in the details', 'err'); return; }
+    if ($('quickIn')) $('quickIn').value = '';
+    quickPending = items.map((it, i) => ({...it, _qid: 'q' + Date.now() + i}));
+    quickSource = source;
+    openQuickPreview();
+  } finally { if (form) form.classList.remove('busy'); }
+}
+
+function openQuickPreview() {
+  const badge = {offline: '⚡ Understood offline', nano: '✨ Gemini Nano · on-device', cloud: '✨ Gemini · online'}[quickSource];
+  const draw = () => {
+    $('qpList').innerHTML = quickPending.map(it => {
+      const c = it.type === 'transfer' ? {icon: '🔁', color: '#3b82f6', name: 'Transfer'} : catOf(it.categoryId);
+      const where = it.type === 'transfer' ? walletName(it.walletId) + ' → ' + walletName(it.toWalletId) : walletName(it.walletId);
+      const catLabel = it.type === 'transfer' || it.categoryId ? c.name : '⚠️ choose a category';
+      return `<div class="ib" data-q="${esc(it._qid)}">
+        <div class="tx" style="cursor:default"><div class="ico" style="background:${safeColor(c.color)}1f">${esc(c.icon)}</div>
+          <div class="mid"><div class="name">${esc(it.note || c.name)}</div><div class="sub">${esc(catLabel)} · ${esc(where)} · ${fmtDate(it.date)}</div></div>
+          <div class="amt ${it.type === 'income' ? 'inc' : it.type === 'transfer' ? 'tr' : ''}">${it.type === 'income' ? '+' : it.type === 'transfer' ? '' : '−'}${fmt(it.amount)}</div></div>
+        <div class="ib-act"><button class="btn sm" data-qx="del">Remove</button><button class="btn sm" data-qx="edit">Edit</button></div>
+      </div>`; }).join('');
+  };
+  const n = quickPending.length;
+  openModal(`<h3>Add ${n} transaction${n > 1 ? 's' : ''}?</h3>
+    <span class="badge">${badge}</span>
+    <div id="qpList" style="margin-top:8px"></div>
+    <div class="actions"><button class="btn" id="mCancel">Cancel</button><button class="btn pri" id="qpSave">Save${n > 1 ? ' all' : ''}</button></div>`);
+  draw();
+  $('mCancel').onclick = () => { quickPending = []; closeModal(); };
+  $('qpSave').onclick = () => {
+    quickPending.forEach(it => {
+      const {_qid, ...tx} = it;
+      if (tx.type !== 'transfer' && !tx.categoryId) tx.categoryId = guessCat(tx.note, tx.type);
+      upsert('transactions', {...tx, createdAt: stamp()}, 't');
+    });
+    const k = quickPending.length; quickPending = [];
+    commit(`${k} transaction${k > 1 ? 's' : ''} added`);
+  };
+  $('qpList').onclick = e => {
+    const b = e.target.closest('[data-qx]'); if (!b) return;
+    const id = b.closest('[data-q]').dataset.q, it = quickPending.find(q => q._qid === id);
+    if (b.dataset.qx === 'del') { quickPending = quickPending.filter(q => q._qid !== id); if (quickPending.length) openQuickPreview(); else closeModal(); }
+    else openTxForm(null, null, it);
+  };
+}
+
+function startVoice() {
+  if (!SR) return;
+  const btn = $('micBtn'), input = $('quickIn');
+  const rec = new SR();
+  rec.lang = 'vi-VN'; rec.interimResults = true; rec.maxAlternatives = 1;
+  btn.classList.add('rec');
+  rec.onresult = e => { input.value = [...e.results].map(r => r[0].transcript).join(''); };
+  rec.onerror = e => { if (e.error !== 'no-speech' && e.error !== 'aborted') toast('Voice input: ' + e.error, 'err'); };
+  rec.onend = () => { btn.classList.remove('rec'); if (input.value.trim()) processQuick(input.value); };
+  try { rec.start(); } catch (e) { btn.classList.remove('rec'); }
 }
 
 /* ================= Modals & forms ================= */
@@ -865,6 +1062,7 @@ function openTxForm(t, defDate, draft) {
   const isEdit = !!t;
   const d = draft || {};
   const s = {type: t ? t.type : (d.type || 'expense'), categoryId: t ? t.categoryId : (d.categoryId || '')};
+  const toDefault = d.toWalletId || '';
   const w0 = d.walletId || defaultWalletId();
   const w1 = (wallets.find(w => w.id !== w0) || wallets[0]).id;
   openModal(`<h3>${isEdit ? 'Edit' : draft ? 'Review' : 'New'} transaction</h3>
@@ -873,7 +1071,7 @@ function openTxForm(t, defDate, draft) {
     <input id="tAmt" class="money" inputmode="numeric" placeholder="0" value="${moneyStr(t ? t.amount : d.amount)}">
     <div id="tCatWrap"><label class="f">Category</label><div class="catgrid" id="tCats"></div></div>
     <label class="f" id="tWalletLbl">Wallet</label><select id="tWallet">${walletOpts(t ? t.walletId : w0)}</select>
-    <div id="tToWrap"><label class="f">To wallet</label><select id="tTo">${walletOpts(t && t.toWalletId ? t.toWalletId : w1)}</select></div>
+    <div id="tToWrap"><label class="f">To wallet</label><select id="tTo">${walletOpts(t && t.toWalletId ? t.toWalletId : (toDefault || w1))}</select></div>
     <label class="f">Date</label><input id="tDate" type="date" value="${t ? t.date : (d.date || defDate || today())}">
     <label class="f">Note</label><input id="tNote" maxlength="500" placeholder="Optional" value="${esc(t ? t.note : (d.note || ''))}">
     ${actionsHtml(isEdit)}`);
@@ -906,7 +1104,10 @@ function openTxForm(t, defDate, draft) {
     if (!/^\d{4}-\d{2}-\d{2}$/.test(tx.date)) return toast('Choose a date', 'err');
     upsert('transactions', tx, 't');
     if (draft && draft.id) removeInbox(draft.id);
+    const fromQuick = draft && draft._qid;
+    if (fromQuick) quickPending = quickPending.filter(q => q._qid !== draft._qid);
     commit(isEdit ? 'Updated' : 'Transaction added');
+    if (fromQuick && quickPending.length) openQuickPreview();
   }, isEdit && (() => { softDelete('transactions', t.id); commit('Transaction deleted'); }));
 }
 

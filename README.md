@@ -29,6 +29,9 @@ It's a Progressive Web App (PWA): install it straight from Chrome on Android or 
   - **Android app** reads bank / e-wallet notifications automatically (even when closed)
   - On any device: share or paste a bank SMS into the app
   - Category is guessed from the description and learns from your past choices
+- **Quick add in plain language**: type or say “hôm qua phở 45k tiền mặt, cafe 30k” → two transactions
+  - Offline rule-based parser for everyday notes (amounts like 45k / 1tr2 / 2 triệu, dates, wallets, categories)
+  - Longer sentences: **Gemini Nano** on-device (Android app, supported phones) or **Gemini** online via your Apps Script
 - **Default wallet** setting (Bank by default)
 - **Manual backup**: export and import a JSON file
 
@@ -42,6 +45,7 @@ web/                     The PWA (plain HTML/CSS/JS, no build step)
   vendor/chart.umd.js    Chart.js 4.4.1 (MIT), bundled for offline use
   icons/
 web/bank-parser.js       Parses Vietnamese bank / e-wallet messages (offline)
+web/quick-parser.js      Parses quick-add notes like "phở 45k tiền mặt" (offline)
 android/                 Capacitor Android project + native notification listener
 apps-script/Code.gs      Sync server (Google Apps Script bound to a Google Sheet)
 tests/                   Parser tests (npm test)
@@ -76,6 +80,15 @@ A PWA can't read other apps' notifications, so the same web app is also packaged
 - iPhone doesn't allow any app to read other apps' notifications; use share/paste there.
 
 The APK is signed with a key committed to the repo (`android/app/sideload.keystore`) so updates install over the previous version. Use a private key stored in GitHub Secrets before publishing to Google Play.
+
+## AI quick add
+
+Quick add first tries the offline parser. If the sentence is long or unclear, it asks AI, in this order:
+
+1. **Gemini Nano** on the phone (Android app only, via the ML Kit GenAI Prompt API in `LocalAIPlugin.java`). It works offline, but only on [supported devices](https://developers.google.com/ml-kit/genai#prompt-device). The model may need a one-time download (Settings → AI quick add).
+2. **Gemini API** through your Apps Script (`ai` action in `Code.gs`), when online. Your API key stays in Apps Script; the app only sends the sentence plus your category and wallet names.
+
+To enable online AI, get a free key at https://aistudio.google.com/apikey and add it in Apps Script → Project Settings → Script properties as `GEMINI_API_KEY`. Optionally set `GEMINI_MODEL` (default `gemini-flash-lite-latest`).
 
 ## Updating the app
 

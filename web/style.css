@@ -175,6 +175,27 @@ main { padding: 6px 16px calc(var(--nav-h) + 40px + env(safe-area-inset-bottom))
 .spend .row { padding: 7px 0; font-size: 14px; }
 .spend .bar { margin-top: 6px; height: 6px; }
 
+/* Quick add */
+.quick {
+  display: flex; align-items: center; gap: 6px; background: var(--card); border-radius: 20px; padding: 6px 6px 6px 12px;
+  box-shadow: var(--shadow); margin-bottom: 14px; border: 1.5px solid transparent; transition: border-color .15s;
+}
+.quick:focus-within { border-color: var(--pri); }
+.quick .q-ico { color: var(--pri); display: grid; place-items: center; }
+.quick .q-ico svg { width: 20px; height: 20px; }
+.quick input { border: 0; background: transparent; padding: 10px 4px; font-size: 15.5px; flex: 1; }
+.quick input:focus { background: transparent; }
+.q-btn { width: 40px; height: 40px; border-radius: 14px; border: 0; background: var(--card-2); display: grid; place-items: center; color: var(--muted); flex: none; }
+.q-btn svg { width: 20px; height: 20px; }
+.q-btn.send { background: var(--pri); color: #fff; }
+.q-btn.rec { background: var(--exp); color: #fff; animation: pulse .8s infinite alternate; }
+.quick.busy .send { background: var(--pri-soft); color: var(--pri); }
+.quick.busy .send svg { animation: sp .9s linear infinite; }
+.badge { display: inline-flex; align-items: center; gap: 6px; font-size: 12.5px; font-weight: 700; padding: 5px 10px; border-radius: 999px; background: var(--pri-soft); color: var(--pri); }
+.switch-row { display: flex; justify-content: space-between; align-items: center; gap: 12px; padding: 2px 0 10px; font-weight: 600; font-size: 14.5px; }
+.switch-row input { width: 22px; height: 22px; accent-color: var(--pri); }
+.ai-row { display: flex; justify-content: space-between; gap: 10px; padding: 10px 0; border-top: 1px solid var(--line); font-size: 14px; }
+
 /* Bank inbox */
 .inbox-banner {
   width: 100%; display: flex; align-items: center; gap: 12px; text-align: left; border: 0; margin-bottom: 14px;

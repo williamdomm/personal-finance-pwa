@@ -8,6 +8,7 @@ public class MainActivity extends BridgeActivity {
     public void onCreate(Bundle savedInstanceState) {
         // Custom plugins must be registered before the bridge is created
         registerPlugin(BankNotificationsPlugin.class);
+        registerPlugin(LocalAIPlugin.class);
         super.onCreate(savedInstanceState);
     }
 }
