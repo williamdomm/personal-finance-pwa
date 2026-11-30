@@ -9,6 +9,7 @@ public class MainActivity extends BridgeActivity {
         // Custom plugins must be registered before the bridge is created
         registerPlugin(BankNotificationsPlugin.class);
         registerPlugin(LocalAIPlugin.class);
+        registerPlugin(SpeechPlugin.class);
         super.onCreate(savedInstanceState);
     }
 }

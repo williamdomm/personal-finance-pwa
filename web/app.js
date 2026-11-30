@@ -28,7 +28,7 @@ const SEED_CATS = [
 ];
 const SEED_WALLETS = [['w_cash', '💵'], ['w_bank', '🏦']];
 
-const DEFAULT_PREFS = {defaultWallet: 'w_bank', lang: '', theme: 'auto', ai: true, bubble: true, bubblePos: null};
+const DEFAULT_PREFS = {defaultWallet: 'w_bank', lang: '', theme: 'auto', ai: true, bubble: true, bubblePos: null, quickMode: 'quick'};
 let S = {
   transactions: [], wallets: [], categories: [], budgets: [], seeded: false,
   sync: {url: '', key: '', serverTs: 0, lastSync: 0, lastError: ''},
@@ -69,7 +69,6 @@ let themeTimer = null;
 function effectiveTheme() {
   const t = S.prefs.theme || 'auto';
   if (t === 'light' || t === 'dark') return t;
-  if (t === 'system') return matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
   const h = new Date().getHours();                 // auto: by local time
   return h >= 18 || h < 6 ? 'dark' : 'light';
 }
@@ -80,10 +79,10 @@ function applyTheme() {
     document.querySelectorAll('meta[name=theme-color]').forEach(m => m.content = th === 'dark' ? '#0b0d14' : '#f4f5fa');
     if (Object.keys(charts).length) render();      // charts read the theme colors
   }
+  try { localStorage.setItem('pf-theme', th); } catch (e) { /* storage unavailable */ }  // read by index.html before first paint
   clearInterval(themeTimer);
   if ((S.prefs.theme || 'auto') === 'auto') themeTimer = setInterval(applyTheme, 60 * 1000);
 }
-matchMedia('(prefers-color-scheme: dark)').addEventListener('change', () => { if (S.prefs.theme === 'system') applyTheme(); });
 
 /* ================= On-device storage (IndexedDB) ================= */
 const idb = {
@@ -327,6 +326,8 @@ const ICON = {
   insights: '<path d="M21 12a9 9 0 1 1-9-9v9z"/><path d="M15 3.4A9 9 0 0 1 20.6 9H15z"/>',
   settings: '<path d="M4 7h9M17 7h3M4 17h3M11 17h9"/><circle cx="15" cy="7" r="2"/><circle cx="9" cy="17" r="2"/>',
   plus: '<path d="M12 5v14M5 12h14"/>',
+  sun: '<circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/>',
+  moon: '<path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z"/>',
   arrowIn: '<path d="M17 7 7 17M7 9v8h8"/>',
   arrowOut: '<path d="M7 17 17 7M9 7h8v8"/>',
   mic: '<rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/>',
@@ -636,9 +637,12 @@ function renderSettings(v) {
     <h3>${L('set.appearance')}</h3>
     <label class="f" style="margin-top:0">${L('set.language')}</label>
     <div class="seg" id="langSeg">${[['vi', '🇻🇳 Tiếng Việt'], ['en', '🇬🇧 English']].map(([k, l]) => `<button type="button" data-lang="${k}" class="${lang() === k ? 'on' : ''}">${l}</button>`).join('')}</div>
-    <label class="f">${L('set.theme')}</label>
-    <select id="themeSel">${opt('auto', S.prefs.theme, L('theme.auto'))}${opt('system', S.prefs.theme, L('theme.system'))}${opt('light', S.prefs.theme, L('theme.light'))}${opt('dark', S.prefs.theme, L('theme.dark'))}</select>
-    <div class="hint">${L('theme.autoHint')}</div>
+    <div class="theme-row" style="margin-top:16px">
+      <div><b>${L('set.theme')}</b><span>${L(effectiveTheme() === 'dark' ? 'theme.dark' : 'theme.light')}${S.prefs.theme === 'auto' ? ' · ' + L('theme.autoShort') : ''}</span></div>
+      <button type="button" class="tt ${effectiveTheme() === 'dark' ? 'dark' : ''}" id="themeTgl" role="switch" aria-checked="${effectiveTheme() === 'dark'}" aria-label="${L('theme.dark')}">
+        ${svg('sun', 'side l')}${svg('moon', 'side r')}<span class="knob">${svg(effectiveTheme() === 'dark' ? 'moon' : 'sun')}</span></button>
+    </div>
+    <label class="switch-row"><span>${L('theme.auto')}<small>${L('theme.autoHint')}</small></span><input type="checkbox" id="themeAuto" ${S.prefs.theme === 'auto' ? 'checked' : ''}></label>
   </div>
   <div class="card">
     <h3>${L('set.prefs')}</h3>
@@ -697,7 +701,8 @@ function renderSettings(v) {
   </div>`;
 
   $('langSeg').onclick = e => { const b = e.target.closest('[data-lang]'); if (b) { S.prefs.lang = b.dataset.lang; persist(); render(); placeBubble(); } };
-  $('themeSel').onchange = e => { S.prefs.theme = e.target.value; persist(); applyTheme(); };
+  $('themeTgl').onclick = () => { S.prefs.theme = effectiveTheme() === 'dark' ? 'light' : 'dark'; persist(); applyTheme(); render(); };
+  $('themeAuto').onchange = e => { S.prefs.theme = e.target.checked ? 'auto' : effectiveTheme(); persist(); applyTheme(); render(); };
   $('defWallet').onchange = e => { S.prefs.defaultWallet = e.target.value; persist(); toast(L('set.walletSaved')); };
   $('bubbleOn').onchange = e => { S.prefs.bubble = e.target.checked; persist(); placeBubble(); };
   $('bubbleReset').onclick = () => { S.prefs.bubblePos = null; S.prefs.bubble = true; persist(); placeBubble(); render(); };
@@ -716,7 +721,10 @@ function renderSettings(v) {
       $('notifState').innerHTML = L(on ? 'set.notifOn' : 'set.notifOff');
       $('notifBtn').textContent = L(on ? 'set.settingsBtn' : 'set.enable');
     });
-    $('notifBtn').onclick = () => BankN && BankN.openSettings();
+    $('notifBtn').onclick = async () => {
+      if (!BankN) return toast(L('set.nativeErr'), 'err');
+      try { await BankN.openSettings(); } catch (e) { toast(e.message || L('set.nativeErr'), 'err'); }
+    };
   }
 }
 
@@ -854,12 +862,15 @@ function openInbox() {
 }
 
 /* Android app: bank notifications + on-device AI */
-let BankN = null, LocalAI = null;
+let BankN = null, LocalAI = null, Speech = null, AppP = null, Splash = null;
 function initNative() {
-  if (!isNative()) return;
-  BankN = window.Capacitor.registerPlugin('BankNotifications');
-  LocalAI = window.Capacitor.registerPlugin('LocalAI');
-  BankN.addListener('notification', () => pullNative());
+  if (!isNative() || typeof window.Capacitor.registerPlugin !== 'function') return;
+  const reg = n => window.Capacitor.registerPlugin(n);
+  BankN = reg('BankNotifications'); LocalAI = reg('LocalAI'); Speech = reg('Speech');
+  AppP = reg('App'); Splash = reg('SplashScreen');
+  // Android back (button or edge swipe): close the sheet → back to Home → leave the app running in the background
+  AppP.addListener('backButton', () => { if (!handleBack()) AppP.minimizeApp().catch(() => {}); }).catch(() => {});
+  BankN.addListener('notification', () => pullNative()).catch(() => {});
   document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') pullNative(); });
   pullNative();
 }
@@ -901,6 +912,8 @@ async function refreshAiStatus() {
 let quickPending = [];       // items shown in the preview sheet
 let quickSource = 'offline';
 const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+const canVoice = () => !!(Speech || (SR && !isNative()));
+const quickDay = () => tab === 'activity' && actView === 'calendar' ? selDay : null;
 
 function quickCtx() {
   return {
@@ -991,30 +1004,51 @@ function topCategories(limit = 8) {
   return live('categories').filter(c => c.type === 'expense').sort((a, b) => (count[b.id] || 0) - (count[a.id] || 0)).slice(0, limit);
 }
 
-/** The quick-add sheet: type/say a note, repeat a frequent transaction in one tap, or pick a category. */
+/** Switch between "Quick" (type / say / one tap) and "Manual" (the full form) at the top of the add sheet. */
+function modeSeg(cur) {
+  return `<div class="seg qmode" id="qMode">
+    <button type="button" data-qm="quick" class="${cur === 'quick' ? 'on' : ''}">⚡ ${L('q.modeQuick')}</button>
+    <button type="button" data-qm="manual" class="${cur === 'manual' ? 'on' : ''}">✏️ ${L('q.modeManual')}</button></div>`;
+}
+function bindModeSeg() {
+  $('qMode').onclick = e => {
+    const b = e.target.closest('[data-qm]'); if (!b || b.classList.contains('on')) return;
+    S.prefs.quickMode = b.dataset.qm; persist();                  // remembered for next time
+    if (b.dataset.qm === 'quick') return openQuickSheet({mode: 'quick'});
+    // carry what was typed over to the form
+    const text = $('quickIn') ? $('quickIn').value.trim() : '';
+    let draft = null;
+    if (text) { const it = QuickParser.parse(text, quickCtx()).items[0]; draft = it ? {...it} : {note: text}; }
+    openTxForm(null, quickDay(), draft, {quick: true});
+  };
+}
+
+/** The add sheet. Quick mode: type/say a note, repeat a frequent transaction in one tap, or pick a category.
+    Manual mode: the full form. The last mode used is remembered. */
 function openQuickSheet(opts = {}) {
+  const mode = opts.voice ? 'quick' : (opts.mode || S.prefs.quickMode || 'quick');
+  if (mode === 'manual') return openTxForm(null, quickDay(), null, {quick: true});
   const freq = frequentTx();
   openModal(`<h3>${L('q.title')}</h3>
+    ${modeSeg('quick')}
     <form class="quick" id="quickForm" autocomplete="off">
       <span class="q-ico">${svg('spark')}</span>
       <input id="quickIn" placeholder="${L('q.ph')}" enterkeyhint="send" aria-label="${L('q.title')}">
-      ${SR && !isNative() ? `<button type="button" class="q-btn" id="micBtn" aria-label="${L('q.voice')}">${svg('mic')}</button>` : ''}
+      ${canVoice() ? `<button type="button" class="q-btn mic" id="micBtn" aria-label="${L('q.voice')}">${svg('mic')}</button>` : ''}
       <button type="submit" class="q-btn send" aria-label="${L('q.send')}">${svg('send')}</button>
     </form>
-    <div class="hint" style="margin:-6px 2px 4px">${L('q.hint')}</div>
+    <div class="hint" style="margin:-6px 2px 4px">${L(canVoice() ? 'q.hint' : 'q.hintNoVoice')}</div>
     ${freq.length ? `<label class="f">${L('q.repeat')}</label>
       <div class="qchips">${freq.map(t => { const c = catOf(t.categoryId);
         return `<button type="button" class="qchip" data-rep="${esc(t.id)}"><span>${esc(c.icon)}</span>${esc((t.note || c.name).slice(0, 18))} · <b>${fmtShort(t.amount)}</b></button>`; }).join('')}</div>` : ''}
     <label class="f">${L('q.byCat')}</label>
-    <div class="catgrid" id="qCats">${topCategories().map(c => `<button type="button" data-qcat="${esc(c.id)}"><span>${esc(c.icon)}</span>${esc(seedName(c))}</button>`).join('')}</div>
-    <div style="text-align:center;margin-top:12px"><button class="link" id="qFull" type="button">${L('q.full')}</button></div>`);
-  const f = $('quickForm');
-  f.onsubmit = e => { e.preventDefault(); processQuick($('quickIn').value); };
+    <div class="catgrid" id="qCats">${topCategories().map(c => `<button type="button" data-qcat="${esc(c.id)}"><span>${esc(c.icon)}</span>${esc(seedName(c))}</button>`).join('')}</div>`);
+  bindModeSeg();
+  $('quickForm').onsubmit = e => { e.preventDefault(); processQuick($('quickIn').value); };
   if ($('micBtn')) $('micBtn').onclick = startVoice;
-  $('qFull').onclick = () => openTxForm(null, tab === 'activity' && actView === 'calendar' ? selDay : null);
-  $('qCats').onclick = e => { const b = e.target.closest('[data-qcat]'); if (b) openTxForm(null, null, {type: 'expense', categoryId: b.dataset.qcat}); };
+  $('qCats').onclick = e => { const b = e.target.closest('[data-qcat]'); if (b) openTxForm(null, quickDay(), {type: 'expense', categoryId: b.dataset.qcat}, {quick: true}); };
   document.querySelectorAll('.qchip').forEach(b => b.onclick = e => { e.stopPropagation(); repeatTx(b.dataset.rep); });
-  if (opts.voice && SR && !isNative()) startVoice(); else $('quickIn').focus();
+  if (opts.voice && canVoice()) startVoice(); else $('quickIn').focus();
 }
 /** One tap: add the same transaction again today, with Undo. */
 function repeatTx(id) {
@@ -1067,10 +1101,19 @@ function openQuickPreview() {
     else openTxForm(null, null, it);
   };
 }
-function startVoice() {
-  if (!SR) return;
+async function startVoice() {
   const btn = $('micBtn'), input = $('quickIn');
   if (!btn || !input) return;
+  if (Speech) {                                   // Android app: the system speech recognizer
+    btn.classList.add('rec');
+    try {
+      const {text = ''} = await Speech.listen({lang: lang() === 'vi' ? 'vi-VN' : 'en-US', prompt: L('q.ph')});
+      if (text && $('quickIn')) { $('quickIn').value = text; processQuick(text); }
+    } catch (e) { toast(L('q.voiceErr', {e: e.message || e}), 'err'); }
+    finally { if ($('micBtn')) $('micBtn').classList.remove('rec'); }
+    return;
+  }
+  if (!SR) return;
   const rec = new SR();
   rec.lang = lang() === 'vi' ? 'vi-VN' : 'en-US'; rec.interimResults = true; rec.maxAlternatives = 1;
   btn.classList.add('rec'); input.placeholder = L('q.listening');
@@ -1082,8 +1125,9 @@ function startVoice() {
 
 /* ================= Floating quick-add bubble =================
    Drag anywhere; on release it sticks to the nearest side edge and its position is saved.
-   Tap → quick-add sheet. Hold (0.45 s) → quick add by voice. Fades while you scroll. */
-const BUBBLE = 60, EDGE = 10;
+   Tap → quick-add sheet. Hold (0.45 s) → quick add by voice. Dimmed unless pressed.
+   Kept a little away from the screen edge so it doesn't fight Android's edge-swipe "back" gesture. */
+const BUBBLE = 60, EDGE = 14;
 function bubbleBounds() {
   const top = 90 + (parseInt(getComputedStyle(document.documentElement).getPropertyValue('--sat')) || 0);
   return {top, bottom: window.innerHeight - BUBBLE - 100};
@@ -1129,15 +1173,79 @@ function initBubble() {
   };
   b.addEventListener('pointerup', end);
   b.addEventListener('pointercancel', end);
-  let scrollT;
-  window.addEventListener('scroll', () => { b.classList.add('faded'); clearTimeout(scrollT); scrollT = setTimeout(() => b.classList.remove('faded'), 700); }, {passive: true});
   window.addEventListener('resize', placeBubble);
   placeBubble();
 }
 
 /* ================= Modals & forms ================= */
-function openModal(html) { $('modalBody').innerHTML = html; $('modal').classList.remove('hidden'); document.body.classList.add('modal-open'); }
-function closeModal() { $('modal').classList.add('hidden'); $('modalBody').innerHTML = ''; document.body.classList.remove('modal-open'); }
+let modalCloseTimer = null;
+function openModal(html) {
+  clearTimeout(modalCloseTimer);
+  const m = $('modal'), sh = $('modalBody');
+  m.classList.remove('closing');
+  sh.style.transform = ''; sh.innerHTML = html; sh.scrollTop = 0;
+  m.classList.remove('hidden'); document.body.classList.add('modal-open');
+}
+function closeModal() {
+  const m = $('modal'), sh = $('modalBody');
+  if (m.classList.contains('hidden') || m.classList.contains('closing')) return;
+  document.body.classList.remove('modal-open');
+  if (document.activeElement && document.activeElement.blur) document.activeElement.blur();   // hide the keyboard
+  sh.style.transform = ''; m.classList.add('closing');                                         // slide down
+  modalCloseTimer = setTimeout(() => { m.classList.add('hidden'); m.classList.remove('closing'); sh.innerHTML = ''; }, 240);
+}
+const modalOpen = () => !$('modal').classList.contains('hidden') && !$('modal').classList.contains('closing');
+
+/** Bottom sheets: drag down (from the top of the sheet's content) to close. */
+function initSheetDrag() {
+  const sh = $('modalBody');
+  let y0 = null, x0 = 0, dy = 0, t0 = 0, dragging = false;
+  sh.addEventListener('touchstart', e => {
+    y0 = null;
+    if (e.touches.length !== 1 || e.target.closest('input, textarea, select')) return;
+    y0 = e.touches[0].clientY; x0 = e.touches[0].clientX; dy = 0; dragging = false;
+  }, {passive: true});
+  sh.addEventListener('touchmove', e => {
+    if (y0 === null) return;
+    const p = e.touches[0], d = p.clientY - y0, dx = p.clientX - x0;
+    if (!dragging) {
+      if (Math.abs(d) < 8 && Math.abs(dx) < 8) return;
+      if (d > 0 && sh.scrollTop <= 0 && d > Math.abs(dx)) { dragging = true; y0 = p.clientY; t0 = Date.now(); sh.classList.add('dragging'); }
+      else { y0 = null; return; }                 // a normal scroll / horizontal swipe
+    }
+    dy = Math.max(0, p.clientY - y0);
+    sh.style.transform = `translateY(${dy}px)`;
+    e.preventDefault();
+  }, {passive: false});
+  const end = () => {
+    if (y0 === null) return;
+    y0 = null;
+    if (!dragging) return;
+    dragging = false; sh.classList.remove('dragging');
+    const fast = dy / Math.max(1, Date.now() - t0) > 0.5;
+    if (dy > Math.min(120, sh.offsetHeight * 0.25) || (fast && dy > 30)) closeModal();
+    else sh.style.transform = '';
+  };
+  sh.addEventListener('touchend', end);
+  sh.addEventListener('touchcancel', end);
+}
+
+/** Android back gesture / back button: close the open sheet, then go back to Home. false = nothing left to close. */
+function handleBack() {
+  if (modalOpen()) { closeModal(); return true; }
+  if (tab !== 'home') { go('home'); return true; }
+  return false;
+}
+/** In the browser / installed web app the back gesture is a history "pop": keep one entry above the start page. */
+function initBackWeb() {
+  if (isNative()) return;
+  history.replaceState({pf: 'root'}, '');
+  history.pushState({pf: 'app'}, '');
+  window.addEventListener('popstate', () => {
+    if (handleBack()) history.pushState({pf: 'app'}, '');
+    else history.back();                          // nothing to close: leave the app
+  });
+}
 function walletOpts(sel) { return live('wallets').map(w => `<option value="${esc(w.id)}" ${w.id === sel ? 'selected' : ''}>${esc(w.icon)} ${esc(seedName(w))}</option>`).join(''); }
 function actionsHtml(isEdit) {
   return `<div class="actions">${isEdit ? `<button class="btn danger" id="mDel">${L('delete')}</button>` : ''}
@@ -1158,7 +1266,7 @@ function emojiPicker(id, val) {
     <div class="emojis" data-for="${id}">${EMOJIS.map(e => `<button type="button">${e}</button>`).join('')}</div>`;
 }
 
-function openTxForm(t, defDate, draft) {
+function openTxForm(t, defDate, draft, o = {}) {
   const wallets = live('wallets');
   if (!wallets.length) { toast(L('tx.needWallet'), 'err'); go('settings'); return; }
   const isEdit = !!t;
@@ -1166,7 +1274,8 @@ function openTxForm(t, defDate, draft) {
   const s = {type: t ? t.type : (d.type || 'expense'), categoryId: t ? t.categoryId : (d.categoryId || '')};
   const w0 = d.walletId || defaultWalletId();
   const w1 = (wallets.find(w => w.id !== w0) || wallets[0]).id;
-  openModal(`<h3>${L(isEdit ? 'tx.edit' : draft && draft.amount ? 'tx.review' : 'tx.new')}</h3>
+  openModal(`<h3>${L(isEdit ? 'tx.edit' : o.quick ? 'q.title' : draft && draft.amount ? 'tx.review' : 'tx.new')}</h3>
+    ${o.quick && !isEdit ? modeSeg('manual') : ''}
     <div class="seg" id="tType">${['expense', 'income', 'transfer'].map(k => `<button type="button" data-type="${k}">${L(k === 'income' ? 'income' : k)}</button>`).join('')}</div>
     <label class="f">${L('tx.amount', {c: CURRENCY})}</label>
     <input id="tAmt" class="money" inputmode="numeric" placeholder="0" value="${moneyStr(t ? t.amount : d.amount)}">
@@ -1177,6 +1286,7 @@ function openTxForm(t, defDate, draft) {
     <label class="f">${L('tx.note')}</label><input id="tNote" maxlength="500" placeholder="${L('tx.optional')}" value="${esc(t ? t.note : (d.note || ''))}">
     ${actionsHtml(isEdit)}`);
   bindMoney($('tAmt'));
+  if ($('qMode')) bindModeSeg();
   const refresh = () => {
     $('tType').querySelectorAll('button').forEach(b => b.classList.toggle('on', b.dataset.type === s.type));
     const tr = s.type === 'transfer';
@@ -1284,6 +1394,7 @@ $('prevM').onclick = () => { curMonth = shiftMonth(curMonth, -1); render(); };
 $('nextM').onclick = () => { curMonth = shiftMonth(curMonth, 1); render(); };
 $('monthLabel').onclick = openMonthPicker;
 $('fab').onclick = () => openQuickSheet();
+initSheetDrag();
 $('fab').innerHTML = svg('plus');
 $('syncBtn').onclick = () => syncReady() ? sync(true) : go('settings');
 $('modal').addEventListener('click', e => {
@@ -1308,10 +1419,24 @@ document.addEventListener('click', e => {
 });
 window.addEventListener('online', () => { setSyncUI(); sync(false); });
 window.addEventListener('offline', setSyncUI);
-document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') { applyTheme(); sync(false); } });
+document.addEventListener('visibilitychange', () => {
+  if (document.visibilityState !== 'visible') return;
+  applyTheme(); sync(false);
+  if (tab === 'settings' && !modalOpen()) render();   // e.g. back from Android's notification-access screen
+});
 setInterval(() => sync(false), 5 * 60 * 1000);
 
 /* ================= Start-up ================= */
+let booted = false;
+function hideBoot() {
+  if (booted) return;
+  booted = true;
+  const b = $('boot');
+  if (b) { b.classList.add('out'); setTimeout(() => b.remove(), 300); }
+  if (Splash) Splash.hide().catch(() => {});
+}
+setTimeout(hideBoot, 4000);                      // never get stuck on the launch screen
+
 (async function init() {
   try {
     const saved = await idb.get('state');
@@ -1319,6 +1444,7 @@ setInterval(() => sync(false), 5 * 60 * 1000);
       S = Object.assign(S, saved);
       S.sync = Object.assign({url: '', key: '', serverTs: 0, lastSync: 0, lastError: ''}, saved.sync);
       S.prefs = Object.assign({...DEFAULT_PREFS}, saved.prefs);
+      if (S.prefs.theme === 'system') S.prefs.theme = 'auto';
       S.inbox = saved.inbox || []; S.inboxSeen = saved.inboxSeen || [];
     }
   } catch (e) { toast(e.message, 'err'); }
@@ -1336,7 +1462,9 @@ setInterval(() => sync(false), 5 * 60 * 1000);
     persist(); render();
     if (ok) openInbox(); else toast(L('ib.shareNone'), 'err');
   }
-  initNative();
+  try { initNative(); } catch (e) { console.error(e); }
+  initBackWeb();
+  requestAnimationFrame(() => requestAnimationFrame(hideBoot));   // after the first real frame is painted
   if ('serviceWorker' in navigator && location.protocol.startsWith('http') && !isNative()) {
     const hadController = !!navigator.serviceWorker.controller;
     navigator.serviceWorker.register('sw.js').catch(() => {});

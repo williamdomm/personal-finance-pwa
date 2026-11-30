@@ -4,5 +4,13 @@
   "webDir": "web",
   "android": {
     "backgroundColor": "#f4f5fa"
+  },
+  "plugins": {
+    "SplashScreen": {
+      "launchShowDuration": 3000,
+      "launchAutoHide": true,
+      "launchFadeOutDuration": 200,
+      "showSpinner": false
+    }
   }
 }

@@ -1,6 +1,9 @@
 package io.github.williamdomm.personalfinance;
 
+import android.content.ActivityNotFoundException;
+import android.content.ComponentName;
 import android.content.Intent;
+import android.os.Build;
 import android.provider.Settings;
 
 import androidx.core.app.NotificationManagerCompat;
@@ -58,9 +61,23 @@ public class BankNotificationsPlugin extends Plugin {
 
     @PluginMethod
     public void openSettings(PluginCall call) {
-        Intent intent = new Intent(Settings.ACTION_NOTIFICATION_LISTENER_SETTINGS);
+        // Android 11+: open this app's own switch directly; otherwise the list of apps
+        Intent intent;
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
+            intent = new Intent(Settings.ACTION_NOTIFICATION_LISTENER_DETAIL_SETTINGS);
+            intent.putExtra(Settings.EXTRA_NOTIFICATION_LISTENER_COMPONENT_NAME,
+                    new ComponentName(getContext(), BankNotificationListener.class).flattenToString());
+        } else {
+            intent = new Intent(Settings.ACTION_NOTIFICATION_LISTENER_SETTINGS);
+        }
         intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
-        getContext().startActivity(intent);
+        try {
+            getContext().startActivity(intent);
+        } catch (ActivityNotFoundException e) {
+            Intent list = new Intent(Settings.ACTION_NOTIFICATION_LISTENER_SETTINGS);
+            list.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
+            getContext().startActivity(list);
+        }
         call.resolve();
     }
 

@@ -9,7 +9,7 @@
  */
 const VERSION = 'dev-1';
 const CACHE = 'pf-' + VERSION;
-const ASSETS = ['./', './index.html', './style.css', './app.js', './i18n.js', './bank-parser.js', './quick-parser.js', './vendor/chart.umd.js',
+const ASSETS = ['./', './index.html', './style.css', './app.js', './i18n.js', './bank-parser.js', './quick-parser.js', './vendor/capacitor.js', './vendor/chart.umd.js',
   './manifest.webmanifest', './icons/icon-192.png', './icons/icon-512.png',
   './vendor/fonts/plus-jakarta-sans.woff2', './vendor/fonts/plus-jakarta-sans-vietnamese.woff2'];
 

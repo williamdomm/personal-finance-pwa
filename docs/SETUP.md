@@ -76,6 +76,7 @@ Then open the app, go to **⚙️ Settings → Google Sheets sync**, paste the *
 
 1. On your Android phone, open https://github.com/williamdomm/personal-finance-pwa/releases/latest and download **personal-finance.apk**.
 2. Open the file and allow installing from this source (Android shows a warning for apps outside Google Play; that's expected).
+   - **"Blocked by Play Protect"**: in some countries (e.g. Vietnam, Thailand, India, Singapore) Google blocks downloaded apps that ask for notification access, because scam apps abuse it to read one-time passwords. Either install from a computer with `adb install personal-finance.apk` (USB debugging on; `brew install --cask android-platform-tools` on macOS), or turn off **Play Store → Profile → Play Protect → ⚙ → Scan apps with Play Protect**, install, and **turn it back on**.
 3. Open **Finance → Settings → Bank notifications → Enable access**, then turn on **Finance** in the list.
    - **Android 13+:** if the switch is greyed out ("Restricted setting"), go to **Settings → Apps → Finance → ⋮ (top-right) → Allow restricted settings**, confirm, then try again. Android does this for every app installed from a file.
 4. Some phones (Xiaomi, Oppo, Vivo, Samsung…) stop background apps to save battery. If notifications stop being captured, set **Battery → No restrictions** for Finance (and on Xiaomi also enable **Autostart**).
