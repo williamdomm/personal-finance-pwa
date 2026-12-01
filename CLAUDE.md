@@ -7,6 +7,16 @@
 - A push to `main` deploys the web app to GitHub Pages and builds + releases the Android APK (see CI below); pushes to `develop` only run the tests. The owner tests on a **Samsung Galaxy S24** (Android, gesture navigation), installs the APK with `adb install -r personal-finance.apk` because **Play Protect blocks downloaded APKs that request notification access in Vietnam**.
 - Never put secrets in the repo (Apps Script URL/key, Gemini API key, tokens).
 
+## Product docs (`meta/`) – read before changing behaviour
+- `meta/product/overview.md`, `meta/requirements/functional.md` (FR-xxx), `non-functional.md` (NFR-xxx): source of truth for scope. Update the matching FR/NFR in the same commit when behaviour changes; never renumber ids.
+- `meta/design/product-design.html` (+ `design-tokens.md`, `screens/`): design spec; also published as a Claude artifact and served at the Pages root.
+- `meta/architecture/repository-structure.md` + `adr/`: **v2 (Flutter) must follow this layout – no ad-hoc folders**. ADR-0003: prefer widely used, long-term-maintained libraries (verified publishers, recent releases, Android + iOS) over hand-written code; exceptions must be justified there.
+- `meta/releases/vN/`: scope and release notes per version.
+
+## Roadmap
+- **v1 (current):** web app + Capacitor Android wrapper, described below.
+- **v2 (planned):** Flutter rewrite for Android + iOS (ADR-0001), same Apps Script API. The v1 web app stays only as the **live demo** on GitHub Pages (`/demo/`).
+
 ## What the app is
 A personal finance app (income/expense by category, wallets, budgets, reports, calendar) that is **100% offline-first** and syncs to **Google Sheets** through a Google Apps Script web app when online.
 
@@ -16,6 +26,7 @@ A personal finance app (income/expense by category, wallets, budgets, reports, c
   - `i18n.js` – `window.I18N = {en, vi}` strings + `SEED_NAMES`. UI is bilingual; `L(key, vars)` looks up strings.
   - `bank-parser.js` – offline rule-based parser for Vietnamese bank / e-wallet notifications.
   - `quick-parser.js` – offline natural-language parser for quick add ("phở 45k tiền mặt hôm qua").
+  - `demo.js` – demo mode (under `/demo/` or `?demo`): separate IndexedDB database `personal-finance-demo`, seeds ~3 months of sample data; also used by `scripts/screenshots.mjs`.
   - `sw.js` – cache-first service worker; `VERSION` is stamped with the commit hash by CI. **Add every new web file to `ASSETS`.**
   - `vendor/` – Chart.js, `capacitor.js` (copied from `node_modules/@capacitor/core/dist/capacitor.js` – needed because the page has no bundler; without it `Capacitor.registerPlugin` is undefined in the Android app), fonts (Plus Jakarta Sans incl. Vietnamese subset).
 - `apps-script/Code.gs` – sync API on Google Sheets (`doPost` actions: `ping`, `sync`, `ai`, `aiStatus`). Last-write-wins by `updatedAt`, soft deletes (`deleted=1`), `SYNC_KEY` and `GEMINI_API_KEY` in Script Properties. Requests are POSTed as `text/plain` to avoid CORS preflight.
@@ -42,7 +53,7 @@ A personal finance app (income/expense by category, wallets, budgets, reports, c
 
 ## CI (`.github/workflows/`)
 - `ci.yml` – `npm test` on pushes to `develop` and on pull requests. No deploy, no release.
-- `pages.yml` – on push to `main` touching `web/**`: deploys `web/` to GitHub Pages (https://williamdomm.github.io/personal-finance-pwa/), stamping `VERSION` in `sw.js`.
+- `pages.yml` – on push to `main` touching `web/**`, `meta/design/**` or the build script: `scripts/build-site.sh` → Pages root = design spec, `/demo/` = web app in demo mode (https://williamdomm.github.io/personal-finance-pwa/), stamping `VERSION` in `sw.js`.
 - `android.yml` – on push to `main` touching app files (`web/`, `android/`, package files, tests): Node 22 + Java 21 → `npm ci` → `npm test` → `npx cap sync android` → `./gradlew assembleDebug` → GitHub Release `android-v1.1.<run>` with asset `personal-finance.apk` (latest: `/releases/latest/download/personal-finance.apk`).
 
 ## Local commands
@@ -54,7 +65,7 @@ cd android && ./gradlew assembleDebug   # needs Android SDK + JDK 21
 adb install -r android/app/build/outputs/apk/debug/app-debug.apk
 ```
 For a quick UI check, serve `web/` (`npx serve web`) and open it in a mobile-sized browser window.
-README screenshots: `(cd web && python3 -m http.server 8765) &` then `node scripts/screenshots.mjs http://localhost:8765/ docs/screenshots` (headless Chrome, demo data, previous month).
+README screenshots: `(cd web && python3 -m http.server 8765) &` then `node scripts/screenshots.mjs http://localhost:8765/ meta/design/screens` (headless Chrome, demo data, previous month).
 
 ## Status / open items (as of 2026-12-01)
 - Commit `16a65f4` (native bridge fix, back gesture, swipe-to-close sheets, Quick/Manual add, native voice, theme switch, launch screen) builds on CI (release `android-v1.1.2`) but is **not yet verified on a real device**.
