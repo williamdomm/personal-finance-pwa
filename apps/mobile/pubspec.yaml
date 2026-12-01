@@ -1,0 +1,82 @@
+name: personal_finance
+description: "Personal Finance – offline-first money tracking that syncs to your own Google Sheet."
+publish_to: none
+version: 2.0.0+1000
+resolution: workspace
+
+environment:
+  sdk: ^3.14.0
+  flutter: 3.50.1
+
+dependencies:
+  flutter:
+    sdk: flutter
+  flutter_localizations:
+    sdk: flutter
+  # Workspace packages
+  vn_finance_parser: any
+  bank_notifications: any
+  on_device_ai: any
+  # Libraries (meta/architecture/adr/0003-library-policy.md)
+  material_ui: ^1.12.0
+  cupertino_ui: ^1.1.7
+  provider: ^6.1.5
+  go_router: ^18.1.5
+  drift: ^2.35.4
+  drift_flutter: ^0.3.1
+  freezed_annotation: ^3.1.0
+  http: ^1.6.0
+  shared_preferences: ^2.5.6
+  flutter_secure_storage: ^11.2.0
+  intl: ^0.20.2
+  fl_chart: ^1.3.2
+  speech_to_text: ^7.5.0
+  share_plus: ^13.3.1
+  file_picker: ^13.4.1
+  path_provider: ^2.1.6
+  connectivity_plus: ^7.3.2
+  receive_sharing_intent: ^1.9.0
+  flutter_native_splash: ^2.4.8
+
+dev_dependencies:
+  flutter_test:
+    sdk: flutter
+  flutter_lints: ^6.0.0
+  build_runner: any
+  drift_dev: any
+  freezed: ^4.0.3
+  flutter_launcher_icons: ^0.14.4
+
+flutter:
+  uses-material-design: true
+  generate: true
+  fonts:
+    - family: PlusJakartaSans
+      fonts:
+        - asset: assets/fonts/PlusJakartaSans-Regular.ttf
+        - asset: assets/fonts/PlusJakartaSans-Medium.ttf
+          weight: 500
+        - asset: assets/fonts/PlusJakartaSans-SemiBold.ttf
+          weight: 600
+        - asset: assets/fonts/PlusJakartaSans-Bold.ttf
+          weight: 700
+        - asset: assets/fonts/PlusJakartaSans-ExtraBold.ttf
+          weight: 800
+
+# Launch screen in the theme colours, no white flash (FR-095)
+flutter_native_splash:
+  color: "#F4F5FA"
+  color_dark: "#0B0D14"
+  image: assets/icon/splash.png
+  android_12:
+    color: "#F4F5FA"
+    color_dark: "#0B0D14"
+    image: assets/icon/splash.png
+    icon_background_color: "#F4F5FA"
+    icon_background_color_dark: "#0B0D14"
+
+flutter_launcher_icons:
+  android: true
+  ios: true
+  image_path: assets/icon/icon.png
+  remove_alpha_ios: true

@@ -1,0 +1,12 @@
+# Dart pub workspace root (ADR-0002): one lockfile for the app and its packages.
+name: personal_finance_workspace
+publish_to: none
+
+environment:
+  sdk: ^3.14.0
+
+workspace:
+  - apps/mobile
+  - packages/vn_finance_parser
+  - packages/bank_notifications
+  - packages/on_device_ai

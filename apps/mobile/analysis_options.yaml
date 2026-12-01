@@ -1,0 +1,16 @@
+# Lints: official Flutter set (NFR-063: zero warnings).
+include: package:flutter_lints/flutter.yaml
+
+analyzer:
+  exclude:
+    - build/**
+    - lib/**/*.g.dart
+    - lib/**/*.freezed.dart
+    - lib/ui/core/l10n/generated/**
+    - android/**
+    - ios/**
+
+linter:
+  rules:
+    prefer_single_quotes: true
+    require_trailing_commas: false

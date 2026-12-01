@@ -1,0 +1,25 @@
+import 'package:go_router/go_router.dart';
+
+import '../ui/activity/widgets/activity_screen.dart';
+import '../ui/home/widgets/home_screen.dart';
+import '../ui/insights/widgets/insights_screen.dart';
+import '../ui/settings/widgets/settings_screen.dart';
+import '../ui/shell/widgets/app_shell.dart';
+import 'routes.dart';
+
+/// Four tabs in a stateful shell (each keeps its scroll position). Sheets are modal
+/// routes on top, so system back closes them first.
+GoRouter buildRouter() => GoRouter(
+      initialLocation: Routes.home,
+      routes: [
+        StatefulShellRoute.indexedStack(
+          builder: (context, state, shell) => AppShell(shell: shell),
+          branches: [
+            StatefulShellBranch(routes: [GoRoute(path: Routes.home, builder: (_, _) => const HomeScreen())]),
+            StatefulShellBranch(routes: [GoRoute(path: Routes.activity, builder: (_, _) => const ActivityScreen())]),
+            StatefulShellBranch(routes: [GoRoute(path: Routes.insights, builder: (_, _) => const InsightsScreen())]),
+            StatefulShellBranch(routes: [GoRoute(path: Routes.settings, builder: (_, _) => const SettingsScreen())]),
+          ],
+        ),
+      ],
+    );

@@ -1,0 +1,470 @@
+{
+  "@@locale": "en",
+  "navHome": "Home",
+  "navActivity": "Activity",
+  "navInsights": "Insights",
+  "navSettings": "Settings",
+  "titleActivity": "Activity",
+  "titleInsights": "Insights",
+  "titleSettings": "Settings",
+  "greetMorning": "Good morning",
+  "greetAfternoon": "Good afternoon",
+  "greetEvening": "Good evening",
+  "monthPrev": "Previous month",
+  "monthNext": "Next month",
+  "monthChoose": "Choose a month",
+  "syncLocal": "Local only",
+  "syncBusy": "Syncing…",
+  "syncOffline": "Offline",
+  "syncOfflineN": "Offline · {n}",
+  "@syncOfflineN": {
+    "placeholders": {
+      "n": {
+        "type": "int"
+      }
+    }
+  },
+  "syncError": "Sync error",
+  "syncPending": "{n} pending",
+  "@syncPending": {
+    "placeholders": {
+      "n": {
+        "type": "int"
+      }
+    }
+  },
+  "syncOk": "Synced",
+  "syncNotConnected": "Not connected. Data is stored on this device only.",
+  "syncInfo": "Last sync: {when} · Pending changes: {n}",
+  "@syncInfo": {
+    "placeholders": {
+      "when": {
+        "type": "String"
+      },
+      "n": {
+        "type": "int"
+      }
+    }
+  },
+  "syncNotSetUp": "Sync is not set up (Settings → Sync)",
+  "syncOfflineLater": "You are offline – will sync automatically when online",
+  "syncDone": "Synced",
+  "syncDoneN": "Synced ({n} new changes)",
+  "@syncDoneN": {
+    "placeholders": {
+      "n": {
+        "type": "int"
+      }
+    }
+  },
+  "syncErrorX": "Sync error: {e}",
+  "@syncErrorX": {
+    "placeholders": {
+      "e": {
+        "type": "String"
+      }
+    }
+  },
+  "syncBadData": "The server did not return valid data. Check the URL and that \"Who has access\" is set to \"Anyone\".",
+  "syncTimeout": "The server timed out",
+  "syncUnreachable": "Could not reach the server",
+  "syncUnknown": "Unknown error",
+  "timeNever": "never",
+  "timeNow": "just now",
+  "timeMin": "{n} min ago",
+  "@timeMin": {
+    "placeholders": {
+      "n": {
+        "type": "int"
+      }
+    }
+  },
+  "timeHour": "{n} h ago",
+  "@timeHour": {
+    "placeholders": {
+      "n": {
+        "type": "int"
+      }
+    }
+  },
+  "income": "Income",
+  "expenses": "Expenses",
+  "expense": "Expense",
+  "transfer": "Transfer",
+  "net": "Net",
+  "save": "Save",
+  "saveAll": "Save all",
+  "cancel": "Cancel",
+  "close": "Close",
+  "delete": "Delete",
+  "tapAgain": "Tap again",
+  "edit": "Edit",
+  "remove": "Remove",
+  "add": "Add",
+  "skip": "Skip",
+  "undo": "Undo",
+  "seeAll": "See all",
+  "unknown": "(Unknown)",
+  "today": "Today",
+  "loading": "Loading…",
+  "homeBalance": "Total balance",
+  "homeVsLast": "{d}% vs last month",
+  "@homeVsLast": {
+    "placeholders": {
+      "d": {
+        "type": "String"
+      }
+    }
+  },
+  "homeNoLast": "No data last month",
+  "homeTop": "Top spending",
+  "homeSeeReport": "See report",
+  "homeRecent": "Recent",
+  "homeEmpty": "No transactions yet.\nTap + to add your first one.",
+  "homeInboxN": "{n, plural, =1{{n} new transaction} other{{n} new transactions}}",
+  "@homeInboxN": {
+    "placeholders": {
+      "n": {
+        "type": "int"
+      }
+    }
+  },
+  "homeInboxFrom": "detected from your bank",
+  "homeReview": "Review ›",
+  "alertOver": "{c} is over budget by {x} ({p}%)",
+  "@alertOver": {
+    "placeholders": {
+      "c": {
+        "type": "String"
+      },
+      "x": {
+        "type": "String"
+      },
+      "p": {
+        "type": "String"
+      }
+    }
+  },
+  "alertNear": "{c} has used {p}% of its budget",
+  "@alertNear": {
+    "placeholders": {
+      "c": {
+        "type": "String"
+      },
+      "p": {
+        "type": "String"
+      }
+    }
+  },
+  "actList": "List",
+  "actCalendar": "Calendar",
+  "actAllWallets": "All wallets",
+  "actAllTypes": "All types",
+  "actSearch": "🔍 Search notes, categories…",
+  "actCount": "{n, plural, =1{{n} transaction} other{{n} transactions}}",
+  "@actCount": {
+    "placeholders": {
+      "n": {
+        "type": "int"
+      }
+    }
+  },
+  "actEmptyMonth": "No transactions this month",
+  "calAvg": "Avg. spending {x}/day · {n} days with expenses",
+  "@calAvg": {
+    "placeholders": {
+      "x": {
+        "type": "String"
+      },
+      "n": {
+        "type": "int"
+      }
+    }
+  },
+  "calIn": "In",
+  "calOut": "Out",
+  "calEmptyDay": "No transactions on this day",
+  "mpTitle": "Choose a month",
+  "mpHint": "Red figures: total expenses for the month",
+  "mpNow": "This month",
+  "insReports": "Reports",
+  "insBudgets": "Budgets",
+  "repTotalExp": "Total expenses this month",
+  "repTotalInc": "Total income this month",
+  "repNoData": "No data for this month",
+  "repSixMonths": "Income vs. expenses – last 6 months",
+  "budSpentOf": "Spent / total budget",
+  "budLeft": "{x} left",
+  "@budLeft": {
+    "placeholders": {
+      "x": {
+        "type": "String"
+      }
+    }
+  },
+  "budOver": "Over by {x}",
+  "@budOver": {
+    "placeholders": {
+      "x": {
+        "type": "String"
+      }
+    }
+  },
+  "budOverShort": "Over {x}",
+  "@budOverShort": {
+    "placeholders": {
+      "x": {
+        "type": "String"
+      }
+    }
+  },
+  "budEmpty": "No budgets yet.\nSet a monthly spending limit for each category.",
+  "budAdd": "+ Add budget",
+  "setAppearance": "🎨 Appearance",
+  "setLanguage": "Language",
+  "setTheme": "Theme",
+  "themeAuto": "Switch automatically by time",
+  "themeAutoShort": "auto",
+  "themeLight": "Light",
+  "themeDark": "Dark",
+  "themeAutoHint": "Dark from 6 pm to 6 am, light during the day.",
+  "setPrefs": "⚙️ Preferences",
+  "setDefWallet": "Default wallet",
+  "setDefWalletHint": "Pre-selected when you add a transaction or a bank message is detected.",
+  "setBubble": "Floating quick-add button",
+  "setBubbleHint": "Drag it anywhere – it sticks to the nearest edge and remembers its place. Tap to add, hold to speak.",
+  "setBubbleReset": "Reset position",
+  "setSync": "☁️ Google Sheets sync",
+  "setUrl": "Web App URL (Apps Script)",
+  "setKey": "Sync key",
+  "setKeyPh": "Shown when you run the setup function",
+  "setSyncHint": "The app always works offline. When online, changes are pushed to your Sheet automatically. On a new device, enter the same URL + key to download all your data.",
+  "setConnect": "Save & connect",
+  "setSyncNow": "🔄 Sync now",
+  "setAi": "✨ AI quick add",
+  "setAiOn": "Use AI for complex sentences",
+  "setAiNano": "On-device · Gemini Nano",
+  "setAiCloud": "Online · Gemini",
+  "setAiDl": "Download on-device model",
+  "setAiHint": "Short notes like “phở 45k tiền mặt” are understood offline, without AI. Longer sentences use Gemini Nano on your phone (offline, private) or, when online, Gemini through your own Apps Script. Only the sentence and your category / wallet names are sent.",
+  "aiAndroidOnly": "Android app only",
+  "aiReady": "Ready",
+  "aiNotDl": "Model not downloaded",
+  "aiDling": "Downloading…",
+  "aiUnsupported": "Not supported on this phone",
+  "aiNeedSync": "Set up Google Sheets sync first",
+  "aiOffline": "Offline",
+  "aiNeedKey": "Add GEMINI_API_KEY in Apps Script",
+  "aiUpdateGs": "Update Code.gs in Apps Script",
+  "aiDlStarted": "Downloading the model in the background",
+  "setBank": "🏦 Bank notifications",
+  "setChecking": "Checking…",
+  "setBankHintNative": "The app reads balance-change notifications from your bank and e-wallet apps (even when it’s closed) and puts them in the Bank inbox for you to confirm. Nothing leaves your phone.\nSwitch greyed out? Android 13+: Settings → Apps → Finance → ⋮ → Allow restricted settings.",
+  "setInbox": "📥 Inbox ({n})",
+  "@setInbox": {
+    "placeholders": {
+      "n": {
+        "type": "int"
+      }
+    }
+  },
+  "setEnable": "Enable access",
+  "setSettingsBtn": "Settings",
+  "setNativeErr": "Could not reach the Android part of the app – please reinstall the latest version",
+  "setNotifOn": "● Enabled – bank notifications are captured",
+  "setNotifOff": "● Not enabled – tap “Enable access” and turn on Finance",
+  "setWallets": "Wallets / Accounts",
+  "setAddWallet": "+ Add wallet",
+  "setOpening": "Opening balance: {x}",
+  "@setOpening": {
+    "placeholders": {
+      "x": {
+        "type": "String"
+      }
+    }
+  },
+  "setNoWallets": "No wallets yet",
+  "setExpCats": "Expense categories",
+  "setIncCats": "Income categories",
+  "setAddCat": "+ Add",
+  "setBackup": "💾 Manual backup",
+  "setBackupHint": "Export a backup file to keep it safe, or to move to a new device without internet.",
+  "setExport": "⬇️ Export",
+  "setImport": "⬆️ Import",
+  "setDisconnected": "Sync disconnected – your data is still on this device",
+  "setBadUrl": "The URL must start with https://script.google.com/",
+  "setNeedKey": "Enter your sync key",
+  "setNeedOnline": "You need to be online to connect the first time",
+  "setConnected": "Connected",
+  "setWalletSaved": "Default wallet saved",
+  "impBad": "This is not a backup file from this app",
+  "impDone": "Imported {n} records",
+  "@impDone": {
+    "placeholders": {
+      "n": {
+        "type": "int"
+      }
+    }
+  },
+  "impFail": "Import failed: {e}",
+  "@impFail": {
+    "placeholders": {
+      "e": {
+        "type": "String"
+      }
+    }
+  },
+  "txNew": "New transaction",
+  "txEdit": "Edit transaction",
+  "txReview": "Review transaction",
+  "txAmount": "Amount ({c})",
+  "@txAmount": {
+    "placeholders": {
+      "c": {
+        "type": "String"
+      }
+    }
+  },
+  "txCategory": "Category",
+  "txWallet": "Wallet",
+  "txFrom": "From wallet",
+  "txTo": "To wallet",
+  "txDate": "Date",
+  "txNote": "Note",
+  "txOptional": "Optional",
+  "txNoCats": "No categories – add some in Settings",
+  "txNeedAmount": "Enter an amount",
+  "txNeedCat": "Choose a category",
+  "txSameWallet": "Choose two different wallets",
+  "txNeedDate": "Choose a date",
+  "txUpdated": "Updated",
+  "txAdded": "Transaction added",
+  "txDeleted": "Transaction deleted",
+  "txNeedWallet": "Create at least one wallet first",
+  "txAddedN": "{n, plural, =1{{n} transaction added} other{{n} transactions added}}",
+  "@txAddedN": {
+    "placeholders": {
+      "n": {
+        "type": "int"
+      }
+    }
+  },
+  "wNew": "New wallet",
+  "wEdit": "Edit wallet",
+  "wName": "Wallet name",
+  "wNamePh": "e.g. Vietcombank, MoMo…",
+  "wOpening": "Opening balance ({c})",
+  "@wOpening": {
+    "placeholders": {
+      "c": {
+        "type": "String"
+      }
+    }
+  },
+  "wOpeningHint": "The balance when you started using the app. Start with “-” for debt (e.g. a credit card).",
+  "wIcon": "Icon",
+  "wNeedName": "Enter a wallet name",
+  "wDup": "A wallet with this name already exists",
+  "wSaved": "Wallet saved",
+  "wInUse": "This wallet has transactions and cannot be deleted",
+  "wDeleted": "Wallet deleted",
+  "cNew": "New category",
+  "cEdit": "Edit category",
+  "cName": "Category name",
+  "cColor": "Color",
+  "cLocked": "This category has transactions, so its type can’t be changed.",
+  "cNeedName": "Enter a category name",
+  "cDup": "A category with this name already exists",
+  "cSaved": "Category saved",
+  "cInUse": "This category has transactions and cannot be deleted",
+  "cDeleted": "Category deleted",
+  "bNew": "New budget",
+  "bEdit": "Edit budget",
+  "bCat": "Expense category",
+  "bLimit": "Monthly limit ({c})",
+  "@bLimit": {
+    "placeholders": {
+      "c": {
+        "type": "String"
+      }
+    }
+  },
+  "bNeedLimit": "Enter a limit",
+  "bAllSet": "Every expense category already has a budget",
+  "bSaved": "Budget saved",
+  "bDeleted": "Budget deleted",
+  "demoHint": "Demo with sample data – everything stays in this browser",
+  "ibTitle": "📥 Bank inbox",
+  "ibHint": "Transactions detected from your bank. Check the category, then tap Add.",
+  "ibAddAll": "Add all",
+  "ibPaste": "Paste a bank message",
+  "ibRead": "Read message",
+  "ibEmpty": "All caught up!\nNew bank transactions will appear here.",
+  "ibNone": "No transaction found in this message",
+  "ibShareNone": "No transaction found in the shared text",
+  "ibNewN": "{n, plural, =1{📥 {n} new transaction from your bank} other{📥 {n} new transactions from your bank}}",
+  "@ibNewN": {
+    "placeholders": {
+      "n": {
+        "type": "int"
+      }
+    }
+  },
+  "qTitle": "Add transaction",
+  "qModeQuick": "Quick",
+  "qModeManual": "Manual",
+  "qHintNoVoice": "Type what you spent – amounts like 45k, 1tr2 · dates like hôm qua · wallets like tiền mặt.",
+  "qPh": "phở 45k, grab 30k hôm qua…",
+  "qHint": "Type or tap 🎤 and say what you spent – amounts like 45k, 1tr2 · dates like hôm qua · wallets like tiền mặt.",
+  "qRepeat": "Repeat in one tap",
+  "qByCat": "Or pick a category",
+  "qVoice": "Voice input",
+  "qSend": "Add",
+  "qAddN": "{n, plural, =1{Add {n} transaction?} other{Add {n} transactions?}}",
+  "@qAddN": {
+    "placeholders": {
+      "n": {
+        "type": "int"
+      }
+    }
+  },
+  "qOffline": "⚡ Understood offline",
+  "qNano": "✨ Gemini Nano · on-device",
+  "qCloud": "✨ Gemini · online",
+  "qChooseCat": "⚠️ choose a category",
+  "qNoAmount": "No amount found – please fill in the details",
+  "qVoiceErr": "Voice input: {e}",
+  "@qVoiceErr": {
+    "placeholders": {
+      "e": {
+        "type": "String"
+      }
+    }
+  },
+  "qListening": "Listening…",
+  "qAddedOne": "Added {x}",
+  "@qAddedOne": {
+    "placeholders": {
+      "x": {
+        "type": "String"
+      }
+    }
+  },
+  "seedCFood": "Food & Drinks",
+  "seedCTransport": "Transport",
+  "seedCHousing": "Housing",
+  "seedCBills": "Bills",
+  "seedCShopping": "Shopping",
+  "seedCEntertainment": "Entertainment",
+  "seedCHealth": "Health",
+  "seedCEducation": "Education",
+  "seedCFamily": "Family",
+  "seedCOtherExpense": "Other expense",
+  "seedCSalary": "Salary",
+  "seedCBonus": "Bonus",
+  "seedCBusiness": "Business",
+  "seedCInterest": "Interest",
+  "seedCOtherIncome": "Other income",
+  "seedWCash": "Cash",
+  "seedWBank": "Bank"
+}
