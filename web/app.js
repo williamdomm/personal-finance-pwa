@@ -89,7 +89,7 @@ const idb = {
   _db: null,
   open() {
     return this._db || (this._db = new Promise((res, rej) => {
-      const r = indexedDB.open('personal-finance', 1);
+      const r = indexedDB.open(window.PFDemo ? PFDemo.dbName : 'personal-finance', 1);
       r.onupgradeneeded = () => r.result.createObjectStore('kv');
       r.onsuccess = () => res(r.result);
       r.onerror = () => rej(r.error);
@@ -1449,10 +1449,13 @@ setTimeout(hideBoot, 4000);                      // never get stuck on the launc
     }
   } catch (e) { toast(e.message, 'err'); }
   ensureSeed();
+  if (window.PFDemo && PFDemo.active && !S.demoSeeded) PFDemo.seed({S, upsert, stamp});
+  if (window.PFDemo && PFDemo.active && new Date().getDate() < 8) curMonth = shiftMonth(curMonth, -1);   // early in the month: show a full month
   applyTheme();
   persist();
   render();
   initBubble();
+  if (window.PFDemo && PFDemo.active) toast(L('demo.hint'));
   if (navigator.storage && navigator.storage.persist) navigator.storage.persist().catch(() => {});
   // Shared from another app (Android share sheet → "Finance"): read it as a bank message
   const q = new URLSearchParams(location.search);

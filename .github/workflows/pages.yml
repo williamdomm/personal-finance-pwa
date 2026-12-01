@@ -1,10 +1,18 @@
-# Deploys the web/ folder to GitHub Pages on every push to main.
+# Deploys the GitHub Pages site when a release is merged into main:
+#   /        product design spec (meta/design/product-design.html)
+#   /demo/   live demo – the v1 web app with sample data (web/, demo mode)
+# Day-to-day work happens on develop, which does not deploy.
 # One-time setup: Settings → Pages → Build and deployment → Source: GitHub Actions
 name: Deploy GitHub Pages
 
 on:
   push:
     branches: [main]
+    paths:
+      - 'web/**'
+      - 'meta/design/**'
+      - 'scripts/build-site.sh'
+      - '.github/workflows/pages.yml'
   workflow_dispatch:
 
 permissions:
@@ -25,14 +33,14 @@ jobs:
     steps:
       - uses: actions/checkout@v4
 
-      - name: Stamp the commit hash into the service worker
-        run: sed -i "s/^const VERSION = .*/const VERSION = '${GITHUB_SHA::7}';/" web/sw.js
+      - name: Build site (design spec + demo, commit hash stamped into the demo's service worker)
+        run: scripts/build-site.sh _site "${GITHUB_SHA::7}"
 
       - uses: actions/configure-pages@v5
 
       - uses: actions/upload-pages-artifact@v3
         with:
-          path: web
+          path: _site
 
       - id: deployment
         uses: actions/deploy-pages@v4

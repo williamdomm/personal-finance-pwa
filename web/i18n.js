@@ -84,6 +84,7 @@ window.I18N = {
     'b.new': 'New budget', 'b.edit': 'Edit budget', 'b.cat': 'Expense category', 'b.limit': 'Monthly limit ({c})', 'b.needLimit': 'Enter a limit',
     'b.allSet': 'Every expense category already has a budget', 'b.saved': 'Budget saved', 'b.deleted': 'Budget deleted',
     // bank inbox
+    'demo.hint': 'Demo with sample data – everything stays in this browser',
     'ib.title': '📥 Bank inbox', 'ib.hint': 'Transactions detected from your bank. Check the category, then tap Add.', 'ib.addAll': 'Add all',
     'ib.paste': 'Paste a bank message', 'ib.read': 'Read message', 'ib.empty': 'All caught up!<br>New bank transactions will appear here.',
     'ib.none': 'No transaction found in this message', 'ib.shareNone': 'No transaction found in the shared text', 'ib.newN': '📥 {n} new transaction(s) from your bank',
@@ -166,6 +167,7 @@ window.I18N = {
     'c.inUse': 'Danh mục đang có giao dịch, không thể xóa', 'c.deleted': 'Đã xóa danh mục',
     'b.new': 'Thêm ngân sách', 'b.edit': 'Sửa ngân sách', 'b.cat': 'Danh mục chi', 'b.limit': 'Hạn mức mỗi tháng ({c})', 'b.needLimit': 'Nhập hạn mức',
     'b.allSet': 'Tất cả danh mục chi đều đã có ngân sách', 'b.saved': 'Đã lưu ngân sách', 'b.deleted': 'Đã xóa ngân sách',
+    'demo.hint': 'Bản demo với dữ liệu mẫu – mọi thứ chỉ nằm trong trình duyệt này',
     'ib.title': '📥 Hộp thư ngân hàng', 'ib.hint': 'Giao dịch phát hiện từ ngân hàng. Kiểm tra danh mục rồi bấm Thêm.', 'ib.addAll': 'Thêm tất cả',
     'ib.paste': 'Dán tin nhắn ngân hàng', 'ib.read': 'Đọc tin nhắn', 'ib.empty': 'Đã xử lý hết!<br>Giao dịch mới từ ngân hàng sẽ hiện ở đây.',
     'ib.none': 'Không tìm thấy giao dịch trong tin nhắn này', 'ib.shareNone': 'Không tìm thấy giao dịch trong nội dung được chia sẻ', 'ib.newN': '📥 {n} giao dịch mới từ ngân hàng',

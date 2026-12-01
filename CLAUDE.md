@@ -3,9 +3,22 @@
 ## Working agreement
 - **Talk to the owner in Vietnamese.** Everything that goes into the repo (code, comments, docs, commit messages, PRs) is **English**.
 - The repo is public: https://github.com/williamdomm/personal-finance-pwa (owner: williamdomm). Commit as `williamdomm <williamdomm@users.noreply.github.com>`.
-- Work on `main`, small focused commits with conventional prefixes (`feat:`, `fix:`, `docs:`…). Run `npm test` before every commit. Push when the owner asks or after a finished change.
-- Every push to `main` deploys the web app to GitHub Pages and builds + releases the Android APK (see CI below). The owner tests on a **Samsung Galaxy S24** (Android, gesture navigation), installs the APK with `adb install -r personal-finance.apk` because **Play Protect blocks downloaded APKs that request notification access in Vietnam**.
+- **Branches:** work on `develop` (small focused commits with conventional prefixes `feat:`, `fix:`, `docs:`…; run `npm test` before every commit; push `develop` freely). `main` is the release branch: merge `develop` into `main` (`git merge --no-ff develop`) **only when the owner asks for a release / new build**.
+- A push to `main` deploys the web app to GitHub Pages and builds + releases the Android APK (see CI below); pushes to `develop` only run the tests. The owner tests on a **Samsung Galaxy S24** (Android, gesture navigation), installs the APK with `adb install -r personal-finance.apk` because **Play Protect blocks downloaded APKs that request notification access in Vietnam**.
 - Never put secrets in the repo (Apps Script URL/key, Gemini API key, tokens).
+
+## Product docs (`meta/`) – read before changing behaviour
+- Only `meta/design/` is committed. `meta/product`, `requirements`, `releases`, `architecture` and `sad` are **local-only (git-ignored)** – read them if present, never `git add -f` them, and don't link them from public files (README).
+- `meta/sad/SAD.md`: Software Architecture Document (C4, UML, ERD, data flow / data architecture, Mermaid). Keep it in sync when the architecture changes; the README has one overview diagram.
+- `meta/product/overview.md`, `meta/requirements/functional.md` (FR-xxx), `non-functional.md` (NFR-xxx): source of truth for scope. Update the matching FR/NFR in the same commit when behaviour changes; never renumber ids.
+- `meta/design/product-design.html` (+ `design-tokens.md`, `screens/`): design spec; also published as a Claude artifact and served at the Pages root.
+- `meta/architecture/repository-structure.md` + `adr/`: **v2 (Flutter) must follow this layout – no ad-hoc folders**. ADR-0003: prefer widely used, long-term-maintained libraries (verified publishers, recent releases, Android + iOS) over hand-written code; exceptions must be justified there.
+- `meta/releases/vN/`: scope and release notes per version.
+- Agent skills for v2 (installed globally from `flutter/agent-plugins`, official Flutter/Dart team): use `flutter-apply-architecture-best-practices`, `flutter-setup-declarative-routing`, `flutter-setup-localization`, `flutter-add-widget-test`, `flutter-add-integration-test`, `dart-add-unit-test`, `dart-run-static-analysis`… when doing that kind of work.
+
+## Roadmap
+- **v1 (current):** web app + Capacitor Android wrapper, described below.
+- **v2 (planned):** Flutter rewrite for Android + iOS (ADR-0001), same Apps Script API. The v1 web app stays only as the **live demo** on GitHub Pages (`/demo/`).
 
 ## What the app is
 A personal finance app (income/expense by category, wallets, budgets, reports, calendar) that is **100% offline-first** and syncs to **Google Sheets** through a Google Apps Script web app when online.
@@ -16,6 +29,7 @@ A personal finance app (income/expense by category, wallets, budgets, reports, c
   - `i18n.js` – `window.I18N = {en, vi}` strings + `SEED_NAMES`. UI is bilingual; `L(key, vars)` looks up strings.
   - `bank-parser.js` – offline rule-based parser for Vietnamese bank / e-wallet notifications.
   - `quick-parser.js` – offline natural-language parser for quick add ("phở 45k tiền mặt hôm qua").
+  - `demo.js` – demo mode (under `/demo/` or `?demo`): separate IndexedDB database `personal-finance-demo`, seeds ~3 months of sample data; also used by `scripts/screenshots.mjs`.
   - `sw.js` – cache-first service worker; `VERSION` is stamped with the commit hash by CI. **Add every new web file to `ASSETS`.**
   - `vendor/` – Chart.js, `capacitor.js` (copied from `node_modules/@capacitor/core/dist/capacitor.js` – needed because the page has no bundler; without it `Capacitor.registerPlugin` is undefined in the Android app), fonts (Plus Jakarta Sans incl. Vietnamese subset).
 - `apps-script/Code.gs` – sync API on Google Sheets (`doPost` actions: `ping`, `sync`, `ai`, `aiStatus`). Last-write-wins by `updatedAt`, soft deletes (`deleted=1`), `SYNC_KEY` and `GEMINI_API_KEY` in Script Properties. Requests are POSTed as `text/plain` to avoid CORS preflight.
@@ -41,8 +55,9 @@ A personal finance app (income/expense by category, wallets, budgets, reports, c
 - UX bar: the owner expects polished, modern fintech-style UX that behaves like native apps on popular Android phones (Samsung). Test gestures, not just clicks.
 
 ## CI (`.github/workflows/`)
-- `pages.yml` – deploys `web/` to GitHub Pages (https://williamdomm.github.io/personal-finance-pwa/), stamping `VERSION` in `sw.js`.
-- `android.yml` – Node 22 + Java 21 → `npm ci` → `npm test` → `npx cap sync android` → `./gradlew assembleDebug` → GitHub Release `android-v1.1.<run>` with asset `personal-finance.apk` (latest: `/releases/latest/download/personal-finance.apk`).
+- `ci.yml` – `npm test` on pushes to `develop` and on pull requests. No deploy, no release.
+- `pages.yml` – on push to `main` touching `web/**`, `meta/design/**` or the build script: `scripts/build-site.sh` → Pages root = design spec, `/demo/` = web app in demo mode (https://williamdomm.github.io/personal-finance-pwa/), stamping `VERSION` in `sw.js`.
+- `android.yml` – on push to `main` touching app files (`web/`, `android/`, package files, tests): Node 22 + Java 21 → `npm ci` → `npm test` → `npx cap sync android` → `./gradlew assembleDebug` → GitHub Release `android-v1.1.<run>` with asset `personal-finance.apk` (latest: `/releases/latest/download/personal-finance.apk`).
 
 ## Local commands
 ```bash
@@ -53,9 +68,10 @@ cd android && ./gradlew assembleDebug   # needs Android SDK + JDK 21
 adb install -r android/app/build/outputs/apk/debug/app-debug.apk
 ```
 For a quick UI check, serve `web/` (`npx serve web`) and open it in a mobile-sized browser window.
+README screenshots: `(cd web && python3 -m http.server 8765) &` then `node scripts/screenshots.mjs http://localhost:8765/ meta/design/screens` (headless Chrome, demo data, previous month).
 
 ## Status / open items (as of 2026-12-01)
-- Latest commit `16a65f4` (native bridge fix, back gesture, swipe-to-close sheets, Quick/Manual add, native voice, theme switch, launch screen) – **not yet verified on a real device or by the CI Android build**. If the Gradle build fails, read the Actions log and fix.
+- Commit `16a65f4` (native bridge fix, back gesture, swipe-to-close sheets, Quick/Manual add, native voice, theme switch, launch screen) builds on CI (release `android-v1.1.2`) but is **not yet verified on a real device**.
 - Still to verify on the S24: notification capture end-to-end with real Vietnamese bank apps, Gemini Nano availability (`LocalAI.status()`), voice recognizer, no white flash at launch, edge-swipe back.
 - Optional: Gemini online needs `GEMINI_API_KEY` in Apps Script + a new deployment version.
 - Ideas discussed but not built: publishing via Google Play internal testing (avoids Play Protect blocking); a "Lite" APK without notification access.

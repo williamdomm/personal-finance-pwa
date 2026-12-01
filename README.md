@@ -4,17 +4,28 @@
 
 A mobile personal-finance app that **works 100% offline** and **syncs to your own Google Sheet** whenever you're online.
 
-It's a Progressive Web App (PWA): install it straight from Chrome on Android or Safari on iPhone. You don't need an app store.
+Today (v1) it ships as an Android app built from a web app. A Flutter rewrite for **Android and iOS** (v2) is planned.
+
+### ▶ Try it
+
+- **[Live demo](https://williamdomm.github.io/personal-finance-pwa/demo/)** – the app with sample data, right in your browser (nothing leaves the browser; best viewed at phone width or on a phone).
+- **[Product design spec](https://williamdomm.github.io/personal-finance-pwa/)** – screens, flows, gestures, components and design tokens.
+- **[Android APK](https://github.com/williamdomm/personal-finance-pwa/releases/latest/download/personal-finance.apk)** – latest release.
 
 <p align="center">
-  <img src="docs/screenshots/overview.webp" width="200" alt="Overview">
-  <img src="docs/screenshots/calendar.webp" width="200" alt="Calendar">
-  <img src="docs/screenshots/reports.webp" width="200" alt="Reports">
+  <img src="meta/design/screens/overview.webp" width="200" alt="Home">
+  <img src="meta/design/screens/quick-add.webp" width="200" alt="Quick add">
+  <img src="meta/design/screens/calendar.webp" width="200" alt="Calendar">
 </p>
 <p align="center">
-  <img src="docs/screenshots/transactions.webp" width="200" alt="Transactions">
-  <img src="docs/screenshots/budgets.webp" width="200" alt="Budgets">
-  <img src="docs/screenshots/add-transaction.webp" width="200" alt="Add transaction">
+  <img src="meta/design/screens/reports.webp" width="200" alt="Reports">
+  <img src="meta/design/screens/budgets.webp" width="200" alt="Budgets">
+  <img src="meta/design/screens/transactions.webp" width="200" alt="Activity">
+</p>
+<p align="center">
+  <img src="meta/design/screens/add-transaction.webp" width="200" alt="Manual entry">
+  <img src="meta/design/screens/settings.webp" width="200" alt="Settings">
+  <img src="meta/design/screens/dark.webp" width="200" alt="Dark theme">
 </p>
 
 ## Features
@@ -32,17 +43,54 @@ It's a Progressive Web App (PWA): install it straight from Chrome on Android or 
 - **Quick add in plain language**: type or say “hôm qua phở 45k tiền mặt, cafe 30k” → two transactions
   - Offline rule-based parser for everyday notes (amounts like 45k / 1tr2 / 2 triệu, dates, wallets, categories)
   - Longer sentences: **Gemini Nano** on-device (Android app, supported phones) or **Gemini** online via your Apps Script
-- **Floating quick-add button**: drag it anywhere, it snaps to the nearest edge and remembers its place. Tap to open quick add, hold to speak
-  - Quick add sheet: plain-language input, one-tap repeat of your frequent transactions (with Undo), category shortcuts
+- **Add sheet with Quick / Manual modes** (remembers your choice; text you typed carries over to the form)
+  - Quick: plain-language input, one-tap repeat of your frequent transactions (with Undo), category shortcuts
+  - Voice input: the phone's speech recognizer in the Android app, Web Speech in the browser
+- **Floating quick-add button**: drag it anywhere, it snaps to the nearest edge and remembers its place; stays dimmed until touched. Tap to add, hold to speak
+- **Native-feeling gestures**: edge-swipe back closes the open sheet, then returns Home, then leaves the app; drag sheets down to close them
 - **English / Vietnamese** interface (default follows the phone's language)
-- **Light / dark theme**: Auto (dark 6 pm–6 am), System, Light or Dark
+- **Light / dark theme**: sun / moon switch, plus “switch automatically by time” (dark 6 pm–6 am, on by default)
 - **Default wallet** setting (Bank by default)
 - **Manual backup**: export and import a JSON file
+
+## Architecture
+
+```mermaid
+flowchart LR
+  user(["👤 User"])
+  bank["🏦 Bank / e-wallet apps"]
+  subgraph phone["📱 Phone – works 100% offline"]
+    app["Personal Finance app<br/>v1: web app in Capacitor · v2: Flutter"]
+    parser["Offline parser<br/>bank messages · quick add"]
+    db[("Local database<br/>IndexedDB → SQLite")]
+    nano["On-device AI<br/>Gemini Nano / Apple FM"]
+  end
+  subgraph google["☁️ User's own Google account"]
+    gas["Apps Script<br/>sync + AI API"]
+    sheet[("Google Sheet")]
+  end
+  gemini["Gemini API"]
+
+  user -- "add · review · analyse" --> app
+  bank -- "notifications (Android)" --> app
+  app --> parser
+  app <--> db
+  app -. "hard sentences" .-> nano
+  app <-- "sync (HTTPS)" --> gas
+  gas <--> sheet
+  gas -. "hard sentences" .-> gemini
+```
+
+All data is written on the phone first; when online, changes are pushed to and pulled from a Google Sheet in the user's own account through their own Apps Script deployment. There is no backend run by us.
+
+## Design
+
+The [product design spec](https://williamdomm.github.io/personal-finance-pwa/) ([source](meta/design/product-design.html)) covers screens, flows, gestures, components and [design tokens](meta/design/design-tokens.md).
 
 ## Project structure
 
 ```
-web/                     The PWA (plain HTML/CSS/JS, no build step)
+web/                     The v1 app (plain HTML/CSS/JS, no build step); also served as the live demo
   index.html, style.css, app.js
   sw.js                  Service worker: stores the app on the device for offline use
   manifest.webmanifest   Install metadata
@@ -55,19 +103,24 @@ android/                 Capacitor Android project + native notification listene
 apps-script/Code.gs      Sync server (Google Apps Script bound to a Google Sheet)
 tests/                   Parser tests (npm test)
 scripts/bump-version.sh  Bumps the app version for manual deploys
-.github/workflows/       Automatic deploy to GitHub Pages
+scripts/screenshots.mjs  Regenerates the README screenshots (headless Chrome, demo data)
+scripts/build-site.sh    Builds the GitHub Pages site: design spec + live demo
+meta/design/             Design spec, design tokens, screenshots
+.github/workflows/       CI: tests, GitHub Pages deploy, Android APK release
 netlify.toml             Config for deploying via Netlify
-docs/SETUP.md            Step-by-step installation guide
+docs/SETUP.md            Step-by-step installation guide (end users)
 ```
 
 ## Deploy
 
 The app is just the static files in `web/`. Pick one of these options:
 
-### Option 1: GitHub Pages (automatic on every push)
+### Option 1: GitHub Pages (automatic on every release to `main`)
 1. Go to **Settings → Pages → Build and deployment → Source** and choose **GitHub Actions**.
-2. Push to `main`. The workflow in `.github/workflows/pages.yml` deploys the app.
-3. The app will be live at `https://<username>.github.io/<repo>/`.
+2. Merge `develop` into `main` (see [Branches and releases](#branches-and-releases)). `.github/workflows/pages.yml` runs `scripts/build-site.sh` and deploys it.
+3. The design spec is at `https://<username>.github.io/<repo>/` and the demo at `.../demo/`.
+
+> This repository's own Pages site serves the app **only as a demo** (separate sample database). For real use, install the Android app, or host `web/` yourself with option 2 or 3.
 
 ### Option 2: Netlify connected to GitHub
 On Netlify, choose **Add new project → Import from Git** and pick this repo. `netlify.toml` already holds the settings, so every push redeploys.
@@ -79,7 +132,7 @@ Run `./scripts/bump-version.sh`, then drag the `web/` folder onto https://app.ne
 
 A PWA can't read other apps' notifications, so the same web app is also packaged as a native Android app with [Capacitor](https://capacitorjs.com/). A small native `NotificationListenerService` (`android/app/src/main/java/.../BankNotificationListener.java`) queues notifications that look like account movements; the web app reads the queue and shows each one in the **Bank inbox**.
 
-- Every push to `main` builds the APK with GitHub Actions (`.github/workflows/android.yml`) and publishes it as a release.
+- Every merge into `main` that touches the app builds the APK with GitHub Actions (`.github/workflows/android.yml`) and publishes it as a release.
 - **Download:** https://github.com/williamdomm/personal-finance-pwa/releases/latest/download/personal-finance.apk
 - After installing: **Settings → Bank notifications → Enable access**, and turn on *Finance*.
 - iPhone doesn't allow any app to read other apps' notifications; use share/paste there.
@@ -128,6 +181,27 @@ npm test                      # bank message parser tests
 cd web && python3 -m http.server 8080   # run the web app at http://localhost:8080
 npm run android:build         # needs Android SDK + JDK 21 locally (CI does this for you)
 ```
+
+## Branches and releases
+
+- **`develop`**: day-to-day work. Pushes only run the unit tests (`.github/workflows/ci.yml`); nothing is deployed or released.
+- **`main`**: releases. Merge `develop` into `main` when a change is ready:
+
+  ```bash
+  git checkout main && git merge --no-ff develop && git push && git checkout develop
+  ```
+
+  That push deploys the web app to GitHub Pages and builds a new Android release. Both workflows only run when app files change (docs-only merges don't produce a new APK), and both can also be started by hand from the Actions tab.
+
+## Screenshots and demo
+
+```bash
+(cd web && python3 -m http.server 8765) &
+node scripts/screenshots.mjs http://localhost:8765/ meta/design/screens
+scripts/build-site.sh                      # → _site/ (open _site/index.html; serve _site/ to try /demo/)
+```
+
+Demo mode is `web/demo.js`: it turns on under `/demo/` or with `?demo`, uses its own IndexedDB database and seeds about three months of sample data.
 
 ## Run locally
 
