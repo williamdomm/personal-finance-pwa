@@ -8,6 +8,8 @@
 - Never put secrets in the repo (Apps Script URL/key, Gemini API key, tokens).
 
 ## Product docs (`meta/`) – read before changing behaviour
+- Only `meta/design/` is committed. `meta/product`, `requirements`, `releases`, `architecture` and `sad` are **local-only (git-ignored)** – read them if present, never `git add -f` them, and don't link them from public files (README).
+- `meta/sad/SAD.md`: Software Architecture Document (C4, UML, ERD, data flow / data architecture, Mermaid). Keep it in sync when the architecture changes; the README has one overview diagram.
 - `meta/product/overview.md`, `meta/requirements/functional.md` (FR-xxx), `non-functional.md` (NFR-xxx): source of truth for scope. Update the matching FR/NFR in the same commit when behaviour changes; never renumber ids.
 - `meta/design/product-design.html` (+ `design-tokens.md`, `screens/`): design spec; also published as a Claude artifact and served at the Pages root.
 - `meta/architecture/repository-structure.md` + `adr/`: **v2 (Flutter) must follow this layout – no ad-hoc folders**. ADR-0003: prefer widely used, long-term-maintained libraries (verified publishers, recent releases, Android + iOS) over hand-written code; exceptions must be justified there.

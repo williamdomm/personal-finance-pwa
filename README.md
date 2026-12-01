@@ -4,7 +4,7 @@
 
 A mobile personal-finance app that **works 100% offline** and **syncs to your own Google Sheet** whenever you're online.
 
-Today (v1) it ships as an Android app built from a web app. A Flutter rewrite for **Android and iOS** (v2) is planned – see [`meta/`](meta/README.md).
+Today (v1) it ships as an Android app built from a web app. A Flutter rewrite for **Android and iOS** (v2) is planned.
 
 ### ▶ Try it
 
@@ -53,9 +53,39 @@ Today (v1) it ships as an Android app built from a web app. A Flutter rewrite fo
 - **Default wallet** setting (Bank by default)
 - **Manual backup**: export and import a JSON file
 
-## Product documentation
+## Architecture
 
-The [`meta/`](meta/README.md) folder holds everything about *what* the product is: [overview](meta/product/overview.md), [functional](meta/requirements/functional.md) and [non-functional](meta/requirements/non-functional.md) requirements, the [design spec](meta/design/product-design.html) and [tokens](meta/design/design-tokens.md), the target [repository structure](meta/architecture/repository-structure.md) and [decision records](meta/architecture/adr/), and per-version [release docs](meta/releases/).
+```mermaid
+flowchart LR
+  user(["👤 User"])
+  bank["🏦 Bank / e-wallet apps"]
+  subgraph phone["📱 Phone – works 100% offline"]
+    app["Personal Finance app<br/>v1: web app in Capacitor · v2: Flutter"]
+    parser["Offline parser<br/>bank messages · quick add"]
+    db[("Local database<br/>IndexedDB → SQLite")]
+    nano["On-device AI<br/>Gemini Nano / Apple FM"]
+  end
+  subgraph google["☁️ User's own Google account"]
+    gas["Apps Script<br/>sync + AI API"]
+    sheet[("Google Sheet")]
+  end
+  gemini["Gemini API"]
+
+  user -- "add · review · analyse" --> app
+  bank -- "notifications (Android)" --> app
+  app --> parser
+  app <--> db
+  app -. "hard sentences" .-> nano
+  app <-- "sync (HTTPS)" --> gas
+  gas <--> sheet
+  gas -. "hard sentences" .-> gemini
+```
+
+All data is written on the phone first; when online, changes are pushed to and pulled from a Google Sheet in the user's own account through their own Apps Script deployment. There is no backend run by us.
+
+## Design
+
+The [product design spec](https://williamdomm.github.io/personal-finance-pwa/) ([source](meta/design/product-design.html)) covers screens, flows, gestures, components and [design tokens](meta/design/design-tokens.md).
 
 ## Project structure
 
@@ -75,7 +105,7 @@ tests/                   Parser tests (npm test)
 scripts/bump-version.sh  Bumps the app version for manual deploys
 scripts/screenshots.mjs  Regenerates the README screenshots (headless Chrome, demo data)
 scripts/build-site.sh    Builds the GitHub Pages site: design spec + live demo
-meta/                    Product docs: requirements, design, architecture, releases
+meta/design/             Design spec, design tokens, screenshots
 .github/workflows/       CI: tests, GitHub Pages deploy, Android APK release
 netlify.toml             Config for deploying via Netlify
 docs/SETUP.md            Step-by-step installation guide (end users)

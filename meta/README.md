@@ -1,5 +1,8 @@
 # meta/ – product knowledge base
 
+> Only `meta/design/` (design spec, tokens, screenshots) and this index are published in the repository.
+> `product/`, `requirements/`, `releases/`, `architecture/` and `sad/` are **kept locally** (git-ignored) – back them up yourself.
+
 Everything that describes **what** the product is and **why**, independent of the code.
 Code explains *how*; this folder is the source of truth for scope, requirements and design decisions.
 
@@ -19,6 +22,9 @@ meta/
   architecture/
     repository-structure.md  Target monorepo layout for the Flutter rewrite (follow it, no freestyle)
     adr/                     Architecture Decision Records, one decision per file
+  sad/
+    SAD.md                 Software Architecture Document: C4 (context, container, component, code),
+                           UML (use case, sequence, state, activity), ERD, data flow & data architecture
   releases/
     README.md              Version index
     v1/                    Current product: PWA + Capacitor Android wrapper

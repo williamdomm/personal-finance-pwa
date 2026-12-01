@@ -4,3 +4,10 @@ Thumbs.db
 node_modules/
 *.zip
 _site/
+
+# Product and architecture docs are kept local only (meta/design – design spec, screenshots, tokens – stays public)
+meta/product/
+meta/requirements/
+meta/releases/
+meta/architecture/
+meta/sad/
