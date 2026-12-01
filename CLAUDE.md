@@ -3,8 +3,8 @@
 ## Working agreement
 - **Talk to the owner in Vietnamese.** Everything that goes into the repo (code, comments, docs, commit messages, PRs) is **English**.
 - The repo is public: https://github.com/williamdomm/personal-finance-pwa (owner: williamdomm). Commit as `williamdomm <williamdomm@users.noreply.github.com>`.
-- Work on `main`, small focused commits with conventional prefixes (`feat:`, `fix:`, `docs:`…). Run `npm test` before every commit. Push when the owner asks or after a finished change.
-- Every push to `main` deploys the web app to GitHub Pages and builds + releases the Android APK (see CI below). The owner tests on a **Samsung Galaxy S24** (Android, gesture navigation), installs the APK with `adb install -r personal-finance.apk` because **Play Protect blocks downloaded APKs that request notification access in Vietnam**.
+- **Branches:** work on `develop` (small focused commits with conventional prefixes `feat:`, `fix:`, `docs:`…; run `npm test` before every commit; push `develop` freely). `main` is the release branch: merge `develop` into `main` (`git merge --no-ff develop`) **only when the owner asks for a release / new build**.
+- A push to `main` deploys the web app to GitHub Pages and builds + releases the Android APK (see CI below); pushes to `develop` only run the tests. The owner tests on a **Samsung Galaxy S24** (Android, gesture navigation), installs the APK with `adb install -r personal-finance.apk` because **Play Protect blocks downloaded APKs that request notification access in Vietnam**.
 - Never put secrets in the repo (Apps Script URL/key, Gemini API key, tokens).
 
 ## What the app is
@@ -41,8 +41,9 @@ A personal finance app (income/expense by category, wallets, budgets, reports, c
 - UX bar: the owner expects polished, modern fintech-style UX that behaves like native apps on popular Android phones (Samsung). Test gestures, not just clicks.
 
 ## CI (`.github/workflows/`)
-- `pages.yml` – deploys `web/` to GitHub Pages (https://williamdomm.github.io/personal-finance-pwa/), stamping `VERSION` in `sw.js`.
-- `android.yml` – Node 22 + Java 21 → `npm ci` → `npm test` → `npx cap sync android` → `./gradlew assembleDebug` → GitHub Release `android-v1.1.<run>` with asset `personal-finance.apk` (latest: `/releases/latest/download/personal-finance.apk`).
+- `ci.yml` – `npm test` on pushes to `develop` and on pull requests. No deploy, no release.
+- `pages.yml` – on push to `main` touching `web/**`: deploys `web/` to GitHub Pages (https://williamdomm.github.io/personal-finance-pwa/), stamping `VERSION` in `sw.js`.
+- `android.yml` – on push to `main` touching app files (`web/`, `android/`, package files, tests): Node 22 + Java 21 → `npm ci` → `npm test` → `npx cap sync android` → `./gradlew assembleDebug` → GitHub Release `android-v1.1.<run>` with asset `personal-finance.apk` (latest: `/releases/latest/download/personal-finance.apk`).
 
 ## Local commands
 ```bash
@@ -53,9 +54,10 @@ cd android && ./gradlew assembleDebug   # needs Android SDK + JDK 21
 adb install -r android/app/build/outputs/apk/debug/app-debug.apk
 ```
 For a quick UI check, serve `web/` (`npx serve web`) and open it in a mobile-sized browser window.
+README screenshots: `(cd web && python3 -m http.server 8765) &` then `node scripts/screenshots.mjs http://localhost:8765/ docs/screenshots` (headless Chrome, demo data, previous month).
 
 ## Status / open items (as of 2026-12-01)
-- Latest commit `16a65f4` (native bridge fix, back gesture, swipe-to-close sheets, Quick/Manual add, native voice, theme switch, launch screen) – **not yet verified on a real device or by the CI Android build**. If the Gradle build fails, read the Actions log and fix.
+- Commit `16a65f4` (native bridge fix, back gesture, swipe-to-close sheets, Quick/Manual add, native voice, theme switch, launch screen) builds on CI (release `android-v1.1.2`) but is **not yet verified on a real device**.
 - Still to verify on the S24: notification capture end-to-end with real Vietnamese bank apps, Gemini Nano availability (`LocalAI.status()`), voice recognizer, no white flash at launch, edge-swipe back.
 - Optional: Gemini online needs `GEMINI_API_KEY` in Apps Script + a new deployment version.
 - Ideas discussed but not built: publishing via Google Play internal testing (avoids Play Protect blocking); a "Lite" APK without notification access.
