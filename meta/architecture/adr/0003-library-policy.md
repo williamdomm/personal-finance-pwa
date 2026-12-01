@@ -37,7 +37,7 @@ Before adding a dependency, check pub.dev for its current status; versions are p
 | Ids | `uuid` | Popular |
 | Launch screen / icons | `flutter_native_splash`, `flutter_launcher_icons` | Popular build-time tools |
 | Lints | `flutter_lints` (+ stricter rules in `analysis_options.yaml`) | Official |
-| Tests | `flutter_test`, `integration_test`, `mocktail` | Official + popular |
+| Tests | `flutter_test`, `integration_test`, `mockito` (+ `build_runner`) | Official (dart.dev); matches the official agent skills |
 
 Built into Flutter, no package needed: bottom sheets with drag-to-dismiss, haptics (`HapticFeedback`), back handling (`PopScope`), theming (Material 3 + `ThemeExtension`).
 

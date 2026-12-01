@@ -12,6 +12,7 @@
 - `meta/design/product-design.html` (+ `design-tokens.md`, `screens/`): design spec; also published as a Claude artifact and served at the Pages root.
 - `meta/architecture/repository-structure.md` + `adr/`: **v2 (Flutter) must follow this layout – no ad-hoc folders**. ADR-0003: prefer widely used, long-term-maintained libraries (verified publishers, recent releases, Android + iOS) over hand-written code; exceptions must be justified there.
 - `meta/releases/vN/`: scope and release notes per version.
+- Agent skills for v2 (installed globally from `flutter/agent-plugins`, official Flutter/Dart team): use `flutter-apply-architecture-best-practices`, `flutter-setup-declarative-routing`, `flutter-setup-localization`, `flutter-add-widget-test`, `flutter-add-integration-test`, `dart-add-unit-test`, `dart-run-static-analysis`… when doing that kind of work.
 
 ## Roadmap
 - **v1 (current):** web app + Capacitor Android wrapper, described below.
