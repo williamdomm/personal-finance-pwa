@@ -1,4 +1,5 @@
-# Builds the Android app (APK) on every push to main and publishes it as a GitHub Release.
+# Builds the Flutter Android app when a release is merged into main and publishes it as a GitHub Release.
+# Day-to-day work happens on develop, which only runs the tests (ci.yml).
 # Latest APK: https://github.com/<owner>/<repo>/releases/latest/download/personal-finance.apk
 name: Build Android APK
 
@@ -6,12 +7,10 @@ on:
   push:
     branches: [main]
     paths:
-      - 'web/**'
-      - 'android/**'
-      - 'capacitor.config.json'
-      - 'package.json'
-      - 'package-lock.json'
-      - 'tests/**'
+      - 'apps/mobile/**'
+      - 'packages/**'
+      - 'pubspec.yaml'
+      - 'pubspec.lock'
       - '.github/workflows/android.yml'
   workflow_dispatch:
 
@@ -28,38 +27,35 @@ jobs:
     steps:
       - uses: actions/checkout@v4
 
-      - uses: actions/setup-node@v4
-        with:
-          node-version: 22
-          cache: npm
-
       - uses: actions/setup-java@v4
         with:
           distribution: temurin
           java-version: 21
-          cache: gradle
 
-      - name: Install dependencies
-        run: npm ci
+      - uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+          flutter-version-file: apps/mobile/pubspec.yaml
+          cache: true
 
-      - name: Run tests
-        run: npm test
+      - name: Get packages
+        run: flutter pub get
 
-      - name: Stamp the commit hash into the service worker
-        run: sed -i "s/^const VERSION = .*/const VERSION = '${GITHUB_SHA::7}';/" web/sw.js
+      - name: Generate code
+        working-directory: apps/mobile
+        run: dart run build_runner build && flutter gen-l10n
 
-      - name: Copy web app into the Android project
-        run: npx cap sync android
-
-      - name: Build APK
-        working-directory: android
-        env:
-          VERSION_CODE: ${{ github.run_number }}
-          VERSION_NAME: 1.1.${{ github.run_number }}
+      - name: Test
         run: |
-          chmod +x gradlew
-          ./gradlew assembleDebug --no-daemon --stacktrace
-          cp app/build/outputs/apk/debug/app-debug.apk ../personal-finance.apk
+          (cd packages/vn_finance_parser && dart test)
+          (cd apps/mobile && flutter test)
+
+      # versionCode starts at 1000 so v2 installs over v1 (whose codes are the old run numbers).
+      - name: Build APK
+        working-directory: apps/mobile
+        run: |
+          flutter build apk --release --build-number=$((1000 + ${{ github.run_number }})) --build-name=2.0.${{ github.run_number }}
+          cp build/app/outputs/flutter-apk/app-release.apk ../../personal-finance.apk
 
       - uses: actions/upload-artifact@v4
         with:
@@ -69,12 +65,12 @@ jobs:
       - name: Publish release
         uses: softprops/action-gh-release@v2
         with:
-          tag_name: android-v1.1.${{ github.run_number }}
-          name: Android app v1.1.${{ github.run_number }}
+          tag_name: android-v2.0.${{ github.run_number }}
+          name: Android app v2.0.${{ github.run_number }}
           make_latest: true
           files: personal-finance.apk
           body: |
-            Android build of commit ${{ github.sha }}.
+            Flutter build of commit ${{ github.sha }}.
 
-            **Install:** open this page on your Android phone, download `personal-finance.apk`, open it and allow installing from this source.
+            **Install:** `adb install -r personal-finance.apk` (Play Protect may block a downloaded APK that asks for notification access).
             Then open the app → Settings → Bank notifications → **Enable access**.

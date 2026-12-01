@@ -17,8 +17,17 @@
 - Agent skills for v2 (installed globally from `flutter/agent-plugins`, official Flutter/Dart team): use `flutter-apply-architecture-best-practices`, `flutter-setup-declarative-routing`, `flutter-setup-localization`, `flutter-add-widget-test`, `flutter-add-integration-test`, `dart-add-unit-test`, `dart-run-static-analysis`… when doing that kind of work.
 
 ## Roadmap
-- **v1 (current):** web app + Capacitor Android wrapper, described below.
-- **v2 (planned):** Flutter rewrite for Android + iOS (ADR-0001), same Apps Script API. The v1 web app stays only as the **live demo** on GitHub Pages (`/demo/`).
+- **v2 (in progress, Android first):** Flutter app in `apps/mobile` + packages in `packages/` (ADR-0001/0002). Same Apps Script API, same `applicationId` and signing key as v1, so it installs over v1. iOS later (needs Xcode).
+- **v1 (legacy):** web app (`web/`) + Capacitor wrapper (`android/`), described below. `web/` stays only as the **live demo** on GitHub Pages (`/demo/`); `android/` (Capacitor) is removed once v2 is verified on the phone.
+
+## v2 – Flutter app (`apps/mobile`, `packages/`)
+- **Pub workspace** at the repo root (`pubspec.yaml`): `apps/mobile`, `packages/vn_finance_parser` (pure Dart parsers, ported from v1 with its tests), `packages/bank_notifications` (Kotlin NotificationListenerService plugin), `packages/on_device_ai` (Kotlin, ML Kit GenAI / Gemini Nano).
+- **Architecture:** official Flutter guide, MVVM. `lib/ui/<feature>/{view_models,widgets}`, `lib/data/{repositories,services}`, `lib/domain/{models,use_cases}`, `lib/config/dependencies.dart` (provider wiring), `lib/routing/` (go_router, StatefulShellRoute with 4 tabs). Platform code only inside plugin packages or `apps/mobile/android`.
+- **Data:** drift (SQLite) via `LedgerRepository` (local-first, dirty flags, LWW merge), `SyncRepository` (Apps Script client handles the 302 → GET redirect manually), `InboxRepository`, `SettingsRepository` (shared_preferences + flutter_secure_storage for the sync key).
+- **UI:** `material_ui` / `cupertino_ui` packages (Flutter 3.47+ deprecates `package:flutter/material.dart` – never import it). Theme from design tokens in `ui/core/theme/app_theme.dart` (`FinanceColors` extension). Strings in `lib/ui/core/l10n/app_{en,vi}.arb` (gen-l10n); add every new string to both files.
+- **Android specifics:** `MainActivity` handles `minimize` (back on Home moves the task to back). The listener service is declared in the app manifest as `io.github.williamdomm.personalfinance.BankNotificationListener` (v1's class name, subclass of the plugin's) so v1's granted access survives the upgrade; the queue uses v1's SharedPreferences file `bank_inbox`. versionCode = 1000 + CI run number.
+- Generated code (`*.g.dart`, `*.freezed.dart`, `l10n/generated/`) is git-ignored; run build_runner + gen-l10n after `pub get`.
+- Toolchain on the owner's Mac (Homebrew): Flutter in `/opt/homebrew/share/flutter`, Android SDK in `/opt/homebrew/share/android-commandlinetools`, JDK 21 (`/opt/homebrew/opt/openjdk@21`). No IDE – build from the CLI or CI and install with adb.
 
 ## What the app is
 A personal finance app (income/expense by category, wallets, budgets, reports, calendar) that is **100% offline-first** and syncs to **Google Sheets** through a Google Apps Script web app when online.
@@ -55,17 +64,20 @@ A personal finance app (income/expense by category, wallets, budgets, reports, c
 - UX bar: the owner expects polished, modern fintech-style UX that behaves like native apps on popular Android phones (Samsung). Test gestures, not just clicks.
 
 ## CI (`.github/workflows/`)
-- `ci.yml` – `npm test` on pushes to `develop` and on pull requests. No deploy, no release.
+- `ci.yml` – on pushes to `develop` and PRs: Flutter (pub get → build_runner + gen-l10n → `flutter analyze` → `dart test` for the parser → `flutter test`) and the v1 JS parser tests (demo). No deploy, no release.
 - `pages.yml` – on push to `main` touching `web/**`, `meta/design/**` or the build script: `scripts/build-site.sh` → Pages root = design spec, `/demo/` = web app in demo mode (https://williamdomm.github.io/personal-finance-pwa/), stamping `VERSION` in `sw.js`.
-- `android.yml` – on push to `main` touching app files (`web/`, `android/`, package files, tests): Node 22 + Java 21 → `npm ci` → `npm test` → `npx cap sync android` → `./gradlew assembleDebug` → GitHub Release `android-v1.1.<run>` with asset `personal-finance.apk` (latest: `/releases/latest/download/personal-finance.apk`).
+- `android.yml` – on push to `main` touching `apps/mobile/**`, `packages/**` or the workspace pubspec: Java 21 + Flutter → codegen → tests → `flutter build apk --release` → GitHub Release `android-v2.0.<run>` with asset `personal-finance.apk` (latest: `/releases/latest/download/personal-finance.apk`).
 
 ## Local commands
 ```bash
-npm ci
-npm test                       # parser unit tests
-npx cap sync android           # after web/ or plugin changes
-cd android && ./gradlew assembleDebug   # needs Android SDK + JDK 21
-adb install -r android/app/build/outputs/apk/debug/app-debug.apk
+flutter pub get                                   # whole workspace, from the repo root
+(cd apps/mobile && dart run build_runner build && flutter gen-l10n)
+flutter analyze apps/mobile packages              # must report no issues
+(cd packages/vn_finance_parser && dart test)
+(cd apps/mobile && flutter test)
+(cd apps/mobile && flutter build apk --release)   # JAVA_HOME=/opt/homebrew/opt/openjdk@21/libexec/openjdk.jdk/Contents/Home
+adb install -r apps/mobile/build/app/outputs/flutter-apk/app-release.apk
+npm test                                          # v1 JS parser tests (web demo)
 ```
 For a quick UI check, serve `web/` (`npx serve web`) and open it in a mobile-sized browser window.
 README screenshots: `(cd web && python3 -m http.server 8765) &` then `node scripts/screenshots.mjs http://localhost:8765/ meta/design/screens` (headless Chrome, demo data, previous month).
