@@ -4,22 +4,28 @@
 
 A mobile personal-finance app that **works 100% offline** and **syncs to your own Google Sheet** whenever you're online.
 
-It's a Progressive Web App (PWA): install it straight from Chrome on Android or Safari on iPhone. You don't need an app store.
+Today (v1) it ships as an Android app built from a web app. A Flutter rewrite for **Android and iOS** (v2) is planned – see [`meta/`](meta/README.md).
+
+### ▶ Try it
+
+- **[Live demo](https://williamdomm.github.io/personal-finance-pwa/demo/)** – the app with sample data, right in your browser (nothing leaves the browser; best viewed at phone width or on a phone).
+- **[Product design spec](https://williamdomm.github.io/personal-finance-pwa/)** – screens, flows, gestures, components and design tokens.
+- **[Android APK](https://github.com/williamdomm/personal-finance-pwa/releases/latest/download/personal-finance.apk)** – latest release.
 
 <p align="center">
-  <img src="docs/screenshots/overview.webp" width="200" alt="Home">
-  <img src="docs/screenshots/quick-add.webp" width="200" alt="Quick add">
-  <img src="docs/screenshots/calendar.webp" width="200" alt="Calendar">
+  <img src="meta/design/screens/overview.webp" width="200" alt="Home">
+  <img src="meta/design/screens/quick-add.webp" width="200" alt="Quick add">
+  <img src="meta/design/screens/calendar.webp" width="200" alt="Calendar">
 </p>
 <p align="center">
-  <img src="docs/screenshots/reports.webp" width="200" alt="Reports">
-  <img src="docs/screenshots/budgets.webp" width="200" alt="Budgets">
-  <img src="docs/screenshots/transactions.webp" width="200" alt="Activity">
+  <img src="meta/design/screens/reports.webp" width="200" alt="Reports">
+  <img src="meta/design/screens/budgets.webp" width="200" alt="Budgets">
+  <img src="meta/design/screens/transactions.webp" width="200" alt="Activity">
 </p>
 <p align="center">
-  <img src="docs/screenshots/add-transaction.webp" width="200" alt="Manual entry">
-  <img src="docs/screenshots/settings.webp" width="200" alt="Settings">
-  <img src="docs/screenshots/dark.webp" width="200" alt="Dark theme">
+  <img src="meta/design/screens/add-transaction.webp" width="200" alt="Manual entry">
+  <img src="meta/design/screens/settings.webp" width="200" alt="Settings">
+  <img src="meta/design/screens/dark.webp" width="200" alt="Dark theme">
 </p>
 
 ## Features
@@ -47,10 +53,14 @@ It's a Progressive Web App (PWA): install it straight from Chrome on Android or 
 - **Default wallet** setting (Bank by default)
 - **Manual backup**: export and import a JSON file
 
+## Product documentation
+
+The [`meta/`](meta/README.md) folder holds everything about *what* the product is: [overview](meta/product/overview.md), [functional](meta/requirements/functional.md) and [non-functional](meta/requirements/non-functional.md) requirements, the [design spec](meta/design/product-design.html) and [tokens](meta/design/design-tokens.md), the target [repository structure](meta/architecture/repository-structure.md) and [decision records](meta/architecture/adr/), and per-version [release docs](meta/releases/).
+
 ## Project structure
 
 ```
-web/                     The PWA (plain HTML/CSS/JS, no build step)
+web/                     The v1 app (plain HTML/CSS/JS, no build step); also served as the live demo
   index.html, style.css, app.js
   sw.js                  Service worker: stores the app on the device for offline use
   manifest.webmanifest   Install metadata
@@ -63,10 +73,12 @@ android/                 Capacitor Android project + native notification listene
 apps-script/Code.gs      Sync server (Google Apps Script bound to a Google Sheet)
 tests/                   Parser tests (npm test)
 scripts/bump-version.sh  Bumps the app version for manual deploys
-scripts/screenshots.mjs  Regenerates the README screenshots (headless Chrome)
+scripts/screenshots.mjs  Regenerates the README screenshots (headless Chrome, demo data)
+scripts/build-site.sh    Builds the GitHub Pages site: design spec + live demo
+meta/                    Product docs: requirements, design, architecture, releases
 .github/workflows/       CI: tests, GitHub Pages deploy, Android APK release
 netlify.toml             Config for deploying via Netlify
-docs/SETUP.md            Step-by-step installation guide
+docs/SETUP.md            Step-by-step installation guide (end users)
 ```
 
 ## Deploy
@@ -75,8 +87,10 @@ The app is just the static files in `web/`. Pick one of these options:
 
 ### Option 1: GitHub Pages (automatic on every release to `main`)
 1. Go to **Settings → Pages → Build and deployment → Source** and choose **GitHub Actions**.
-2. Merge `develop` into `main` (see [Branches and releases](#branches-and-releases)). The workflow in `.github/workflows/pages.yml` deploys the app.
-3. The app will be live at `https://<username>.github.io/<repo>/`.
+2. Merge `develop` into `main` (see [Branches and releases](#branches-and-releases)). `.github/workflows/pages.yml` runs `scripts/build-site.sh` and deploys it.
+3. The design spec is at `https://<username>.github.io/<repo>/` and the demo at `.../demo/`.
+
+> This repository's own Pages site serves the app **only as a demo** (separate sample database). For real use, install the Android app, or host `web/` yourself with option 2 or 3.
 
 ### Option 2: Netlify connected to GitHub
 On Netlify, choose **Add new project → Import from Git** and pick this repo. `netlify.toml` already holds the settings, so every push redeploys.
@@ -149,12 +163,15 @@ npm run android:build         # needs Android SDK + JDK 21 locally (CI does this
 
   That push deploys the web app to GitHub Pages and builds a new Android release. Both workflows only run when app files change (docs-only merges don't produce a new APK), and both can also be started by hand from the Actions tab.
 
-## Screenshots
+## Screenshots and demo
 
 ```bash
 (cd web && python3 -m http.server 8765) &
-node scripts/screenshots.mjs http://localhost:8765/ docs/screenshots
+node scripts/screenshots.mjs http://localhost:8765/ meta/design/screens
+scripts/build-site.sh                      # → _site/ (open _site/index.html; serve _site/ to try /demo/)
 ```
+
+Demo mode is `web/demo.js`: it turns on under `/demo/` or with `?demo`, uses its own IndexedDB database and seeds about three months of sample data.
 
 ## Run locally
 

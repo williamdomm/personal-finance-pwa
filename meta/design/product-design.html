@@ -1,0 +1,408 @@
+<title>Personal Finance Design Spec</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<meta name="description" content="Product design spec of the Personal Finance app: screens, flows, gestures, components and design tokens.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500&display=swap">
+<style>
+/* Layout: a spec sheet – sticky section index on the left, content column on the right; collapses to one column on phones.
+   Tokens are the app's own (web/style.css) so this page doubles as the theme reference for the Flutter rewrite. */
+:root {
+  --bg: #f4f5fa; --card: #ffffff; --card-2: #f7f7fb; --text: #0f172a; --muted: #64748b; --line: #e3e6ef;
+  --pri: #6d5dfc; --pri-2: #9b5cf6; --pri-soft: #efecff; --inc: #10b981; --inc-soft: #e7f8f1;
+  --exp: #f43f5e; --exp-soft: #fdecef; --tr: #3b82f6; --warn: #f59e0b;
+  --hero: linear-gradient(135deg, #5b4cf5 0%, #8b5cf6 55%, #d946ef 110%);
+  --shadow: 0 1px 2px rgba(15,23,42,.04), 0 8px 24px rgba(15,23,42,.06);
+  --font: 'Plus Jakarta Sans', 'Segoe UI', Roboto, system-ui, sans-serif;
+  --mono: 'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, monospace;
+  --r: 22px;
+}
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) {
+  --bg: #0b0d14; --card: #151823; --card-2: #1b1f2d; --text: #f1f5f9; --muted: #94a3b8; --line: #262c3c;
+  --pri: #8b7dff; --pri-2: #b18cff; --pri-soft: #262150; --inc: #34d399; --inc-soft: #0f2c24; --exp: #fb7185; --exp-soft: #34161e;
+  --hero: linear-gradient(135deg, #4636d8 0%, #7c3aed 55%, #c026d3 110%); --shadow: 0 1px 2px rgba(0,0,0,.3); color-scheme: dark; } }
+:root[data-theme="dark"] {
+  --bg: #0b0d14; --card: #151823; --card-2: #1b1f2d; --text: #f1f5f9; --muted: #94a3b8; --line: #262c3c;
+  --pri: #8b7dff; --pri-2: #b18cff; --pri-soft: #262150; --inc: #34d399; --inc-soft: #0f2c24; --exp: #fb7185; --exp-soft: #34161e;
+  --hero: linear-gradient(135deg, #4636d8 0%, #7c3aed 55%, #c026d3 110%); --shadow: 0 1px 2px rgba(0,0,0,.3); color-scheme: dark; }
+
+* { box-sizing: border-box; }
+body { margin: 0; background: var(--bg); color: var(--text); font: 15px/1.6 var(--font); -webkit-font-smoothing: antialiased; }
+a { color: var(--pri); }
+code, .mono { font-family: var(--mono); font-size: .86em; }
+code { background: var(--card-2); border: 1px solid var(--line); padding: 1px 5px; border-radius: 6px; }
+h1, h2, h3 { text-wrap: balance; line-height: 1.2; margin: 0; }
+h2 { font-size: 1.6rem; font-weight: 800; letter-spacing: -.02em; }
+h3 { font-size: 1.05rem; font-weight: 700; }
+p { margin: 0; max-width: 68ch; }
+.eyebrow { font-size: .72rem; font-weight: 700; letter-spacing: .12em; text-transform: uppercase; color: var(--muted); }
+.wrap { max-width: 1180px; margin: 0 auto; padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px)); }
+
+/* Hero */
+.hero { margin-top: calc(-1 * env(safe-area-inset-top, 0px)); padding-top: calc(env(safe-area-inset-top, 0px) + 3rem); padding-bottom: 3rem; background: var(--hero); color: #fff; }
+.hero .wrap { display: grid; grid-template-columns: 1.2fr .8fr; gap: 2.5rem; align-items: center; }
+.hero h1 { font-size: clamp(2rem, 5vw, 3.3rem); font-weight: 800; letter-spacing: -.035em; }
+.hero p { color: rgba(255,255,255,.86); font-size: 1.05rem; margin-top: 1rem; }
+.hero .eyebrow { color: rgba(255,255,255,.75); }
+.hero .meta { display: flex; flex-wrap: wrap; gap: .5rem; margin-top: 1.5rem; }
+.pill { display: inline-flex; align-items: center; gap: .4rem; padding: .35rem .8rem; border-radius: 999px; font-size: .82rem; font-weight: 600; }
+.hero .pill { background: rgba(255,255,255,.16); border: 1px solid rgba(255,255,255,.25); color: #fff; }
+.hero .cta { display: flex; flex-wrap: wrap; gap: .75rem; margin-top: 1.75rem; }
+.btn { display: inline-flex; align-items: center; gap: .5rem; padding: .75rem 1.2rem; border-radius: 14px; font-weight: 700; text-decoration: none; font-size: .95rem; }
+.btn.light { background: #fff; color: #4b3df0; }
+.btn.ghost { color: #fff; border: 1px solid rgba(255,255,255,.4); }
+.btn:focus-visible { outline: 3px solid #fff; outline-offset: 2px; }
+.phones { display: flex; justify-content: center; gap: 1rem; }
+.phones img { width: 46%; max-width: 210px; border-radius: 26px; box-shadow: 0 20px 50px rgba(20,10,80,.35); border: 4px solid rgba(255,255,255,.35); }
+.phones img:last-child { transform: translateY(2rem); }
+
+/* Body layout */
+.layout { display: grid; grid-template-columns: 200px minmax(0, 1fr); gap: 2.5rem; padding-block: 3rem 4rem; }
+nav.toc { position: sticky; top: calc(env(safe-area-inset-top, 0px) + 1.5rem); align-self: start; display: flex; flex-direction: column; gap: .15rem; font-size: .9rem; }
+nav.toc a { color: var(--muted); text-decoration: none; padding: .35rem .7rem; border-radius: 10px; font-weight: 600; }
+nav.toc a:hover, nav.toc a:focus-visible { background: var(--pri-soft); color: var(--pri); outline: none; }
+main { display: flex; flex-direction: column; gap: 4rem; min-width: 0; }
+section { display: flex; flex-direction: column; gap: 1.25rem; scroll-margin-top: 1.5rem; }
+.lead { color: var(--muted); }
+.card { background: var(--card); border: 1px solid var(--line); border-radius: var(--r); padding: 1.25rem; }
+.grid { display: grid; gap: 1rem; }
+.g2 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.g3 { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+.g4 { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+.principle h3 { margin-bottom: .35rem; }
+.principle p { color: var(--muted); font-size: .92rem; }
+.ref { font-family: var(--mono); font-size: .72rem; color: var(--pri); font-weight: 500; }
+
+/* Screens */
+.screens { display: grid; grid-template-columns: repeat(auto-fill, minmax(190px, 1fr)); gap: 1.25rem; }
+figure { margin: 0; display: flex; flex-direction: column; gap: .6rem; }
+figure img { width: 100%; border-radius: 20px; border: 1px solid var(--line); box-shadow: var(--shadow); background: var(--card); }
+figcaption b { display: block; font-size: .95rem; }
+figcaption span { color: var(--muted); font-size: .84rem; line-height: 1.45; display: block; }
+
+/* Navigation map */
+.navmap { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: .75rem; }
+.tab { background: var(--card); border: 1px solid var(--line); border-radius: 16px; padding: .9rem; display: flex; flex-direction: column; gap: .4rem; }
+.tab.center { background: var(--pri); border-color: var(--pri); color: #fff; }
+.tab.center li { color: rgba(255,255,255,.85); }
+.tab b { font-size: .95rem; }
+.tab ul { margin: 0; padding-left: 1rem; color: var(--muted); font-size: .82rem; }
+
+/* Flows */
+.flow { display: flex; flex-wrap: wrap; align-items: stretch; gap: .5rem; }
+.step { flex: 1 1 150px; min-width: 0; background: var(--card-2); border: 1px solid var(--line); border-radius: 14px; padding: .75rem .85rem; font-size: .86rem; }
+.step b { display: block; font-size: .88rem; margin-bottom: .15rem; }
+.step.ai { border-style: dashed; }
+.arrow { align-self: center; color: var(--muted); font-weight: 700; }
+.flowcard { display: flex; flex-direction: column; gap: .9rem; }
+.flowcard .note { color: var(--muted); font-size: .86rem; }
+
+/* Tables */
+.tbl { overflow-x: auto; border: 1px solid var(--line); border-radius: 16px; background: var(--card); }
+table { width: 100%; border-collapse: collapse; font-size: .88rem; }
+th, td { text-align: left; padding: .7rem .9rem; border-bottom: 1px solid var(--line); vertical-align: top; }
+th { font-size: .72rem; letter-spacing: .08em; text-transform: uppercase; color: var(--muted); background: var(--card-2); }
+tr:last-child td { border-bottom: 0; }
+
+/* Tokens */
+.swatches { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: .75rem; }
+.sw { border: 1px solid var(--line); border-radius: 16px; overflow: hidden; background: var(--card); }
+.sw .chip { height: 58px; display: flex; }
+.sw .chip i { flex: 1; }
+.sw .lbl { padding: .55rem .75rem; font-size: .8rem; }
+.sw .lbl b { display: block; font-size: .85rem; }
+.sw .lbl span { font-family: var(--mono); color: var(--muted); font-size: .72rem; }
+.typescale { display: flex; flex-direction: column; gap: .6rem; }
+.typescale div { display: flex; align-items: baseline; gap: 1rem; border-bottom: 1px solid var(--line); padding-bottom: .5rem; }
+.typescale span { font-family: var(--mono); font-size: .72rem; color: var(--muted); width: 140px; flex: none; }
+.num { font-variant-numeric: tabular-nums; }
+
+/* Components */
+.demo-hero { background: var(--hero); border-radius: var(--r); color: #fff; padding: 1.1rem; }
+.demo-hero small { opacity: .8; }
+.demo-hero .big { font-size: 1.7rem; font-weight: 800; letter-spacing: -.02em; }
+.demo-chips { display: flex; gap: .5rem; margin-top: .6rem; }
+.demo-chips div { background: rgba(255,255,255,.16); border: 1px solid rgba(255,255,255,.22); border-radius: 14px; padding: .45rem .7rem; font-size: .78rem; }
+.demo-tx { display: flex; align-items: center; gap: .75rem; }
+.demo-tx .ico { width: 42px; height: 42px; border-radius: 14px; display: grid; place-items: center; background: var(--exp-soft); font-size: 1.2rem; flex: none; }
+.demo-tx .mid { flex: 1; min-width: 0; }
+.demo-tx .mid b { display: block; }
+.demo-tx .mid span { color: var(--muted); font-size: .8rem; }
+.demo-tx .amt { font-weight: 700; color: var(--exp); }
+.demo-seg { display: flex; background: var(--card-2); border-radius: 14px; padding: 4px; }
+.demo-seg span { flex: 1; text-align: center; padding: .45rem; border-radius: 11px; font-weight: 600; font-size: .85rem; color: var(--muted); }
+.demo-seg span.on { background: var(--card); color: var(--text); box-shadow: var(--shadow); }
+.demo-bar { height: 8px; border-radius: 99px; background: var(--card-2); overflow: hidden; }
+.demo-bar i { display: block; height: 100%; border-radius: inherit; }
+.demo-bubble { width: 56px; height: 56px; border-radius: 50%; background: linear-gradient(135deg, var(--pri), var(--pri-2)); color: #fff; display: grid; place-items: center; font-size: 1.6rem; font-weight: 300; box-shadow: 0 10px 30px rgba(109,93,252,.45); }
+.comp { display: flex; flex-direction: column; gap: .75rem; }
+.comp .spec { color: var(--muted); font-size: .82rem; }
+.statepills { display: flex; flex-wrap: wrap; gap: .5rem; }
+.statepills .pill { background: var(--card-2); border: 1px solid var(--line); }
+.dot { width: 8px; height: 8px; border-radius: 50%; display: inline-block; }
+
+footer { border-top: 1px solid var(--line); padding-block: 2rem; color: var(--muted); font-size: .85rem; }
+footer .wrap { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 1rem; }
+
+@media (max-width: 900px) {
+  .hero .wrap { grid-template-columns: 1fr; }
+  .layout { grid-template-columns: 1fr; }
+  nav.toc { position: static; flex-direction: row; flex-wrap: wrap; }
+  .g4 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .g3 { grid-template-columns: 1fr; }
+  .navmap { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+@media (max-width: 560px) {
+  .g2, .g4, .navmap { grid-template-columns: 1fr; }
+  .phones img:last-child { transform: none; }
+}
+@media (prefers-reduced-motion: no-preference) { html { scroll-behavior: smooth; } }
+</style>
+
+<header class="hero">
+  <div class="wrap">
+    <div>
+      <div class="eyebrow">Product design spec · v1 baseline</div>
+      <h1>Personal Finance</h1>
+      <p>Offline-first money tracking for Vietnam. Bank notifications become transactions, “phở 45k tiền mặt” becomes a record, and the data lives in your own Google Sheet.</p>
+      <div class="meta">
+        <span class="pill">Android · PWA (v1)</span>
+        <span class="pill">Android + iOS in Flutter (v2)</span>
+        <span class="pill">VND · Tiếng Việt / English</span>
+      </div>
+      <div class="cta">
+        <a class="btn light" href="https://williamdomm.github.io/personal-finance-pwa/demo/">Open the live demo</a>
+        <a class="btn ghost" href="https://github.com/williamdomm/personal-finance-pwa">Source on GitHub</a>
+      </div>
+    </div>
+    <div class="phones">
+      <img src="screens/overview.webp" alt="Home screen with total balance, monthly income and expenses">
+      <img src="screens/dark.webp" alt="Home screen in dark theme">
+    </div>
+  </div>
+</header>
+
+<div class="wrap layout">
+  <nav class="toc" aria-label="Sections">
+    <a href="#principles">Principles</a>
+    <a href="#navigation">Navigation</a>
+    <a href="#screens">Screens</a>
+    <a href="#flows">Key flows</a>
+    <a href="#gestures">Gestures</a>
+    <a href="#components">Components</a>
+    <a href="#tokens">Design tokens</a>
+    <a href="#states">States &amp; copy</a>
+    <a href="#v2">Notes for v2</a>
+  </nav>
+
+  <main>
+    <section id="principles">
+      <div class="eyebrow">01 · Why it looks and behaves this way</div>
+      <h2>Design principles</h2>
+      <div class="grid g2">
+        <div class="card principle"><h3>Capture beats categorise</h3><p>The fastest path always wins: bank inbox, one sentence, one tap to repeat. Every form field has a sensible default (wallet = Bank, date = today, category guessed).</p><span class="ref">FR-004 · FR-011 · FR-016 · FR-022</span></div>
+        <div class="card principle"><h3>Offline is the normal state</h3><p>Nothing waits for the network. Sync is a small status pill, never a spinner in the way. Errors say the data is safe on the device.</p><span class="ref">NFR-001 · NFR-002 · FR-082</span></div>
+        <div class="card principle"><h3>Feels native on Samsung</h3><p>Back gesture closes what is open first, sheets drag down, the floating button stays out of the edge-swipe zone. Test with gestures, not clicks.</p><span class="ref">NFR-040 · FR-092–FR-094</span></div>
+        <div class="card principle"><h3>Numbers first, chrome second</h3><p>Amounts are the largest text on every screen, with tabular figures. Colour carries meaning only: green income, rose expense, blue transfer, amber warning.</p><span class="ref">FR-041 · FR-061</span></div>
+      </div>
+    </section>
+
+    <section id="navigation">
+      <div class="eyebrow">02 · Information architecture</div>
+      <h2>Navigation</h2>
+      <p class="lead">A floating bottom bar with four tabs and a raised “+” in the centre. A month switcher under the title drives Home, Activity and Insights together.</p>
+      <div class="navmap">
+        <div class="tab"><b>Home</b><ul><li>Inbox banner</li><li>Total balance + wallets</li><li>Income / expense tiles</li><li>Budget alerts</li><li>Top spending, recent</li></ul></div>
+        <div class="tab"><b>Activity</b><ul><li>List · filters · search</li><li>Calendar · day detail</li></ul></div>
+        <div class="tab center"><b>+ Add</b><ul><li>Quick (sentence, voice, repeat chips, category shortcuts)</li><li>Manual form</li></ul></div>
+        <div class="tab"><b>Insights</b><ul><li>Reports (doughnut, 6-month bars)</li><li>Budgets</li></ul></div>
+        <div class="tab"><b>Settings</b><ul><li>Appearance, preferences</li><li>Sync, AI, bank notifications</li><li>Wallets, categories, backup</li></ul></div>
+      </div>
+    </section>
+
+    <section id="screens">
+      <div class="eyebrow">03 · Current product (v1, December 2026)</div>
+      <h2>Screens</h2>
+      <p class="lead">Captured from the running app with demo data (<code>scripts/screenshots.mjs</code>). These are the parity target for the Flutter rewrite.</p>
+      <div class="screens">
+        <figure><img src="screens/overview.webp" alt="Home" loading="lazy"><figcaption><b>Home</b><span>Greeting, total balance hero with wallet chips, month tiles with change vs. last month, budget alert, top spending.</span></figcaption></figure>
+        <figure><img src="screens/quick-add.webp" alt="Quick add sheet" loading="lazy"><figcaption><b>Add · Quick</b><span>One input for plain language or voice, repeat chips with amounts, category shortcuts.</span></figcaption></figure>
+        <figure><img src="screens/add-transaction.webp" alt="Manual transaction form" loading="lazy"><figcaption><b>Add · Manual</b><span>Type segment, large amount, category grid, wallet, date, note.</span></figcaption></figure>
+        <figure><img src="screens/transactions.webp" alt="Activity list" loading="lazy"><figcaption><b>Activity · List</b><span>Wallet / type filters, search, month totals, groups by day with daily net.</span></figcaption></figure>
+        <figure><img src="screens/calendar.webp" alt="Activity calendar" loading="lazy"><figcaption><b>Activity · Calendar</b><span>Month summary, average daily spending, per-day income / expense; selected day ringed.</span></figcaption></figure>
+        <figure><img src="screens/reports.webp" alt="Reports" loading="lazy"><figcaption><b>Insights · Reports</b><span>Expense / income switch, doughnut by category with legend, 6-month bars.</span></figcaption></figure>
+        <figure><img src="screens/budgets.webp" alt="Budgets" loading="lazy"><figcaption><b>Insights · Budgets</b><span>Spent / total, one bar per category; amber at 80 %, rose over 100 %.</span></figcaption></figure>
+        <figure><img src="screens/settings.webp" alt="Settings" loading="lazy"><figcaption><b>Settings</b><span>Grouped cards: appearance, preferences, sync, AI, bank notifications, data.</span></figcaption></figure>
+        <figure><img src="screens/dark.webp" alt="Dark theme" loading="lazy"><figcaption><b>Dark theme</b><span>Automatic from 18:00 to 06:00, or fixed with the sun / moon switch.</span></figcaption></figure>
+      </div>
+    </section>
+
+    <section id="flows">
+      <div class="eyebrow">04 · How the main jobs get done</div>
+      <h2>Key flows</h2>
+      <div class="card flowcard">
+        <h3>Quick add a sentence</h3>
+        <div class="flow">
+          <div class="step"><b>Type or speak</b>“hôm qua phở 45k tiền mặt, cafe 30k”</div><span class="arrow">→</span>
+          <div class="step"><b>Offline parser</b>amounts, dates, wallets, categories; confidence</div><span class="arrow">→</span>
+          <div class="step ai"><b>If not confident</b>Gemini Nano on device → Gemini via Apps Script</div><span class="arrow">→</span>
+          <div class="step"><b>Preview</b>edit or remove items</div><span class="arrow">→</span>
+          <div class="step"><b>Save</b>toast with Undo</div>
+        </div>
+        <p class="note">AI steps are skipped when AI is off or offline; the offline result is used. <span class="ref">FR-011–FR-015</span></p>
+      </div>
+      <div class="card flowcard">
+        <h3>Bank notification to transaction (Android)</h3>
+        <div class="flow">
+          <div class="step"><b>Bank app notifies</b>“TK 1234 -250,000VND … ND: GRAB*FOOD”</div><span class="arrow">→</span>
+          <div class="step"><b>Native listener</b>queues it, app may be closed</div><span class="arrow">→</span>
+          <div class="step"><b>Parse + dedupe</b>type, amount, note, balance; learned category</div><span class="arrow">→</span>
+          <div class="step"><b>Inbox banner</b>“1 new transaction”</div><span class="arrow">→</span>
+          <div class="step"><b>Confirm</b>one by one or Add all</div>
+        </div>
+        <p class="note">On iPhone and the web the same inbox is fed by share or paste. <span class="ref">FR-020–FR-027</span></p>
+      </div>
+      <div class="card flowcard">
+        <h3>Sync</h3>
+        <div class="flow">
+          <div class="step"><b>Every change</b>saved locally, flagged dirty</div><span class="arrow">→</span>
+          <div class="step"><b>When online</b>push dirty rows, pull rows changed since cursor</div><span class="arrow">→</span>
+          <div class="step"><b>Merge</b>last write wins by updatedAt; soft deletes</div><span class="arrow">→</span>
+          <div class="step"><b>Status pill</b>Local only · Synced · Pending n · Error</div>
+        </div>
+      </div>
+    </section>
+
+    <section id="gestures">
+      <div class="eyebrow">05 · Interaction contract</div>
+      <h2>Gestures</h2>
+      <div class="tbl"><table>
+        <thead><tr><th>Gesture</th><th>Behaviour</th><th>Ref</th></tr></thead>
+        <tbody>
+          <tr><td>System back / edge swipe</td><td>Close the open sheet or dialog → otherwise go to Home → otherwise minimise the app. Never exits by accident.</td><td class="ref">FR-093</td></tr>
+          <tr><td>Drag sheet down</td><td>Sheet follows the finger; released past ~30 % or with a fast flick it closes, otherwise snaps back. Backdrop tap also closes.</td><td class="ref">FR-094</td></tr>
+          <tr><td>Tap “+” bubble</td><td>Open the add sheet in the last used mode (Quick / Manual).</td><td class="ref">FR-010</td></tr>
+          <tr><td>Hold “+” bubble (450 ms)</td><td>Haptic tick, open quick add and start voice input.</td><td class="ref">FR-015</td></tr>
+          <tr><td>Drag “+” bubble</td><td>Moves freely; on release snaps to the nearest side, 14 px from the edge (outside the back-swipe zone); position remembered. Dimmed to 40 % at rest.</td><td class="ref">FR-092</td></tr>
+          <tr><td>Tap a calendar day</td><td>Select it and list its transactions; adding from here uses that date.</td><td class="ref">FR-052</td></tr>
+          <tr><td>Tap a repeat chip</td><td>Add the same transaction for today, toast with Undo.</td><td class="ref">FR-016</td></tr>
+        </tbody>
+      </table></div>
+    </section>
+
+    <section id="components">
+      <div class="eyebrow">06 · Building blocks</div>
+      <h2>Components</h2>
+      <div class="grid g2">
+        <div class="card comp">
+          <h3>Balance hero</h3>
+          <div class="demo-hero"><small>Total balance</small><div class="big num">97,186,000 ₫</div>
+            <div class="demo-chips"><div>💵 Cash<br><b class="num">3,390,000 ₫</b></div><div>🏦 Bank<br><b class="num">92,520,000 ₫</b></div></div></div>
+          <p class="spec">Gradient <code>--hero</code>, radius 22, white text, wallet chips scroll horizontally.</p>
+        </div>
+        <div class="card comp">
+          <h3>Transaction row</h3>
+          <div class="demo-tx"><div class="ico">🍜</div><div class="mid"><b>Food &amp; Drinks</b><span>Nov 30 · Cash · Phở</span></div><div class="amt num">−45,000 ₫</div></div>
+          <div class="demo-tx"><div class="ico" style="background:var(--inc-soft)">💼</div><div class="mid"><b>Salary</b><span>Dec 1 · Bank</span></div><div class="amt num" style="color:var(--inc)">+28,000,000 ₫</div></div>
+          <p class="spec">Icon tile tinted with the category colour at 12 % alpha; sign + colour for type; subtitle = date · wallet · note.</p>
+        </div>
+        <div class="card comp">
+          <h3>Segmented control</h3>
+          <div class="demo-seg"><span class="on">⚡ Quick</span><span>✏️ Manual</span></div>
+          <div class="demo-seg"><span>List</span><span class="on">Calendar</span></div>
+          <p class="spec">Used for modes and sub-views; selected segment lifts onto the card surface.</p>
+        </div>
+        <div class="card comp">
+          <h3>Budget bar</h3>
+          <div><div class="demo-bar"><i style="width:54%;background:var(--inc)"></i></div></div>
+          <div><div class="demo-bar"><i style="width:86%;background:var(--warn)"></i></div></div>
+          <div><div class="demo-bar"><i style="width:100%;background:var(--exp)"></i></div></div>
+          <p class="spec">Green under 80 %, amber 80–99 %, rose at or over 100 %.</p>
+        </div>
+        <div class="card comp">
+          <h3>Floating add bubble</h3>
+          <div style="display:flex;gap:1rem;align-items:center"><div class="demo-bubble" aria-hidden="true">+</div><div class="demo-bubble" style="opacity:.4" aria-hidden="true">+</div></div>
+          <p class="spec">56 px, primary gradient; 40 % opacity at rest, full while pressed or dragged.</p>
+        </div>
+        <div class="card comp">
+          <h3>Sync pill</h3>
+          <div class="statepills">
+            <span class="pill"><i class="dot" style="background:var(--muted)"></i>Local only</span>
+            <span class="pill"><i class="dot" style="background:var(--inc)"></i>Synced</span>
+            <span class="pill"><i class="dot" style="background:var(--warn)"></i>Pending 3</span>
+            <span class="pill"><i class="dot" style="background:var(--exp)"></i>Sync error</span>
+          </div>
+          <p class="spec">Always top right; tap to sync now or open sync settings.</p>
+        </div>
+      </div>
+    </section>
+
+    <section id="tokens">
+      <div class="eyebrow">07 · Source for the Flutter ThemeData</div>
+      <h2>Design tokens</h2>
+      <p class="lead">Each swatch shows light | dark. Full list in <code>meta/design/design-tokens.md</code>.</p>
+      <div class="swatches">
+        <div class="sw"><div class="chip"><i style="background:#6d5dfc"></i><i style="background:#8b7dff"></i></div><div class="lbl"><b>Primary</b><span>#6d5dfc | #8b7dff</span></div></div>
+        <div class="sw"><div class="chip"><i style="background:#9b5cf6"></i><i style="background:#b18cff"></i></div><div class="lbl"><b>Primary 2</b><span>#9b5cf6 | #b18cff</span></div></div>
+        <div class="sw"><div class="chip"><i style="background:#10b981"></i><i style="background:#34d399"></i></div><div class="lbl"><b>Income</b><span>#10b981 | #34d399</span></div></div>
+        <div class="sw"><div class="chip"><i style="background:#f43f5e"></i><i style="background:#fb7185"></i></div><div class="lbl"><b>Expense</b><span>#f43f5e | #fb7185</span></div></div>
+        <div class="sw"><div class="chip"><i style="background:#3b82f6"></i><i style="background:#3b82f6"></i></div><div class="lbl"><b>Transfer</b><span>#3b82f6</span></div></div>
+        <div class="sw"><div class="chip"><i style="background:#f59e0b"></i><i style="background:#f59e0b"></i></div><div class="lbl"><b>Warning</b><span>#f59e0b</span></div></div>
+        <div class="sw"><div class="chip"><i style="background:#f4f5fa"></i><i style="background:#0b0d14"></i></div><div class="lbl"><b>Background</b><span>#f4f5fa | #0b0d14</span></div></div>
+        <div class="sw"><div class="chip"><i style="background:#ffffff"></i><i style="background:#151823"></i></div><div class="lbl"><b>Card</b><span>#ffffff | #151823</span></div></div>
+        <div class="sw"><div class="chip"><i style="background:#0f172a"></i><i style="background:#f1f5f9"></i></div><div class="lbl"><b>Text</b><span>#0f172a | #f1f5f9</span></div></div>
+        <div class="sw"><div class="chip"><i style="background:#64748b"></i><i style="background:#94a3b8"></i></div><div class="lbl"><b>Muted</b><span>#64748b | #94a3b8</span></div></div>
+        <div class="sw"><div class="chip"><i style="background:linear-gradient(135deg,#5b4cf5,#8b5cf6 55%,#d946ef 110%)"></i><i style="background:linear-gradient(135deg,#4636d8,#7c3aed 55%,#c026d3 110%)"></i></div><div class="lbl"><b>Hero gradient</b><span>135°, 3 stops</span></div></div>
+      </div>
+      <div class="grid g2">
+        <div class="card"><h3 style="margin-bottom:.8rem">Type · Plus Jakarta Sans</h3>
+          <div class="typescale">
+            <div><span>Display 34 / 800</span><b class="num" style="font-size:34px;letter-spacing:-.03em">97,186,000 ₫</b></div>
+            <div><span>Title 24 / 800</span><b style="font-size:24px">Good morning</b></div>
+            <div><span>Heading 17 / 700</span><b style="font-size:17px">Top spending</b></div>
+            <div><span>Body 15 / 500</span><span style="font:500 15px var(--font);color:var(--text);width:auto">Food &amp; Drinks</span></div>
+            <div><span>Caption 12 / 500</span><span style="font:500 12px var(--font);color:var(--muted);width:auto">Nov 30 · Cash · Phở</span></div>
+          </div>
+          <p class="spec" style="margin-top:.8rem;color:var(--muted);font-size:.82rem">Bundled with the Vietnamese subset; numbers use tabular figures.</p>
+        </div>
+        <div class="card"><h3 style="margin-bottom:.8rem">Shape, depth, motion</h3>
+          <div class="tbl" style="border:0"><table>
+            <tbody>
+              <tr><td>Card radius</td><td class="mono">22</td></tr>
+              <tr><td>Control radius</td><td class="mono">14 (segments 11)</td></tr>
+              <tr><td>Bottom bar height</td><td class="mono">68, floating, 16 inset</td></tr>
+              <tr><td>Shadow</td><td class="mono">0 1 2 / 4 %, 0 8 24 / 6 %</td></tr>
+              <tr><td>Sheet open / close</td><td class="mono">~250 ms ease-out</td></tr>
+              <tr><td>Bubble rest opacity</td><td class="mono">0.4</td></tr>
+            </tbody>
+          </table></div>
+        </div>
+      </div>
+    </section>
+
+    <section id="states">
+      <div class="eyebrow">08 · Empty, error and language rules</div>
+      <h2>States &amp; copy</h2>
+      <div class="grid g3">
+        <div class="card principle"><h3>Empty</h3><p>Illustration emoji plus one line that says what will appear and how to add the first item.</p></div>
+        <div class="card principle"><h3>Errors</h3><p>Say what happened and that data is safe: “Sync disconnected – your data is still on this device”. No apologies.</p></div>
+        <div class="card principle"><h3>Language</h3><p>Every string exists in vi and en. Seed categories store English names and are shown localised. Amounts use the locale’s grouping.</p></div>
+      </div>
+    </section>
+
+    <section id="v2">
+      <div class="eyebrow">09 · Flutter rewrite</div>
+      <h2>Notes for v2</h2>
+      <div class="grid g2">
+        <div class="card principle"><h3>Keep</h3><p>Every screen, flow and gesture above; tokens map 1:1 to a Material 3 <code>ThemeData</code> + <code>ThemeExtension</code> for income / expense / transfer / hero.</p></div>
+        <div class="card principle"><h3>Improve</h3><p>120 Hz scrolling and sheet drags, real haptics, platform back on iOS (swipe from left edge), biometrics lock, home-screen widget later.</p></div>
+        <div class="card principle"><h3>iOS differences</h3><p>No notification capture (OS limit): inbox is fed by share, paste and a Shortcuts automation for bank SMS. On-device AI via Apple Foundation Models where available.</p></div>
+        <div class="card principle"><h3>Web</h3><p>The v1 web app is kept only as the live demo on GitHub Pages; no new features land there.</p></div>
+      </div>
+    </section>
+  </main>
+</div>
+
+<footer>
+  <div class="wrap"><span>Personal Finance · design spec generated from v1 (commit 16a65f4)</span><span>Source: <code>meta/design/product-design.html</code></span></div>
+</footer>
