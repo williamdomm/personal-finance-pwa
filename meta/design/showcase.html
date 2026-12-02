@@ -276,7 +276,24 @@ function whenReady() {
   }, 100);
 }
 frame.addEventListener('load', whenReady);
-whenReady();
+
+// Browsers that once installed the original PWA at the site root still run its service worker,
+// which also controls /demo/ and serves the old cached app. Remove it, then reload the phone.
+async function retireOldWorker() {
+  if (!('serviceWorker' in navigator)) return false;
+  const root = new URL('./', location.href).href;
+  const regs = await navigator.serviceWorker.getRegistrations();
+  const old = regs.filter(r => r.scope === root);
+  if (!old.length) return false;
+  await Promise.all(old.map(r => r.unregister()));
+  const keys = await caches.keys();
+  await Promise.all(keys.filter(k => k.startsWith('pf-')).map(k => caches.delete(k)));
+  return true;
+}
+retireOldWorker().then(removed => {
+  if (removed) frame.src = 'demo/?fresh=' + Date.now();
+  else whenReady();
+}).catch(whenReady);
 
 renderNav();
 fit();
