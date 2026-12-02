@@ -12,6 +12,19 @@ version=${2:-dev}
 rm -rf "$out"
 mkdir -p "$out/demo"
 cp meta/design/showcase.html "$out/index.html"
+# Kill switch for browsers that still run the old PWA service worker registered at the site root
+# (before the app moved to /demo/): it clears the root app's caches, unregisters itself and reloads
+# open pages so they get the current site.
+cat > "$out/sw.js" <<'JS'
+self.addEventListener('install', () => self.skipWaiting());
+self.addEventListener('activate', event => event.waitUntil((async () => {
+  const keys = await caches.keys();
+  await Promise.all(keys.filter(k => k.startsWith('pf-')).map(k => caches.delete(k)));
+  await self.registration.unregister();
+  const windows = await self.clients.matchAll({type: 'window'});
+  windows.forEach(w => w.navigate(w.url));
+})()));
+JS
 cp -R web/. "$out/demo/"
 sed -i.bak "s/^const VERSION = .*/const VERSION = '$version';/" "$out/demo/sw.js" && rm "$out/demo/sw.js.bak"
 echo "Site built in $out (version $version)"
