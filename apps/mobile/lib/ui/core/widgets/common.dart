@@ -1,0 +1,261 @@
+import 'package:material_ui/material_ui.dart';
+import 'package:flutter/services.dart';
+import 'package:vn_finance_parser/vn_finance_parser.dart';
+
+import '../../../domain/models/ledger.dart';
+import '../../../domain/models/records.dart';
+import '../l10n/l10n.dart';
+import '../theme/app_theme.dart';
+
+/// Parses `#rrggbb`.
+Color hexColor(String hex, [Color fallback = const Color(0xFF94A3B8)]) {
+  if (!RegExp(r'^#[0-9a-fA-F]{6}$').hasMatch(hex)) return fallback;
+  return Color(int.parse(hex.substring(1), radix: 16) | 0xFF000000);
+}
+
+/// White rounded surface used for every grouped block.
+class AppCard extends StatelessWidget {
+  const AppCard({super.key, required this.child, this.padding = const EdgeInsets.all(16), this.onTap});
+  final Widget child;
+  final EdgeInsetsGeometry padding;
+  final VoidCallback? onTap;
+
+  @override
+  Widget build(BuildContext context) => Material(
+        color: context.colors.surfaceContainerLowest,
+        borderRadius: BorderRadius.circular(kRadius),
+        clipBehavior: Clip.antiAlias,
+        child: InkWell(onTap: onTap, child: Padding(padding: padding, child: child)),
+      );
+}
+
+/// "Top spending ……… See report".
+class SectionHeader extends StatelessWidget {
+  const SectionHeader(this.title, {super.key, this.action, this.onAction});
+  final String title;
+  final String? action;
+  final VoidCallback? onAction;
+
+  @override
+  Widget build(BuildContext context) => Padding(
+        padding: const EdgeInsets.fromLTRB(4, 18, 0, 8),
+        child: Row(children: [
+          Expanded(child: Text(title, style: context.text.titleMedium)),
+          if (action != null) TextButton(onPressed: onAction, child: Text(action!)),
+        ]),
+      );
+}
+
+/// Emoji illustration + one line of guidance.
+class EmptyState extends StatelessWidget {
+  const EmptyState(this.emoji, this.text, {super.key});
+  final String emoji;
+  final String text;
+
+  @override
+  Widget build(BuildContext context) => Padding(
+        padding: const EdgeInsets.symmetric(vertical: 24, horizontal: 12),
+        child: Column(children: [
+          Text(emoji, style: const TextStyle(fontSize: 40)),
+          const SizedBox(height: 8),
+          Text(text, textAlign: TextAlign.center, style: TextStyle(color: context.fin.muted, height: 1.4)),
+        ]),
+      );
+}
+
+/// Rounded tinted square with an emoji (category / wallet icon).
+class IconTile extends StatelessWidget {
+  const IconTile(this.emoji, {super.key, this.color, this.size = 44});
+  final String emoji;
+  final Color? color;
+  final double size;
+
+  @override
+  Widget build(BuildContext context) => Container(
+        width: size,
+        height: size,
+        alignment: Alignment.center,
+        decoration: BoxDecoration(
+          color: (color ?? context.fin.muted).withValues(alpha: color == null ? .12 : .14),
+          borderRadius: BorderRadius.circular(size * .32),
+        ),
+        child: Text(emoji, style: TextStyle(fontSize: size * .5)),
+      );
+}
+
+/// Progress bar; green < 80 %, amber 80–99 %, rose ≥ 100 % unless [color] is given.
+class MoneyBar extends StatelessWidget {
+  const MoneyBar({super.key, required this.value, required this.max, this.color});
+  final int value;
+  final int max;
+  final Color? color;
+
+  @override
+  Widget build(BuildContext context) {
+    final p = max > 0 ? (value / max).clamp(0.0, 1.0) : 0.0;
+    final pct = max > 0 ? value / max * 100 : 0;
+    final c = color ?? (value > max ? context.fin.expense : (pct >= 80 ? context.fin.warning : context.fin.income));
+    return ClipRRect(
+      borderRadius: BorderRadius.circular(99),
+      child: LinearProgressIndicator(value: p, minHeight: 8, backgroundColor: context.fin.card2, color: c),
+    );
+  }
+}
+
+/// One transaction row: icon, category, "date · wallet · note", signed amount (FR-050).
+class TxTile extends StatelessWidget {
+  const TxTile({super.key, required this.tx, required this.ledger, this.showDate = true, this.onTap});
+  final Transaction tx;
+  final Ledger ledger;
+  final bool showDate;
+  final VoidCallback? onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final l = context.l, f = context.fmt, fin = context.fin;
+    final String icon, name, where, sign;
+    final Color color, amountColor;
+    if (tx.isTransfer) {
+      icon = '🔁';
+      color = fin.transfer;
+      name = l.transfer;
+      where = '${l.walletName(ledger.wallet(tx.walletId))} → ${l.walletName(ledger.wallet(tx.toWalletId))}';
+      sign = '';
+      amountColor = fin.transfer;
+    } else {
+      final c = ledger.category(tx.categoryId);
+      icon = c?.icon ?? '❔';
+      color = hexColor(c?.color ?? '');
+      name = l.categoryName(c);
+      where = l.walletName(ledger.wallet(tx.walletId));
+      final inc = tx.type == EntryType.income;
+      sign = inc ? '+' : '−';
+      amountColor = inc ? fin.income : context.colors.onSurface;
+    }
+    final sub = [if (showDate) f.date(tx.date), where, if (tx.note.isNotEmpty) tx.note].join(' · ');
+    return InkWell(
+      onTap: onTap,
+      borderRadius: BorderRadius.circular(14),
+      child: Padding(
+        padding: const EdgeInsets.symmetric(vertical: 10),
+        child: Row(children: [
+          IconTile(icon, color: color),
+          const SizedBox(width: 12),
+          Expanded(
+            child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+              Text(name, style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 15), maxLines: 1, overflow: TextOverflow.ellipsis),
+              const SizedBox(height: 2),
+              Text(sub, style: context.text.bodySmall, maxLines: 1, overflow: TextOverflow.ellipsis),
+            ]),
+          ),
+          const SizedBox(width: 8),
+          Text('$sign${f.money(tx.amount)}',
+              style: TextStyle(fontWeight: FontWeight.w700, color: amountColor, fontFeatures: const [FontFeature.tabularFigures()])),
+        ]),
+      ),
+    );
+  }
+}
+
+/// Pill segmented control (Quick / Manual, List / Calendar, …).
+class Segmented<T> extends StatelessWidget {
+  const Segmented({super.key, required this.items, required this.value, required this.onChanged});
+  final List<(T, String)> items;
+  final T value;
+  final ValueChanged<T> onChanged;
+
+  @override
+  Widget build(BuildContext context) {
+    final fin = context.fin;
+    return Container(
+      padding: const EdgeInsets.all(4),
+      decoration: BoxDecoration(color: fin.card2, borderRadius: BorderRadius.circular(kControlRadius)),
+      child: Row(children: [
+        for (final (v, label) in items)
+          Expanded(
+            child: GestureDetector(
+              behavior: HitTestBehavior.opaque,
+              onTap: () {
+                if (v != value) {
+                  HapticFeedback.selectionClick();
+                  onChanged(v);
+                }
+              },
+              child: AnimatedContainer(
+                duration: const Duration(milliseconds: 180),
+                curve: Curves.easeOut,
+                padding: const EdgeInsets.symmetric(vertical: 10),
+                alignment: Alignment.center,
+                decoration: BoxDecoration(
+                  color: v == value ? context.colors.surfaceContainerLowest : Colors.transparent,
+                  borderRadius: BorderRadius.circular(11),
+                  boxShadow: v == value ? [BoxShadow(color: Colors.black.withValues(alpha: .06), blurRadius: 8, offset: const Offset(0, 2))] : null,
+                ),
+                child: Text(label,
+                    style: TextStyle(fontWeight: FontWeight.w700, color: v == value ? context.colors.onSurface : fin.muted)),
+              ),
+            ),
+          ),
+      ]),
+    );
+  }
+}
+
+/// Grid of category buttons (emoji + name).
+class CategoryGrid extends StatelessWidget {
+  const CategoryGrid({super.key, required this.categories, this.selected, required this.onTap});
+  final List<Category> categories;
+  final String? selected;
+  final ValueChanged<Category> onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final l = context.l;
+    return GridView.count(
+      crossAxisCount: 4,
+      shrinkWrap: true,
+      physics: const NeverScrollableScrollPhysics(),
+      mainAxisSpacing: 8,
+      crossAxisSpacing: 8,
+      childAspectRatio: .95,
+      children: [
+        for (final c in categories)
+          Material(
+            color: c.id == selected ? context.colors.primaryContainer : context.fin.card2,
+            borderRadius: BorderRadius.circular(16),
+            child: InkWell(
+              borderRadius: BorderRadius.circular(16),
+              onTap: () => onTap(c),
+              child: Container(
+                decoration: c.id == selected
+                    ? BoxDecoration(borderRadius: BorderRadius.circular(16), border: Border.all(color: context.colors.primary, width: 1.5))
+                    : null,
+                padding: const EdgeInsets.all(4),
+                child: Column(mainAxisAlignment: MainAxisAlignment.center, children: [
+                  Text(c.icon, style: const TextStyle(fontSize: 24)),
+                  const SizedBox(height: 4),
+                  Text(l.categoryName(c),
+                      textAlign: TextAlign.center,
+                      maxLines: 2,
+                      overflow: TextOverflow.ellipsis,
+                      style: const TextStyle(fontSize: 11.5, fontWeight: FontWeight.w600, height: 1.15)),
+                ]),
+              ),
+            ),
+          ),
+      ],
+    );
+  }
+}
+
+/// Field label above an input.
+class FieldLabel extends StatelessWidget {
+  const FieldLabel(this.text, {super.key});
+  final String text;
+
+  @override
+  Widget build(BuildContext context) => Padding(
+        padding: const EdgeInsets.fromLTRB(2, 16, 0, 8),
+        child: Text(text.toUpperCase(), style: context.text.labelSmall),
+      );
+}

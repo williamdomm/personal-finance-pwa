@@ -1,0 +1,536 @@
+import 'package:material_ui/material_ui.dart';
+import 'package:flutter/services.dart';
+import 'package:provider/provider.dart';
+import 'package:vn_finance_parser/vn_finance_parser.dart';
+
+import '../../../data/services/speech/speech_service.dart';
+import '../../../domain/models/ledger.dart';
+import '../../../domain/models/records.dart';
+import '../../../domain/use_cases/parse_quick_add.dart';
+import '../../../utils/dates.dart';
+import '../../../utils/format.dart';
+import '../../core/l10n/l10n.dart';
+import '../../core/theme/app_theme.dart';
+import '../../core/widgets/common.dart';
+import '../../core/widgets/feedback.dart';
+import '../view_models/transactions_view_model.dart';
+
+/// Localised display name of a wallet / category id (for the parsers and AI prompt).
+String Function(String id) displayNameResolver(BuildContext context, Ledger ledger) {
+  final l = context.l;
+  return (id) {
+    final w = ledger.wallet(id);
+    if (w != null) return l.walletName(w);
+    return l.categoryName(ledger.category(id));
+  };
+}
+
+/// Opens the add sheet in the last used mode (FR-010). [voice] starts dictation (bubble hold).
+Future<void> openAddSheet(BuildContext host, {bool voice = false, String? date}) async {
+  final vm = host.read<TransactionsViewModel>();
+  if (!voice && vm.addMode == 'manual') return openTxForm(host, date: date, quick: true);
+  await showAppSheet<void>(host, (_) => _QuickSheet(host: host, voice: voice, date: date));
+}
+
+/* ======================= Quick ======================= */
+
+class _ModeSwitch extends StatelessWidget {
+  const _ModeSwitch({required this.manual, required this.onChanged});
+  final bool manual;
+  final ValueChanged<bool> onChanged;
+
+  @override
+  Widget build(BuildContext context) {
+    final l = context.l;
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 14),
+      child: Segmented<bool>(
+        items: [(false, '⚡ ${l.qModeQuick}'), (true, '✏️ ${l.qModeManual}')],
+        value: manual,
+        onChanged: onChanged,
+      ),
+    );
+  }
+}
+
+class _QuickSheet extends StatefulWidget {
+  const _QuickSheet({required this.host, required this.voice, this.date});
+  final BuildContext host;
+  final bool voice;
+  final String? date;
+
+  @override
+  State<_QuickSheet> createState() => _QuickSheetState();
+}
+
+class _QuickSheetState extends State<_QuickSheet> {
+  final _ctrl = TextEditingController();
+  final _focus = FocusNode();
+  final _speech = SpeechService();
+  bool _listening = false;
+
+  @override
+  void initState() {
+    super.initState();
+    WidgetsBinding.instance.addPostFrameCallback((_) => widget.voice ? _voice() : _focus.requestFocus());
+  }
+
+  @override
+  void dispose() {
+    _speech.stop();
+    _ctrl.dispose();
+    _focus.dispose();
+    super.dispose();
+  }
+
+  Future<void> _voice() async {
+    final l = context.l;
+    HapticFeedback.lightImpact();
+    setState(() => _listening = true);
+    try {
+      final text = await _speech.listenOnce(
+        lang: Localizations.localeOf(context).languageCode,
+        onPartial: (t) => _ctrl.text = t,
+      );
+      if (!mounted) return;
+      if (text.trim().isNotEmpty) {
+        _ctrl.text = text;
+        await _submit();
+      }
+    } catch (e) {
+      showToast(l.qVoiceErr('$e'), error: true);
+    } finally {
+      if (mounted) setState(() => _listening = false);
+    }
+  }
+
+  Future<void> _submit() async {
+    final text = _ctrl.text.trim();
+    final vm = context.read<TransactionsViewModel>();
+    if (text.isEmpty || vm.parsing) return;
+    final l = context.l;
+    final host = widget.host;
+    final drafts = await vm.parse(text, displayNameResolver(context, vm.ledger));
+    if (!mounted || !host.mounted) return;
+    Navigator.of(context).pop();
+    if (drafts.items.isEmpty) {
+      showToast(l.qNoAmount, error: true);
+      await openTxForm(host, draft: Transaction(id: '', type: EntryType.expense, amount: 0, walletId: vm.defaultWallet, date: widget.date ?? todayIso(), note: text, createdAt: '', updatedAt: 0));
+      return;
+    }
+    await openPreview(host, drafts.items, drafts.source);
+  }
+
+  Future<void> _toManual() async {
+    final vm = context.read<TransactionsViewModel>();
+    final host = widget.host;
+    final text = _ctrl.text.trim();
+    Transaction? draft;
+    if (text.isNotEmpty) {
+      draft = vm.firstOfflineDraft(text, displayNameResolver(context, vm.ledger)) ??
+          Transaction(id: '', type: EntryType.expense, amount: 0, walletId: vm.defaultWallet, date: todayIso(), note: text, createdAt: '', updatedAt: 0);
+    }
+    Navigator.of(context).pop();
+    await vm.setAddMode('manual');
+    if (!host.mounted) return;
+    await openTxForm(host, draft: draft, date: widget.date, quick: true);
+  }
+
+  Future<void> _repeat(Transaction t) async {
+    final vm = context.read<TransactionsViewModel>();
+    final l = context.l, f = context.fmt;
+    final label = '${t.note.isNotEmpty ? t.note : l.categoryName(vm.ledger.category(t.categoryId))} ${f.short(t.amount)}';
+    Navigator.of(context).pop();
+    final rec = await vm.repeat(t);
+    showToast(l.qAddedOne(label), actionLabel: l.undo, onAction: () => vm.delete([rec.id]));
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final vm = context.watch<TransactionsViewModel>();
+    final l = context.l, f = context.fmt, fin = context.fin;
+    final freq = vm.frequent;
+    return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+      SheetTitle(l.qTitle),
+      _ModeSwitch(manual: false, onChanged: (_) => _toManual()),
+      Container(
+        padding: const EdgeInsets.fromLTRB(14, 4, 6, 4),
+        decoration: BoxDecoration(
+          color: fin.card2,
+          borderRadius: BorderRadius.circular(18),
+          border: Border.all(color: context.colors.primary.withValues(alpha: .5), width: 1.5),
+        ),
+        child: Row(children: [
+          Icon(Icons.auto_awesome, color: context.colors.primary, size: 20),
+          const SizedBox(width: 8),
+          Expanded(
+            child: TextField(
+              controller: _ctrl,
+              focusNode: _focus,
+              textInputAction: TextInputAction.send,
+              onSubmitted: (_) => _submit(),
+              decoration: InputDecoration(
+                hintText: _listening ? l.qListening : l.qPh,
+                filled: false,
+                border: InputBorder.none,
+                enabledBorder: InputBorder.none,
+                focusedBorder: InputBorder.none,
+              ),
+            ),
+          ),
+          IconButton.filledTonal(
+            tooltip: l.qVoice,
+            onPressed: _listening ? _speech.stop : _voice,
+            icon: Icon(_listening ? Icons.stop_rounded : Icons.mic_none_rounded),
+            style: IconButton.styleFrom(backgroundColor: _listening ? fin.expenseSoft : context.colors.primaryContainer),
+          ),
+          const SizedBox(width: 4),
+          IconButton.filled(
+            tooltip: l.qSend,
+            onPressed: vm.parsing ? null : _submit,
+            icon: vm.parsing
+                ? const SizedBox(width: 18, height: 18, child: CircularProgressIndicator(strokeWidth: 2, color: Colors.white))
+                : const Icon(Icons.arrow_upward_rounded),
+          ),
+        ]),
+      ),
+      Padding(padding: const EdgeInsets.fromLTRB(4, 8, 4, 0), child: Text(l.qHint, style: context.text.bodySmall)),
+      if (freq.isNotEmpty) ...[
+        FieldLabel(l.qRepeat),
+        Wrap(spacing: 8, runSpacing: 8, children: [
+          for (final t in freq)
+            ActionChip(
+              avatar: Text(vm.ledger.category(t.categoryId)?.icon ?? '❔'),
+              label: Text.rich(TextSpan(children: [
+                TextSpan(text: '${_cut(t.note.isNotEmpty ? t.note : l.categoryName(vm.ledger.category(t.categoryId)), 18)} · '),
+                TextSpan(
+                    text: f.short(t.amount),
+                    style: TextStyle(fontWeight: FontWeight.w800, color: t.type == EntryType.income ? fin.income : fin.expense)),
+              ])),
+              onPressed: () => _repeat(t),
+              shape: const StadiumBorder(),
+              side: BorderSide(color: fin.line),
+            ),
+        ]),
+      ],
+      FieldLabel(l.qByCat),
+      CategoryGrid(
+        categories: vm.topCategories,
+        onTap: (c) {
+          Navigator.of(context).pop();
+          openTxForm(widget.host,
+              date: widget.date,
+              quick: true,
+              draft: Transaction(id: '', type: EntryType.expense, amount: 0, categoryId: c.id, walletId: vm.defaultWallet, date: widget.date ?? todayIso(), createdAt: '', updatedAt: 0));
+        },
+      ),
+    ]);
+  }
+
+  static String _cut(String s, int n) => s.length > n ? s.substring(0, n) : s;
+}
+
+/* ======================= Preview ======================= */
+
+/// Shows parsed drafts for review before saving (FR-014).
+Future<void> openPreview(BuildContext host, List<Transaction> drafts, ParseSource source) =>
+    showAppSheet<void>(host, (_) => _PreviewSheet(host: host, drafts: drafts, source: source));
+
+class _PreviewSheet extends StatefulWidget {
+  const _PreviewSheet({required this.host, required this.drafts, required this.source});
+  final BuildContext host;
+  final List<Transaction> drafts;
+  final ParseSource source;
+
+  @override
+  State<_PreviewSheet> createState() => _PreviewSheetState();
+}
+
+class _PreviewSheetState extends State<_PreviewSheet> {
+  late final List<Transaction> _items = [...widget.drafts];
+
+  @override
+  Widget build(BuildContext context) {
+    final vm = context.watch<TransactionsViewModel>();
+    final l = context.l;
+    final badge = switch (widget.source) {
+      ParseSource.offline => l.qOffline,
+      ParseSource.onDevice => l.qNano,
+      ParseSource.online => l.qCloud,
+    };
+    return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+      SheetTitle(l.qAddN(_items.length)),
+      Align(
+        alignment: Alignment.centerLeft,
+        child: Chip(label: Text(badge), visualDensity: VisualDensity.compact, side: BorderSide.none, backgroundColor: context.colors.primaryContainer),
+      ),
+      const SizedBox(height: 8),
+      for (final d in _items)
+        DraftCard(
+          draft: d,
+          ledger: vm.ledger,
+          actions: [
+            TextButton(
+              onPressed: () {
+                setState(() => _items.remove(d));
+                if (_items.isEmpty) Navigator.of(context).pop();
+              },
+              child: Text(l.remove),
+            ),
+            FilledButton.tonal(
+              onPressed: () {
+                Navigator.of(context).pop();
+                final rest = [..._items]..remove(d);
+                openTxForm(widget.host, draft: d, onSaved: rest.isEmpty ? null : () => openPreview(widget.host, rest, widget.source));
+              },
+              child: Text(l.edit),
+            ),
+          ],
+        ),
+      Padding(
+        padding: const EdgeInsets.only(top: 18),
+        child: Row(children: [
+          Expanded(child: OutlinedButton(onPressed: () => Navigator.of(context).pop(), child: Text(l.cancel))),
+          const SizedBox(width: 8),
+          Expanded(
+            child: FilledButton(
+              onPressed: () async {
+                Navigator.of(context).pop();
+                final ids = await vm.saveAll(_items);
+                showToast(l.txAddedN(ids.length), actionLabel: l.undo, onAction: () => vm.delete(ids));
+              },
+              child: Text(_items.length > 1 ? l.saveAll : l.save),
+            ),
+          ),
+        ]),
+      ),
+    ]);
+  }
+}
+
+/// A draft transaction (preview or bank inbox) with action buttons.
+class DraftCard extends StatelessWidget {
+  const DraftCard({super.key, required this.draft, required this.ledger, required this.actions});
+  final Transaction draft;
+  final Ledger ledger;
+  final List<Widget> actions;
+
+  @override
+  Widget build(BuildContext context) {
+    final l = context.l, f = context.fmt, fin = context.fin;
+    final c = ledger.category(draft.categoryId);
+    final tr = draft.isTransfer;
+    final where = tr
+        ? '${l.walletName(ledger.wallet(draft.walletId))} → ${l.walletName(ledger.wallet(draft.toWalletId))}'
+        : l.walletName(ledger.wallet(draft.walletId));
+    final catLabel = tr ? l.transfer : (draft.categoryId.isEmpty ? l.qChooseCat : l.categoryName(c));
+    final color = tr ? fin.transfer : (draft.type == EntryType.income ? fin.income : context.colors.onSurface);
+    final sign = tr ? '' : (draft.type == EntryType.income ? '+' : '−');
+    return Container(
+      margin: const EdgeInsets.only(bottom: 10),
+      padding: const EdgeInsets.fromLTRB(12, 8, 12, 4),
+      decoration: BoxDecoration(color: fin.card2, borderRadius: BorderRadius.circular(18)),
+      child: Column(children: [
+        Row(children: [
+          IconTile(tr ? '🔁' : (c?.icon ?? '❔'), color: tr ? fin.transfer : hexColor(c?.color ?? '')),
+          const SizedBox(width: 12),
+          Expanded(
+            child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+              Text(draft.note.isNotEmpty ? draft.note : catLabel,
+                  style: const TextStyle(fontWeight: FontWeight.w700), maxLines: 2, overflow: TextOverflow.ellipsis),
+              Text('$catLabel · $where · ${f.date(draft.date)}', style: context.text.bodySmall),
+            ]),
+          ),
+          Text('$sign${f.money(draft.amount)}', style: TextStyle(fontWeight: FontWeight.w800, color: color)),
+        ]),
+        Row(mainAxisAlignment: MainAxisAlignment.end, children: [for (final a in actions) Padding(padding: const EdgeInsets.only(left: 6), child: a)]),
+      ]),
+    );
+  }
+}
+
+/* ======================= Manual form ======================= */
+
+/// Add or edit a transaction (FR-001–FR-004). [draft] pre-fills a new one; [inboxId]
+/// removes the inbox item once saved; [quick] shows the Quick / Manual switch.
+Future<void> openTxForm(BuildContext host,
+    {Transaction? tx, Transaction? draft, String? date, bool quick = false, String? inboxId, VoidCallback? onSaved}) {
+  final vm = host.read<TransactionsViewModel>();
+  if (vm.ledger.wallets.isEmpty) {
+    showToast(host.l.txNeedWallet, error: true);
+    return Future.value();
+  }
+  return showAppSheet<void>(
+      host, (_) => _TxForm(host: host, tx: tx, draft: draft, date: date, quick: quick, inboxId: inboxId, onSaved: onSaved));
+}
+
+class _TxForm extends StatefulWidget {
+  const _TxForm({required this.host, this.tx, this.draft, this.date, required this.quick, this.inboxId, this.onSaved});
+  final BuildContext host;
+  final Transaction? tx;
+  final Transaction? draft;
+  final String? date;
+  final bool quick;
+  final String? inboxId;
+  final VoidCallback? onSaved;
+
+  @override
+  State<_TxForm> createState() => _TxFormState();
+}
+
+class _TxFormState extends State<_TxForm> {
+  late EntryType _type;
+  late String _categoryId;
+  late String _walletId;
+  late String _toWalletId;
+  late String _date;
+  final _amount = TextEditingController();
+  final _note = TextEditingController();
+  final _amountFocus = FocusNode();
+
+  bool get _isEdit => widget.tx != null;
+
+  @override
+  void initState() {
+    super.initState();
+    final vm = context.read<TransactionsViewModel>();
+    final src = widget.tx ?? widget.draft;
+    _type = src?.type ?? EntryType.expense;
+    _categoryId = src?.categoryId ?? '';
+    _walletId = (src?.walletId.isNotEmpty ?? false) ? src!.walletId : vm.defaultWallet;
+    final other = vm.ledger.wallets.where((w) => w.id != _walletId).firstOrNull ?? vm.ledger.wallets.first;
+    _toWalletId = (src?.toWalletId.isNotEmpty ?? false) ? src!.toWalletId : other.id;
+    _date = src?.date ?? widget.date ?? todayIso();
+    _note.text = src?.note ?? '';
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      final amt = src?.amount ?? 0;
+      if (amt > 0) _amount.text = context.fmt.digits(amt);
+      if (!_isEdit && amt == 0) _amountFocus.requestFocus();
+    });
+  }
+
+  @override
+  void dispose() {
+    _amount.dispose();
+    _note.dispose();
+    _amountFocus.dispose();
+    super.dispose();
+  }
+
+  Future<void> _save() async {
+    final vm = context.read<TransactionsViewModel>();
+    final l = context.l;
+    final t = (widget.tx ?? Transaction(id: '', type: _type, amount: 0, walletId: _walletId, date: _date, createdAt: '', updatedAt: 0)).copyWith(
+      type: _type,
+      amount: parseMoney(_amount.text),
+      categoryId: _type == EntryType.transfer ? '' : _categoryId,
+      walletId: _walletId,
+      toWalletId: _type == EntryType.transfer ? _toWalletId : '',
+      date: _date,
+      note: _note.text.trim(),
+    );
+    final err = vm.validate(t);
+    if (err != null) {
+      showToast(
+          switch (err) {
+            TxFormError.amount => l.txNeedAmount,
+            TxFormError.category => l.txNeedCat,
+            TxFormError.sameWallet => l.txSameWallet,
+            TxFormError.date => l.txNeedDate,
+          },
+          error: true);
+      return;
+    }
+    Navigator.of(context).pop();
+    await vm.save(t, inboxId: widget.inboxId);
+    showToast(_isEdit ? l.txUpdated : l.txAdded);
+    widget.onSaved?.call();
+  }
+
+  Future<void> _pickDate() async {
+    final d = await showDatePicker(
+      context: context,
+      initialDate: parseDay(_date),
+      firstDate: DateTime(2000),
+      lastDate: DateTime(2100),
+    );
+    if (d != null) setState(() => _date = isoDay(d));
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final vm = context.watch<TransactionsViewModel>();
+    final l = context.l, f = context.fmt, fin = context.fin;
+    final cats = vm.ledger.categoriesOf(_type == EntryType.income ? EntryType.income : EntryType.expense);
+    if (_type != EntryType.transfer && !cats.any((c) => c.id == _categoryId)) {
+      _categoryId = cats.firstOrNull?.id ?? '';
+    }
+    final tr = _type == EntryType.transfer;
+    final title = _isEdit ? l.txEdit : (widget.quick ? l.qTitle : ((widget.draft?.amount ?? 0) > 0 ? l.txReview : l.txNew));
+    final walletItems = [
+      for (final w in vm.ledger.wallets) DropdownMenuItem(value: w.id, child: Text('${w.icon}  ${l.walletName(w)}')),
+    ];
+    final amountColor = switch (_type) { EntryType.income => fin.income, EntryType.transfer => fin.transfer, _ => fin.expense };
+
+    return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+      SheetTitle(title),
+      if (widget.quick && !_isEdit)
+        _ModeSwitch(
+          manual: true,
+          onChanged: (_) async {
+            await vm.setAddMode('quick');
+            if (!context.mounted) return;
+            Navigator.of(context).pop();
+            await showAppSheet<void>(widget.host, (_) => _QuickSheet(host: widget.host, voice: false, date: widget.date));
+          },
+        ),
+      Segmented<EntryType>(
+        items: [(EntryType.expense, l.expense), (EntryType.income, l.income), (EntryType.transfer, l.transfer)],
+        value: _type,
+        onChanged: (t) => setState(() => _type = t),
+      ),
+      FieldLabel(l.txAmount(Fmt.currency)),
+      TextField(
+        controller: _amount,
+        focusNode: _amountFocus,
+        keyboardType: TextInputType.number,
+        inputFormatters: [MoneyInputFormatter(f)],
+        textAlign: TextAlign.center,
+        style: TextStyle(fontSize: 34, fontWeight: FontWeight.w800, color: amountColor, fontFeatures: const [FontFeature.tabularFigures()]),
+        decoration: const InputDecoration(hintText: '0'),
+      ),
+      if (!tr) ...[
+        FieldLabel(l.txCategory),
+        if (cats.isEmpty) Text(l.txNoCats, style: context.text.bodySmall),
+        CategoryGrid(categories: cats, selected: _categoryId, onTap: (c) => setState(() => _categoryId = c.id)),
+      ],
+      FieldLabel(tr ? l.txFrom : l.txWallet),
+      DropdownButtonFormField<String>(initialValue: _walletId, items: walletItems, onChanged: (v) => setState(() => _walletId = v!)),
+      if (tr) ...[
+        FieldLabel(l.txTo),
+        DropdownButtonFormField<String>(initialValue: _toWalletId, items: walletItems, onChanged: (v) => setState(() => _toWalletId = v!)),
+      ],
+      FieldLabel(l.txDate),
+      InkWell(
+        onTap: _pickDate,
+        borderRadius: BorderRadius.circular(kControlRadius),
+        child: InputDecorator(
+          decoration: const InputDecoration(suffixIcon: Icon(Icons.calendar_today_rounded, size: 18)),
+          child: Text('${f.weekdayLong(_date)}, ${f.date(_date)}/${_date.substring(0, 4)}'),
+        ),
+      ),
+      FieldLabel(l.txNote),
+      TextField(controller: _note, maxLength: 500, decoration: InputDecoration(hintText: l.txOptional, counterText: '')),
+      FormActions(
+        onSave: _save,
+        onDelete: _isEdit
+            ? () async {
+                Navigator.of(context).pop();
+                await vm.delete([widget.tx!.id]);
+                showToast(l.txDeleted);
+              }
+            : null,
+      ),
+    ]);
+  }
+}

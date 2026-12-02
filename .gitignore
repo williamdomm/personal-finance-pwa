@@ -11,3 +11,7 @@ meta/requirements/
 meta/releases/
 meta/architecture/
 meta/sad/
+
+# Dart / Flutter workspace
+.dart_tool/
+build/

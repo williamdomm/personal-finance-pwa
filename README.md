@@ -8,8 +8,7 @@ Today (v1) it ships as an Android app built from a web app. A Flutter rewrite fo
 
 ### ▶ Try it
 
-- **[Live demo](https://williamdomm.github.io/personal-finance-pwa/demo/)** – the app with sample data, right in your browser (nothing leaves the browser; best viewed at phone width or on a phone).
-- **[Product design spec](https://williamdomm.github.io/personal-finance-pwa/)** – screens, flows, gestures, components and design tokens.
+- **[Live demo](https://williamdomm.github.io/personal-finance-pwa/)** – the app running in a phone frame with sample data; pick any screen or sheet from the list, switch light / dark and Vietnamese / English. On a phone it opens full screen. Nothing leaves your browser.
 - **[Android APK](https://github.com/williamdomm/personal-finance-pwa/releases/latest/download/personal-finance.apk)** – latest release.
 
 <p align="center">
@@ -85,7 +84,7 @@ All data is written on the phone first; when online, changes are pushed to and p
 
 ## Design
 
-The [product design spec](https://williamdomm.github.io/personal-finance-pwa/) ([source](meta/design/product-design.html)) covers screens, flows, gestures, components and [design tokens](meta/design/design-tokens.md).
+[`meta/design/`](meta/design/) holds the design spec ([product-design.html](meta/design/product-design.html)), the [design tokens](meta/design/design-tokens.md) and the screenshots. The [live demo](https://williamdomm.github.io/personal-finance-pwa/) is built from [showcase.html](meta/design/showcase.html).
 
 ## Project structure
 
@@ -118,7 +117,7 @@ The app is just the static files in `web/`. Pick one of these options:
 ### Option 1: GitHub Pages (automatic on every release to `main`)
 1. Go to **Settings → Pages → Build and deployment → Source** and choose **GitHub Actions**.
 2. Merge `develop` into `main` (see [Branches and releases](#branches-and-releases)). `.github/workflows/pages.yml` runs `scripts/build-site.sh` and deploys it.
-3. The design spec is at `https://<username>.github.io/<repo>/` and the demo at `.../demo/`.
+3. The live demo (phone frame + screen list) is at `https://<username>.github.io/<repo>/`; the bare web app is at `.../demo/`.
 
 > This repository's own Pages site serves the app **only as a demo** (separate sample database). For real use, install the Android app, or host `web/` yourself with option 2 or 3.
 

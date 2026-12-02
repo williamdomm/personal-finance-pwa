@@ -1,0 +1,23 @@
+name: on_device_ai
+description: "On-device generative AI: Gemini Nano via ML Kit GenAI Prompt API on Android."
+version: 1.0.0
+publish_to: none
+resolution: workspace
+
+environment:
+  sdk: ^3.14.0
+  flutter: '>=3.50.0'
+
+dependencies:
+  flutter:
+    sdk: flutter
+
+dev_dependencies:
+  flutter_lints: ^6.0.0
+
+flutter:
+  plugin:
+    platforms:
+      android:
+        package: io.github.williamdomm.on_device_ai
+        pluginClass: OnDeviceAiPlugin

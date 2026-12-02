@@ -1,0 +1,15 @@
+name: vn_finance_parser
+description: Offline parsers for Vietnamese bank / e-wallet messages and plain-language quick-add notes.
+publish_to: none
+version: 2.0.0
+resolution: workspace
+
+environment:
+  sdk: ^3.14.0
+
+dependencies:
+  unorm_dart: ^0.3.4
+
+dev_dependencies:
+  test: ^1.26.0
+  lints: ^6.0.0

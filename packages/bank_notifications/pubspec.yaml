@@ -1,0 +1,23 @@
+name: bank_notifications
+description: "Android notification listener that queues bank / e-wallet balance-change notifications for the app."
+version: 1.0.0
+publish_to: none
+resolution: workspace
+
+environment:
+  sdk: ^3.14.0
+  flutter: '>=3.50.0'
+
+dependencies:
+  flutter:
+    sdk: flutter
+
+dev_dependencies:
+  flutter_lints: ^6.0.0
+
+flutter:
+  plugin:
+    platforms:
+      android:
+        package: io.github.williamdomm.bank_notifications
+        pluginClass: BankNotificationsPlugin
