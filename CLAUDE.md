@@ -65,7 +65,7 @@ A personal finance app (income/expense by category, wallets, budgets, reports, c
 
 ## CI (`.github/workflows/`)
 - `ci.yml` – on pushes to `develop` and PRs: Flutter (pub get → build_runner + gen-l10n → `flutter analyze` → `dart test` for the parser → `flutter test`) and the v1 JS parser tests (demo). No deploy, no release.
-- `pages.yml` – on push to `main` touching `web/**`, `meta/design/**` or the build script: `scripts/build-site.sh` → Pages root = design spec, `/demo/` = web app in demo mode (https://williamdomm.github.io/personal-finance-pwa/), stamping `VERSION` in `sw.js`.
+- `pages.yml` – on push to `main` touching `web/**`, `meta/design/**` or the build script: `scripts/build-site.sh` → Pages root = live demo (`meta/design/showcase.html`: phone frame running `/demo/` in an iframe, screen/sheet list on the left driving the app through same-origin `eval`, light/dark and vi/en switches, deep links like `#calendar`), `/demo/` = web app in demo mode (https://williamdomm.github.io/personal-finance-pwa/), stamping `VERSION` in `sw.js`.
 - `android.yml` – on push to `main` touching `apps/mobile/**`, `packages/**` or the workspace pubspec: Java 21 + Flutter → codegen → tests → `flutter build apk --release` → GitHub Release `android-v2.0.<run>` with asset `personal-finance.apk` (latest: `/releases/latest/download/personal-finance.apk`).
 
 ## Local commands

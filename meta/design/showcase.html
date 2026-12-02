@@ -1,0 +1,285 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Personal Finance Demo</title>
+<meta name="description" content="Live demo of the Personal Finance app with sample data: jump to any screen, sheet or theme.">
+<meta name="theme-color" content="#0e1020">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap">
+<style>
+/* Layout: screen list on the left, a phone running the real app in the middle, notes on the right.
+   Under 900px the phone becomes the page (app full screen) and the list moves into a bottom sheet. */
+:root {
+  --bg: #0e1020; --panel: #171a2e; --panel-2: #1f2340; --line: #2a2f52; --text: #eef0ff; --muted: #9aa0c3;
+  --pri: #8b7dff; --pri-2: #b18cff; --pri-soft: #2a2556; --inc: #34d399; --exp: #fb7185;
+  --font: 'Plus Jakarta Sans', 'Segoe UI', Roboto, system-ui, sans-serif;
+  --phone-w: 390px; --phone-h: 844px;
+  color-scheme: dark;
+}
+* { box-sizing: border-box; }
+html, body { height: 100%; }
+body {
+  margin: 0; font: 15px/1.5 var(--font); color: var(--text);
+  background: radial-gradient(1200px 700px at 50% -10%, #2b2470 0%, transparent 60%), var(--bg);
+  -webkit-font-smoothing: antialiased;
+}
+button { font: inherit; color: inherit; }
+a { color: var(--pri-2); }
+
+.layout {
+  display: grid; grid-template-columns: 280px minmax(0, 1fr) 300px; gap: 28px;
+  height: 100%; padding: 24px max(24px, env(safe-area-inset-right, 0px)) 24px max(24px, env(safe-area-inset-left, 0px));
+}
+
+/* Screen list */
+.nav { display: flex; flex-direction: column; gap: 18px; overflow-y: auto; min-height: 0; padding-right: 4px; }
+.brand { display: flex; align-items: center; gap: 12px; }
+.brand .logo {
+  width: 42px; height: 42px; border-radius: 13px; display: grid; place-items: center; font-size: 22px; font-weight: 800; color: #fff;
+  background: linear-gradient(135deg, #5b4cf5, #8b5cf6 55%, #d946ef);
+}
+.brand b { display: block; font-size: 17px; }
+.brand span { color: var(--muted); font-size: 12.5px; }
+.group { display: flex; flex-direction: column; gap: 4px; }
+.group h2 { margin: 0 0 4px 10px; font-size: 11px; letter-spacing: .12em; text-transform: uppercase; color: var(--muted); }
+.item {
+  display: flex; align-items: center; gap: 10px; width: 100%; padding: 9px 12px; border: 0; border-radius: 12px;
+  background: transparent; text-align: left; cursor: pointer; font-weight: 600; font-size: 14px;
+}
+.item .ic { width: 28px; height: 28px; border-radius: 9px; display: grid; place-items: center; background: var(--panel-2); font-size: 15px; flex: none; }
+.item:hover { background: var(--panel); }
+.item[aria-current="true"] { background: var(--pri-soft); color: #fff; }
+.item[aria-current="true"] .ic { background: var(--pri); }
+.item:focus-visible, .seg button:focus-visible, .chip:focus-visible { outline: 2px solid var(--pri-2); outline-offset: 2px; }
+.seg { display: flex; padding: 4px; background: var(--panel); border-radius: 12px; gap: 4px; }
+.seg button { flex: 1; border: 0; padding: 7px 8px; border-radius: 9px; background: transparent; cursor: pointer; font-weight: 700; font-size: 13px; color: var(--muted); }
+.seg button.on { background: var(--panel-2); color: #fff; }
+
+/* Phone */
+.stage { display: grid; place-items: center; min-width: 0; min-height: 0; }
+.phone {
+  position: relative; width: calc(var(--phone-w) + 24px); height: calc(var(--phone-h) + 24px);
+  padding: 12px; border-radius: 56px; background: #05060c;
+  box-shadow: 0 0 0 2px #2b2f4d, 0 40px 120px rgba(80, 60, 220, .35), inset 0 0 0 2px #11132a;
+  transform-origin: center center;
+}
+.phone iframe { display: block; width: var(--phone-w); height: var(--phone-h); border: 0; border-radius: 44px; background: #f4f5fa; }
+.phone .cam { position: absolute; top: 24px; left: 50%; width: 12px; height: 12px; margin-left: -6px; border-radius: 50%; background: #05060c; box-shadow: 0 0 0 2px #111; z-index: 2; pointer-events: none; }
+
+/* Notes */
+.notes { display: flex; flex-direction: column; gap: 14px; overflow-y: auto; min-height: 0; }
+.card { background: var(--panel); border: 1px solid var(--line); border-radius: 20px; padding: 18px; }
+.card h3 { margin: 0 0 6px; font-size: 18px; }
+.card p { margin: 0; color: var(--muted); font-size: 14px; }
+.card ul { margin: 10px 0 0; padding-left: 18px; color: var(--muted); font-size: 13.5px; }
+.card li + li { margin-top: 4px; }
+.tag { display: inline-block; margin: 0 6px 6px 0; padding: 3px 9px; border-radius: 99px; background: var(--panel-2); font-size: 12px; font-weight: 700; color: var(--muted); }
+.small { color: var(--muted); font-size: 12.5px; }
+.links { display: flex; flex-direction: column; gap: 6px; font-weight: 600; }
+
+/* Phone-width: the app is the page */
+.fab { display: none; }
+.sheet-back { display: none; }
+@media (max-width: 1180px) { .layout { grid-template-columns: 260px minmax(0, 1fr); } .notes { display: none; } }
+@media (max-width: 900px) {
+  .layout { display: block; padding: 0; }
+  .stage { position: fixed; inset: 0; }
+  .phone { width: 100%; height: 100%; padding: 0; border-radius: 0; box-shadow: none; background: none; transform: none !important; }
+  .phone iframe { width: 100%; height: 100%; border-radius: 0; }
+  .phone .cam { display: none; }
+  .nav {
+    position: fixed; left: 0; right: 0; bottom: 0; max-height: 78vh; z-index: 20; padding: 18px max(16px, env(safe-area-inset-right, 0px)) calc(18px + env(safe-area-inset-bottom, 0px)) max(16px, env(safe-area-inset-left, 0px));
+    background: var(--bg); border-radius: 24px 24px 0 0; transform: translateY(105%); transition: transform .25s ease;
+  }
+  body.menu .nav { transform: none; }
+  body.menu .sheet-back { display: block; position: fixed; inset: 0; z-index: 15; background: rgba(0,0,0,.45); }
+  .fab {
+    display: flex; align-items: center; gap: 8px; position: fixed; z-index: 10; left: 50%; transform: translateX(-50%);
+    bottom: calc(env(safe-area-inset-bottom, 0px) + 96px); padding: 7px 14px; box-shadow: 0 6px 20px rgba(0,0,0,.25); border: 0; border-radius: 99px;
+    background: rgba(14, 16, 32, .82); color: #fff; font-weight: 700; font-size: 12.5px; cursor: pointer;
+    backdrop-filter: blur(8px); -webkit-backdrop-filter: blur(8px);
+  }
+}
+@media (prefers-reduced-motion: reduce) { .nav { transition: none; } }
+</style>
+</head>
+<body>
+<div class="layout">
+  <nav class="nav" aria-label="Screens">
+    <div class="brand">
+      <div class="logo">₫</div>
+      <div><b>Personal Finance</b><span>Live demo · sample data</span></div>
+    </div>
+    <div id="groups"></div>
+    <div class="group">
+      <h2>Appearance</h2>
+      <div class="seg" id="themeSeg"><button data-theme="light">☀️ Light</button><button data-theme="dark">🌙 Dark</button></div>
+      <div class="seg" id="langSeg" style="margin-top:6px"><button data-lang="en">English</button><button data-lang="vi">Tiếng Việt</button></div>
+    </div>
+    <div class="group">
+      <h2>Demo</h2>
+      <button class="item" id="reset"><span class="ic">↺</span>Reset sample data</button>
+    </div>
+  </nav>
+
+  <main class="stage">
+    <div class="phone" id="phone">
+      <div class="cam"></div>
+      <iframe id="app" src="demo/" title="Personal Finance app"></iframe>
+    </div>
+  </main>
+
+  <aside class="notes" aria-live="polite">
+    <div class="card" id="note"></div>
+    <div class="card">
+      <h3>About this demo</h3>
+      <p>The app runs in your browser with about three months of sample data, stored only in this browser. Tap, swipe and drag inside the phone like on a real device.</p>
+      <ul>
+        <li>Drag sheets down or tap outside to close them.</li>
+        <li>Drag the faded “+” bubble; it snaps to the nearest edge.</li>
+        <li>Quick add understands “phở 45k tiền mặt hôm qua”.</li>
+      </ul>
+    </div>
+    <div class="card links">
+      <a href="https://github.com/williamdomm/personal-finance-pwa">Source on GitHub</a>
+      <a href="https://github.com/williamdomm/personal-finance-pwa/releases/latest/download/personal-finance.apk">Android app (APK)</a>
+      <span class="small">The Android app is built with Flutter; this web demo shows the same screens and flows.</span>
+    </div>
+  </aside>
+</div>
+<div class="sheet-back" id="sheetBack"></div>
+<button class="fab" id="fab" aria-label="Choose a screen">☰ <span id="fabLabel">Screens</span></button>
+
+<script>
+// Each entry drives the app inside the iframe (same origin) through its own functions.
+const VIEWS = [
+  {group: 'Screens', items: [
+    {id: 'home', ic: '🏠', name: 'Home', run: "closeModal(); go('home')",
+      note: ['Home', 'Total balance with wallet chips, income and expenses vs. last month, budget alerts, top spending and recent transactions. The banner shows bank messages waiting in the inbox.'], tags: ['FR-040–045']},
+    {id: 'list', ic: '🧾', name: 'Activity · List', run: "closeModal(); actView='list'; go('activity')",
+      note: ['Activity list', 'The month’s transactions grouped by day, with wallet and type filters and search. Tap a row to edit it.'], tags: ['FR-050']},
+    {id: 'calendar', ic: '📅', name: 'Activity · Calendar', run: "closeModal(); actView='calendar'; go('activity')",
+      note: ['Calendar', 'Daily income and spending for the month, average spending per day, and the selected day’s transactions. Adding from here uses that date.'], tags: ['FR-051', 'FR-052']},
+    {id: 'reports', ic: '📊', name: 'Insights · Reports', run: "closeModal(); insView='reports'; go('insights')",
+      note: ['Reports', 'Spending or income by category for the month, and income vs. expenses for the last six months.'], tags: ['FR-060']},
+    {id: 'budgets', ic: '🎯', name: 'Insights · Budgets', run: "closeModal(); insView='budgets'; go('insights')",
+      note: ['Budgets', 'A monthly limit per category. Bars turn amber at 80 % and red when over budget; the Home screen shows the same alerts.'], tags: ['FR-061']},
+    {id: 'settings', ic: '⚙️', name: 'Settings', run: "closeModal(); go('settings')",
+      note: ['Settings', 'Language, theme, default wallet, floating button, Google Sheets sync, AI quick add, bank notifications, wallets, categories and backup.'], tags: ['FR-080–097']},
+  ]},
+  {group: 'Sheets', items: [
+    {id: 'quick', ic: '⚡', name: 'Quick add', run: "go('home'); S.prefs.quickMode='quick'; openQuickSheet()",
+      note: ['Quick add', 'Type or say what you spent. The offline parser understands amounts like 45k or 1tr2, dates like “hôm qua” and wallets like “tiền mặt”; frequent transactions repeat in one tap.'], tags: ['FR-010–018']},
+    {id: 'manual', ic: '✏️', name: 'Manual entry', run: "go('home'); openTxForm(null, null, null, {quick: true})",
+      note: ['Manual entry', 'Expense, income or transfer with amount, category, wallet, date and note. The wallet defaults to Bank.'], tags: ['FR-001–004']},
+    {id: 'inbox', ic: '📥', name: 'Bank inbox', run: "go('home'); openInbox()",
+      note: ['Bank inbox', 'On Android the app reads balance-change notifications from bank and e-wallet apps. Each becomes a draft you confirm, edit or skip. Paste a bank SMS here to try it.'], tags: ['FR-020–026']},
+    {id: 'month', ic: '🗓️', name: 'Month picker', run: "go('home'); openMonthPicker()",
+      note: ['Month picker', 'Jump to any month; each month shows its total spending.'], tags: ['FR-045']},
+    {id: 'wallet', ic: '👛', name: 'New wallet', run: "go('settings'); openWalletForm(null)",
+      note: ['Wallets', 'Cash, bank accounts and e-wallets with an opening balance and an icon.'], tags: ['FR-031']},
+    {id: 'budget', ic: '➕', name: 'New budget', run: "insView='budgets'; go('insights'); openBudgetForm(null)",
+      note: ['New budget', 'Pick an expense category without a budget and set its monthly limit.'], tags: ['FR-061']},
+  ]},
+];
+
+const frame = document.getElementById('app');
+const app = () => frame.contentWindow;
+let current = 'home';
+
+function exec(code) {
+  try { app().eval(code); } catch (e) { console.warn(e); }
+}
+// `S` and the view variables are top-level `let`s of app.js: reachable through eval, not as window properties.
+function read(expr) {
+  try { return app().eval(expr); } catch (e) { return undefined; }
+}
+function ready() {
+  return read("typeof go === 'function' && !!S.demoSeeded") === true;
+}
+
+function renderNav() {
+  const wrap = document.getElementById('groups');
+  wrap.innerHTML = VIEWS.map(g => `<div class="group"><h2>${g.group}</h2>${g.items.map(i =>
+    `<button class="item" data-id="${i.id}" aria-current="${i.id === current}"><span class="ic">${i.ic}</span>${i.name}</button>`).join('')}</div>`).join('');
+}
+function find(id) { for (const g of VIEWS) for (const i of g.items) if (i.id === id) return i; return null; }
+
+function show(id, push = true) {
+  const v = find(id);
+  if (!v) return;
+  current = id;
+  exec(v.run);
+  renderNav();
+  document.getElementById('note').innerHTML = `<h3>${v.note[0]}</h3><p>${v.note[1]}</p><div style="margin-top:10px">${v.tags.map(t => `<span class="tag">${t}</span>`).join('')}</div>`;
+  document.getElementById('fabLabel').textContent = v.name;
+  document.body.classList.remove('menu');
+  if (push && location.hash !== '#' + id) history.replaceState(null, '', '#' + id);
+}
+
+function setTheme(t) {
+  exec(`S.prefs.theme='${t}'; applyTheme(); persist(); render();`);
+  document.querySelectorAll('#themeSeg button').forEach(b => b.classList.toggle('on', b.dataset.theme === t));
+}
+function setLang(l) {
+  exec(`S.prefs.lang='${l}'; persist(); render(); placeBubble();`);
+  show(current, false);   // re-open the current sheet so it shows the new language
+  document.querySelectorAll('#langSeg button').forEach(b => b.classList.toggle('on', b.dataset.lang === l));
+}
+function syncControls() {
+  const p = read('S.prefs') || {};
+  const dark = app().document.documentElement.dataset.theme === 'dark';
+  document.querySelectorAll('#themeSeg button').forEach(b => b.classList.toggle('on', b.dataset.theme === (dark ? 'dark' : 'light')));
+  const lang = p.lang || (/^vi\b/i.test(navigator.language) ? 'vi' : 'en');
+  document.querySelectorAll('#langSeg button').forEach(b => b.classList.toggle('on', b.dataset.lang === lang));
+}
+
+// Scale the phone to fit the window height.
+function fit() {
+  const phone = document.getElementById('phone');
+  if (window.innerWidth <= 900) { phone.style.transform = ''; return; }
+  const s = Math.min(1, (window.innerHeight - 48) / (844 + 24));
+  phone.style.transform = `scale(${s})`;
+  phone.style.margin = `${-(1 - s) * (844 + 24) / 2}px ${-(1 - s) * (390 + 24) / 2}px`;
+}
+
+document.getElementById('groups').addEventListener('click', e => {
+  const b = e.target.closest('[data-id]');
+  if (b) show(b.dataset.id);
+});
+document.getElementById('themeSeg').addEventListener('click', e => { const b = e.target.closest('[data-theme]'); if (b) setTheme(b.dataset.theme); });
+document.getElementById('langSeg').addEventListener('click', e => { const b = e.target.closest('[data-lang]'); if (b) setLang(b.dataset.lang); });
+document.getElementById('fab').addEventListener('click', () => document.body.classList.toggle('menu'));
+document.getElementById('sheetBack').addEventListener('click', () => document.body.classList.remove('menu'));
+document.getElementById('reset').addEventListener('click', () => {
+  const req = app().indexedDB.deleteDatabase('personal-finance-demo');
+  const reload = () => frame.contentWindow.location.reload();
+  req.onsuccess = req.onerror = req.onblocked = reload;
+  try { app().idb._db = null; } catch (e) {}
+});
+window.addEventListener('resize', fit);
+window.addEventListener('hashchange', () => show(location.hash.slice(1) || 'home', false));
+
+// Wait until the demo has seeded its data, then open the requested view (also after a reset).
+function whenReady() {
+  let tries = 0;
+  const t = setInterval(() => {
+    if (ready() || ++tries > 100) {
+      clearInterval(t);
+      if (!ready()) return;
+      syncControls();
+      show(location.hash.slice(1) || current, false);
+    }
+  }, 100);
+}
+frame.addEventListener('load', whenReady);
+whenReady();
+
+renderNav();
+fit();
+</script>
+</body>
+</html>
