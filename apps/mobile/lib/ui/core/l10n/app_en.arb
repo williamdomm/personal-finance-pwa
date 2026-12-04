@@ -13,27 +13,6 @@
   "monthPrev": "Previous month",
   "monthNext": "Next month",
   "monthChoose": "Choose a month",
-  "syncLocal": "Local only",
-  "syncBusy": "Syncing…",
-  "syncOffline": "Offline",
-  "syncOfflineN": "Offline · {n}",
-  "@syncOfflineN": {
-    "placeholders": {
-      "n": {
-        "type": "int"
-      }
-    }
-  },
-  "syncError": "Sync error",
-  "syncPending": "{n} pending",
-  "@syncPending": {
-    "placeholders": {
-      "n": {
-        "type": "int"
-      }
-    }
-  },
-  "syncOk": "Synced",
   "syncNotConnected": "Not connected. Data is stored on this device only.",
   "syncInfo": "Last sync: {when} · Pending changes: {n}",
   "@syncInfo": {

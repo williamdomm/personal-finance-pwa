@@ -12,8 +12,6 @@ import 'auth_repository.dart';
 import 'ledger_repository.dart';
 import 'settings_repository.dart';
 
-enum SyncState { localOnly, syncing, offline, error, pending, synced }
-
 /// Signals that a sync was asked for while the device is offline.
 class SyncOfflineException implements Exception {
   const SyncOfflineException();
@@ -56,15 +54,6 @@ class SyncRepository extends ChangeNotifier with WidgetsBindingObserver {
   SyncBackend? get backend => _auth.signedIn ? FirestoreBackend(_firestore, _auth.user!.uid) : null;
 
   bool get ready => _auth.signedIn;
-
-  SyncState get state {
-    if (!ready) return SyncState.localOnly;
-    if (_busy) return SyncState.syncing;
-    if (!_online) return SyncState.offline;
-    if (_lastError.isNotEmpty) return SyncState.error;
-    if (pending > 0) return SyncState.pending;
-    return SyncState.synced;
-  }
 
   Future<void> start() async {
     _lastSync = int.tryParse(await _db.getMeta('lastSync') ?? '') ?? 0;

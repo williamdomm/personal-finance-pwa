@@ -68,7 +68,7 @@ class Dependencies {
   List<SingleChildWidget> get providers => [
         ChangeNotifierProvider.value(value: settings),
         ChangeNotifierProvider.value(value: auth),
-        ChangeNotifierProvider(create: (_) => ShellViewModel(ledger, settings, sync, inbox)),
+        ChangeNotifierProvider(create: (_) => ShellViewModel(ledger, settings, inbox)),
         ChangeNotifierProvider(create: (_) => TransactionsViewModel(ledger, settings, inbox, sync, cloudAi, ai)),
         ChangeNotifierProvider(create: (_) => SettingsViewModel(ledger, settings, sync, auth, ai, notifications)),
         ChangeNotifierProvider(create: (_) => InboxViewModel(inbox, ledger)),
