@@ -145,7 +145,7 @@ The APK is signed with a key committed to the repo (`apps/mobile/android/app/sid
 Quick add first tries the offline parser. If the sentence is long or unclear, it asks AI, in this order:
 
 1. **Gemini Nano** on the phone (via the ML Kit GenAI Prompt API, `packages/on_device_ai`). It works offline, but only on [supported devices](https://developers.google.com/ml-kit/genai#prompt-device). The model may need a one-time download (Settings → AI quick add).
-2. Only if that gives nothing: the backend function `parse_quick_add` (Python, Gemini on Vertex AI), for signed-in users, 50 times a day. The app only sends the sentence plus your category and wallet names.
+2. Only if that gives nothing: the backend function `parse_quick_add` (Python, Gemini Flash-Lite through the Gemini API), for signed-in users, 50 times a day. The app only sends the sentence plus your category and wallet names.
 
 ## Updating the app
 
