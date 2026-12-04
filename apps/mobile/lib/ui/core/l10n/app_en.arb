@@ -244,7 +244,7 @@
   "setAiNano": "On-device · Gemini Nano",
   "setAiCloud": "Online · Gemini",
   "setAiDl": "Download on-device model",
-  "setAiHint": "Short notes like “phở 45k tiền mặt” are understood offline, without AI. Longer sentences use Gemini Nano on your phone (offline, private) or, when online, Gemini through your own Apps Script. Only the sentence and your category / wallet names are sent.",
+  "setAiHint": "Short notes like “phở 45k tiền mặt” are understood offline, without AI. Longer sentences first use Gemini Nano on your phone (offline, private); only if that is not available or not enough, and you are signed in, the app asks the server (Gemini, 50 times a day). Only the sentence and your category / wallet names are sent.",
   "aiAndroidOnly": "Android app only",
   "aiReady": "Ready",
   "aiNotDl": "Model not downloaded",
@@ -503,6 +503,5 @@
   "sheetImportHint": "One-time copy of the data in the Google Sheet used by version 1 (Apps Script URL + sync key). Newer records on this phone are kept.",
   "sheetImportBtn": "Import",
   "aiNeedSignIn": "Sign in with Google to use",
-  "aiNotConfigured": "Not set up for this app yet",
-  "aiUnavailable": "Unavailable right now"
+  "aiQuota": "Online AI limit reached for today – using the offline result"
 }

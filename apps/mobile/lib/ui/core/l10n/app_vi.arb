@@ -117,7 +117,7 @@
   "setAiNano": "Trên máy · Gemini Nano",
   "setAiCloud": "Online · Gemini",
   "setAiDl": "Tải mô hình trên máy",
-  "setAiHint": "Câu ngắn như “phở 45k tiền mặt” được hiểu offline, không cần AI. Câu dài hơn dùng Gemini Nano trên điện thoại (offline, riêng tư) hoặc, khi có mạng, Gemini qua Apps Script của bạn. Chỉ gửi câu bạn nhập và tên danh mục / ví.",
+  "setAiHint": "Câu ngắn như “phở 45k tiền mặt” được hiểu offline, không cần AI. Câu dài hơn dùng Gemini Nano trên điện thoại trước (offline, riêng tư); chỉ khi máy không có hoặc không hiểu được, và bạn đã đăng nhập, app mới hỏi server (Gemini, 50 lần/ngày). Chỉ gửi câu bạn nhập và tên danh mục / ví.",
   "aiAndroidOnly": "Chỉ có trên app Android",
   "aiReady": "Sẵn sàng",
   "aiNotDl": "Chưa tải mô hình",
@@ -271,6 +271,5 @@
   "sheetImportHint": "Sao chép một lần dữ liệu trong Google Sheet của phiên bản 1 (URL Apps Script + mã đồng bộ). Bản ghi mới hơn trên máy được giữ lại.",
   "sheetImportBtn": "Nhập",
   "aiNeedSignIn": "Đăng nhập Google để dùng",
-  "aiNotConfigured": "Chưa được bật cho app",
-  "aiUnavailable": "Tạm thời không dùng được"
+  "aiQuota": "Đã hết lượt AI online hôm nay – dùng kết quả offline"
 }

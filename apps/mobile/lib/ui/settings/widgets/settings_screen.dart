@@ -372,7 +372,6 @@ class _Ai extends StatefulWidget {
 
 class _AiState extends State<_Ai> {
   AiModelStatus? _nano;
-  CloudAiStatus? _cloud;
 
   @override
   void initState() {
@@ -383,11 +382,9 @@ class _AiState extends State<_Ai> {
   Future<void> _refresh() async {
     final vm = context.read<SettingsViewModel>();
     final nano = await vm.onDeviceStatus();
-    final cloud = await vm.cloudStatus();
     if (mounted) {
       setState(() {
         _nano = nano;
-        _cloud = cloud;
       });
     }
   }
@@ -404,13 +401,10 @@ class _AiState extends State<_Ai> {
       AiModelStatus.downloading => (l.aiDling, null),
       AiModelStatus.unavailable => (l.aiUnsupported, null),
     };
-    final cloudText = switch (_cloud) {
-      null => (l.loading, null),
+    final cloudText = switch (vm.cloudStatus()) {
       CloudAiStatus.needSignIn => (l.aiNeedSignIn, null),
       CloudAiStatus.offline => (l.aiOffline, null),
       CloudAiStatus.ready => ('${l.aiReady} · ${vm.cloudModel}', ready),
-      CloudAiStatus.notConfigured => (l.aiNotConfigured, null),
-      CloudAiStatus.unavailable => (l.aiUnavailable, null),
     };
     Widget row(String label, (String, TextStyle?) value) => Padding(
           padding: const EdgeInsets.symmetric(vertical: 6),

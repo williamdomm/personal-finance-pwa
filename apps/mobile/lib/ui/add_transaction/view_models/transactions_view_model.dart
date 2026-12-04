@@ -45,8 +45,8 @@ class TransactionsViewModel extends DerivedViewModel {
     try {
       final useCase = ParseQuickAddUseCase(
         onDevice: _ai.generate,
-        // Online Gemini only for signed-in users (keeps the free quota for real accounts).
-        online: () => _sync.ready && _sync.online ? _cloudAi.generate : null,
+        // Online AI runs on the backend and needs a signed-in user.
+        online: () => _sync.ready && _sync.online ? _cloudAi.parseQuickAdd : null,
       );
       return await useCase(
         text,
@@ -60,6 +60,9 @@ class TransactionsViewModel extends DerivedViewModel {
       notifyListeners();
     }
   }
+
+  /// True when the online step was skipped because today's limit is used up.
+  bool quotaReached(QuickDrafts d) => d.onlineError is CloudAiException && (d.onlineError! as CloudAiException).kind == CloudAiError.quota;
 
   /// First offline draft of a sentence, used when switching from Quick to Manual.
   Transaction? firstOfflineDraft(String text, String Function(String id) displayName) {

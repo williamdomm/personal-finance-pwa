@@ -10,21 +10,26 @@ import '../models/records.dart';
 enum ParseSource { offline, onDevice, online }
 
 class QuickDrafts {
-  const QuickDrafts(this.items, this.source);
+  const QuickDrafts(this.items, this.source, [this.onlineError]);
   final List<Transaction> items;
   final ParseSource source;
+
+  /// Why the online step failed (the offline / on-device result is kept), or null.
+  final Object? onlineError;
 }
 
 /// Turns a quick-add sentence into draft transactions (FR-011–FR-014):
-/// offline parser first; if it is not confident and AI is on, on-device AI, then online Gemini.
+/// offline parser first; if it is not confident and AI is on, the on-device model (Gemini Nano),
+/// and only if that gives nothing, the backend (signed-in users).
 class ParseQuickAddUseCase {
   ParseQuickAddUseCase({required this.onDevice, required this.online});
 
   /// Generates text with the on-device model, or null if unavailable.
   final Future<String?> Function(String prompt) onDevice;
 
-  /// Asks Gemini through the user's Apps Script; null when not possible (offline, not set up).
-  final Future<Object?> Function(String prompt)? Function() online;
+  /// Asks the backend (Python function → Gemini) with the sentence and the category / wallet
+  /// names; null when not possible (signed out, offline). Returns `{items: [...]}`.
+  final Future<Object?> Function(Map<String, Object?> request)? Function() online;
 
   Future<QuickDrafts> call(
     String text, {
@@ -46,6 +51,7 @@ class ParseQuickAddUseCase {
     );
     var items = local.items.map((i) => _fromQuick(i, ledger)).toList();
     var source = ParseSource.offline;
+    Object? onlineError;
 
     if (local.confidence != Confidence.high && aiEnabled) {
       final prompt = buildPrompt(text, ledger, defaultWallet, displayName);
@@ -57,15 +63,24 @@ class ParseQuickAddUseCase {
       } else {
         final ask = online();
         if (ask != null) {
-          final fromCloud = mapAiItems(await ask(prompt), ledger, defaultWallet, displayName);
-          if (fromCloud.isNotEmpty) {
-            items = fromCloud;
-            source = ParseSource.online;
+          try {
+            final fromCloud = mapAiItems(
+              await ask(onlineRequest(text, ledger, defaultWallet, displayName)),
+              ledger,
+              defaultWallet,
+              displayName,
+            );
+            if (fromCloud.isNotEmpty) {
+              items = fromCloud;
+              source = ParseSource.online;
+            }
+          } catch (e) {
+            onlineError = e;
           }
         }
       }
     }
-    return QuickDrafts(items, source);
+    return QuickDrafts(items, source, onlineError);
   }
 
   Transaction _fromQuick(QuickItem i, Ledger ledger) => Transaction(
@@ -96,6 +111,22 @@ Answer with JSON only, no explanation:
 {"items":[{"type":"expense|income|transfer","amount":0,"category":"","wallet":"","toWallet":"","date":"YYYY-MM-DD","note":""}]}
 Note: «${note.length > 500 ? note.substring(0, 500) : note}»''';
   }
+
+  /// What the backend needs to build its prompt (it never receives amounts or history).
+  static Map<String, Object?> onlineRequest(
+    String text,
+    Ledger ledger,
+    String defaultWallet,
+    String Function(String id) name,
+  ) =>
+      {
+        'text': text.length > 500 ? text.substring(0, 500) : text,
+        'today': todayIso(),
+        'expenseCategories': [for (final c in ledger.categoriesOf(EntryType.expense)) name(c.id)],
+        'incomeCategories': [for (final c in ledger.categoriesOf(EntryType.income)) name(c.id)],
+        'wallets': [for (final w in ledger.wallets) name(w.id)],
+        'defaultWallet': name(defaultWallet),
+      };
 
   /// First `{…}` block of a model answer, decoded; null if none.
   static Object? extractJson(String text) {

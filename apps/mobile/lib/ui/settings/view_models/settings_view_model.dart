@@ -19,8 +19,8 @@ import '../../../domain/models/records.dart';
 import '../../../utils/dates.dart';
 import '../../core/view_model.dart';
 
-/// Status of online AI (Gemini through Firebase AI Logic).
-enum CloudAiStatus { needSignIn, offline, ready, notConfigured, unavailable }
+/// Status of online AI (backend function parse_quick_add).
+enum CloudAiStatus { needSignIn, offline, ready }
 
 enum WalletError { name, duplicate, inUse }
 
@@ -29,7 +29,7 @@ enum CategoryError { name, duplicate, inUse }
 /// Settings screen: appearance, preferences, sync, AI, bank notifications, wallets,
 /// categories, budgets and backup (FR-030–FR-033, FR-061, FR-080–FR-084, FR-090–FR-092).
 class SettingsViewModel extends DerivedViewModel {
-  SettingsViewModel(this._ledger, this._settings, this._sync, this._auth, this._ai, this._cloudAi, this._notifications)
+  SettingsViewModel(this._ledger, this._settings, this._sync, this._auth, this._ai, this._notifications)
       : super([_ledger, _settings, _sync, _auth]);
 
   final LedgerRepository _ledger;
@@ -37,7 +37,6 @@ class SettingsViewModel extends DerivedViewModel {
   final SyncRepository _sync;
   final AuthRepository _auth;
   final OnDeviceAiService _ai;
-  final CloudAiService _cloudAi;
   final BankNotificationService _notifications;
 
   Ledger get ledger => _ledger.ledger;
@@ -80,19 +79,13 @@ class SettingsViewModel extends DerivedViewModel {
   Future<void> setAiEnabled(bool v) => _settings.setAiEnabled(v);
   Future<AiModelStatus> onDeviceStatus() => _ai.status();
   Future<void> downloadModel() => _ai.download();
-  String get cloudModel => CloudAiService.defaultModel;
+  String get cloudModel => CloudAiService.model;
 
-  Future<CloudAiStatus> cloudStatus() async {
+  /// Online AI is a backend function: available to signed-in users with a connection.
+  CloudAiStatus cloudStatus() {
     if (!signedIn) return CloudAiStatus.needSignIn;
     if (!online) return CloudAiStatus.offline;
-    try {
-      await _cloudAi.check();
-      return CloudAiStatus.ready;
-    } on CloudAiException catch (e) {
-      return e.kind == CloudAiError.notConfigured ? CloudAiStatus.notConfigured : CloudAiStatus.unavailable;
-    } catch (_) {
-      return CloudAiStatus.unavailable;
-    }
+    return CloudAiStatus.ready;
   }
 
   /* ---------- Bank notifications ---------- */
