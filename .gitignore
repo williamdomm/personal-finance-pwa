@@ -27,3 +27,4 @@ android/app/src/main/java/io/flutter/
 # Local copies come from `flutterfire configure`; CI writes them from GitHub secrets.
 apps/mobile/lib/config/firebase_options.dart
 apps/mobile/android/app/google-services.json
+*-debug.log

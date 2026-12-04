@@ -1,4 +1,4 @@
-# Deploys Firestore security rules and indexes (backend/firebase) when they change on main.
+# Tests, then deploys Firestore security rules and indexes (backend/firebase) when they change on main.
 # Keyless: GitHub's OIDC token is exchanged for a short-lived Google token through Workload
 # Identity Federation (pool "github", provider "github-actions"), which only accepts this
 # repository on refs/heads/main, and impersonates github-deployer (rules + indexes only).
@@ -32,10 +32,25 @@ jobs:
           workload_identity_provider: projects/536606703664/locations/global/workloadIdentityPools/github/providers/github-actions
           service_account: github-deployer@personal-finance-2b338.iam.gserviceaccount.com
 
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 21
+
       - uses: actions/setup-node@v4
         with:
           node-version: 22
+          cache: npm
+          cache-dependency-path: backend/firebase/package-lock.json
+
+      - name: Install
+        working-directory: backend/firebase
+        run: npm ci
+
+      - name: Security-rule tests (Firestore emulator)
+        working-directory: backend/firebase
+        run: npm test
 
       - name: Deploy Firestore rules and indexes
         working-directory: backend/firebase
-        run: npx -y firebase-tools@latest deploy --only firestore --project personal-finance-2b338 --non-interactive
+        run: npx firebase deploy --only firestore --project personal-finance-2b338 --non-interactive
