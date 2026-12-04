@@ -8,7 +8,7 @@ the app works without an account; signed-in users sync their data here.
 | `firestore.rules` | Each user can only access `users/{uid}/{table}/{id}`; records must match the table's fields, carry `syncedAt = request.time`, and are never hard-deleted. |
 | `firestore.indexes.json` | Composite indexes (none yet). |
 | `test/` | Security-rule tests (`node:test` + `@firebase/rules-unit-testing`) on the Firestore emulator. |
-| `functions/` | (later) Cloud Functions in TypeScript for groups, invites and split bills – needs the Blaze plan. |
+| `functions/` | (later) Cloud Functions in **Python** (`firebase-functions`, pytest) for groups, invites and split bills – needs the Blaze plan. |
 
 ```bash
 npm ci
