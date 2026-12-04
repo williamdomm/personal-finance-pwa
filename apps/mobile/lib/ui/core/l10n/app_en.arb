@@ -238,8 +238,6 @@
   "setUrl": "Web App URL (Apps Script)",
   "setKey": "Sync key",
   "setKeyPh": "Shown when you run the setup function",
-  "setSyncHint": "The app always works offline. When online, changes are pushed to your Sheet automatically. On a new device, enter the same URL + key to download all your data.",
-  "setConnect": "Save & connect",
   "setSyncNow": "🔄 Sync now",
   "setAi": "✨ AI quick add",
   "setAiOn": "Use AI for complex sentences",
@@ -252,10 +250,7 @@
   "aiNotDl": "Model not downloaded",
   "aiDling": "Downloading…",
   "aiUnsupported": "Not supported on this phone",
-  "aiNeedSync": "Set up Google Sheets sync first",
   "aiOffline": "Offline",
-  "aiNeedKey": "Add GEMINI_API_KEY in Apps Script",
-  "aiUpdateGs": "Update Code.gs in Apps Script",
   "aiDlStarted": "Downloading the model in the background",
   "setBank": "🏦 Bank notifications",
   "setChecking": "Checking…",
@@ -291,11 +286,9 @@
   "setBackupHint": "Export a backup file to keep it safe, or to move to a new device without internet.",
   "setExport": "⬇️ Export",
   "setImport": "⬆️ Import",
-  "setDisconnected": "Sync disconnected – your data is still on this device",
   "setBadUrl": "The URL must start with https://script.google.com/",
   "setNeedKey": "Enter your sync key",
   "setNeedOnline": "You need to be online to connect the first time",
-  "setConnected": "Connected",
   "setWalletSaved": "Default wallet saved",
   "impBad": "This is not a backup file from this app",
   "impDone": "Imported {n} records",
@@ -467,8 +460,6 @@
   "seedCOtherIncome": "Other income",
   "seedWCash": "Cash",
   "seedWBank": "Bank",
-  "syncProviderGoogle": "Google account",
-  "syncProviderSheet": "Own Google Sheet",
   "googleSignIn": "Sign in with Google",
   "googleSignedIn": "Signed in as {email}",
   "@googleSignedIn": {
@@ -489,5 +480,29 @@
     }
   },
   "googleSignedOut": "Signed out – your data is still on this device",
-  "sheetHint": "For advanced users: sync to a Google Sheet you own through your own Apps Script (see the setup guide)."
+  "setAccount": "👤 Account & sync",
+  "guestTitle": "Using the app as a guest",
+  "guestHint": "Everything is stored on this phone only. Sign in with Google to back up to the cloud and sync across your devices – the data already on this phone is kept and uploaded.",
+  "googleWelcome": "Signed in – syncing your data",
+  "signOutTitle": "Sign out?",
+  "signOutHint": "Your data stays safe in your Google account. What should happen to the copy on this phone?",
+  "signOutPending": "{n} changes have not reached the cloud yet. If you remove the data from this phone, they are lost.",
+  "@signOutPending": {
+    "placeholders": {
+      "n": {
+        "type": "int"
+      }
+    }
+  },
+  "signOutKeep": "Keep on this phone",
+  "signOutKeepHint": "Continue as a guest. Changes stay on this phone until you sign in again.",
+  "signOutRemove": "Remove from this phone",
+  "signOutRemoveHint": "Sign in again any time to get everything back.",
+  "signOutRemoved": "Signed out – data removed from this phone",
+  "sheetImport": "Import from Google Sheet (v1)",
+  "sheetImportHint": "One-time copy of the data in the Google Sheet used by version 1 (Apps Script URL + sync key). Newer records on this phone are kept.",
+  "sheetImportBtn": "Import",
+  "aiNeedSignIn": "Sign in with Google to use",
+  "aiNotConfigured": "Not set up for this app yet",
+  "aiUnavailable": "Unavailable right now"
 }

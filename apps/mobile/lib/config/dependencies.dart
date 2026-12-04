@@ -12,6 +12,7 @@ import '../data/repositories/inbox_repository.dart';
 import '../data/repositories/ledger_repository.dart';
 import '../data/repositories/settings_repository.dart';
 import '../data/repositories/sync_repository.dart';
+import '../data/services/ai/cloud_ai_service.dart';
 import '../data/services/ai/on_device_ai_service.dart';
 import '../data/services/database/app_database.dart';
 import '../data/services/notifications/bank_notification_service.dart';
@@ -24,11 +25,12 @@ import 'firebase_options.dart';
 
 /// Services → repositories → view models, created once at startup.
 class Dependencies {
-  Dependencies._(this.db, this.api, this.ai, this.notifications, this.ledger, this.settings, this.auth, this.sync, this.inbox);
+  Dependencies._(this.db, this.api, this.ai, this.cloudAi, this.notifications, this.ledger, this.settings, this.auth, this.sync, this.inbox);
 
   final AppDatabase db;
   final SyncApiClient api;
   final OnDeviceAiService ai;
+  final CloudAiService cloudAi;
   final BankNotificationService notifications;
   final LedgerRepository ledger;
   final SettingsRepository settings;
@@ -45,6 +47,7 @@ class Dependencies {
     final db = AppDatabase();
     final api = SyncApiClient();
     final ai = OnDeviceAiService();
+    final cloudAi = CloudAiService();
     final notifications = BankNotificationService();
     final settings = SettingsRepository(await SharedPreferences.getInstance(), const FlutterSecureStorage());
     await settings.load();
@@ -52,7 +55,7 @@ class Dependencies {
     await ledger.load();
     final sync = SyncRepository(db, api, ledger, settings, auth, firestore);
     final inbox = InboxRepository(db, ledger, settings, notifications);
-    return Dependencies._(db, api, ai, notifications, ledger, settings, auth, sync, inbox);
+    return Dependencies._(db, api, ai, cloudAi, notifications, ledger, settings, auth, sync, inbox);
   }
 
   /// Starts background work (sync, notification queue) after the first frame.
@@ -66,8 +69,8 @@ class Dependencies {
         ChangeNotifierProvider.value(value: settings),
         ChangeNotifierProvider.value(value: auth),
         ChangeNotifierProvider(create: (_) => ShellViewModel(ledger, settings, sync, inbox)),
-        ChangeNotifierProvider(create: (_) => TransactionsViewModel(ledger, settings, inbox, sync, api, ai)),
-        ChangeNotifierProvider(create: (_) => SettingsViewModel(ledger, settings, sync, auth, ai, notifications)),
+        ChangeNotifierProvider(create: (_) => TransactionsViewModel(ledger, settings, inbox, sync, cloudAi, ai)),
+        ChangeNotifierProvider(create: (_) => SettingsViewModel(ledger, settings, sync, auth, ai, cloudAi, notifications)),
         ChangeNotifierProvider(create: (_) => InboxViewModel(inbox, ledger)),
       ];
 }

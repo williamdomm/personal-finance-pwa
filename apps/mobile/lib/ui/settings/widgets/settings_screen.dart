@@ -33,9 +33,9 @@ class SettingsScreen extends StatelessWidget {
       children: [
         PageHeader(title: l.titleSettings, showMonth: false),
         const SizedBox(height: 12),
+        const _Account(),
         const _Appearance(),
         const _Preferences(),
-        const _Sync(),
         const _Ai(),
         const _Bank(),
         const _Wallets(),
@@ -159,16 +159,15 @@ class _Preferences extends StatelessWidget {
   }
 }
 
-class _Sync extends StatefulWidget {
-  const _Sync();
+/// Account & sync (FR-080–FR-083): guest mode until the user signs in with Google.
+class _Account extends StatefulWidget {
+  const _Account();
 
   @override
-  State<_Sync> createState() => _SyncState();
+  State<_Account> createState() => _AccountState();
 }
 
-class _SyncState extends State<_Sync> {
-  late final _url = TextEditingController(text: context.read<SettingsViewModel>().syncUrl);
-  late final _key = TextEditingController(text: context.read<SettingsViewModel>().syncKey);
+class _AccountState extends State<_Account> {
   bool _busy = false;
 
   String _ago(AppLocalizations l, int ms) {
@@ -181,40 +180,27 @@ class _SyncState extends State<_Sync> {
     return '${context.fmt.date(d.toIso8601String().substring(0, 10))} ${d.hour.toString().padLeft(2, '0')}:${d.minute.toString().padLeft(2, '0')}';
   }
 
-  Future<void> _connect() async {
-    final vm = context.read<SettingsViewModel>();
-    final l = context.l;
-    final url = _url.text.trim(), key = _key.text.trim();
-    if (url.isEmpty && key.isEmpty) {
-      await vm.disconnect();
-      return showToast(l.setDisconnected);
-    }
-    if (!SyncApiClient.isValidUrl(url)) return showToast(l.setBadUrl, error: true);
-    if (key.isEmpty) return showToast(l.setNeedKey, error: true);
-    if (!vm.online) return showToast(l.setNeedOnline, error: true);
-    setState(() => _busy = true);
-    try {
-      await vm.connect(url, key);
-      showToast(l.setConnected);
-    } catch (e) {
-      showToast(syncErrorText(l, e), error: true);
-    } finally {
-      if (mounted) setState(() => _busy = false);
-    }
-  }
-
-  Future<void> _google() async {
+  Future<void> _signIn() async {
     final vm = context.read<SettingsViewModel>();
     final l = context.l;
     if (!vm.online) return showToast(l.setNeedOnline, error: true);
     setState(() => _busy = true);
     try {
-      if (await vm.connectGoogle()) showToast(l.setConnected);
+      if (await vm.signIn()) showToast(l.googleWelcome);
     } catch (e) {
       showToast(l.googleFailed(syncErrorText(l, e)), error: true);
     } finally {
       if (mounted) setState(() => _busy = false);
     }
+  }
+
+  Future<void> _signOut() async {
+    final vm = context.read<SettingsViewModel>();
+    final l = context.l;
+    final keep = await showAppSheet<bool>(context, (ctx) => _SignOutSheet(pending: vm.pending));
+    if (keep == null) return;
+    await vm.signOut(keepData: keep);
+    showToast(keep ? l.googleSignedOut : l.signOutRemoved);
   }
 
   Future<void> _syncNow() async {
@@ -228,21 +214,40 @@ class _SyncState extends State<_Sync> {
     }
   }
 
-  Widget _spinner() => const SizedBox(width: 18, height: 18, child: CircularProgressIndicator(strokeWidth: 2));
-
   @override
   Widget build(BuildContext context) {
     final vm = context.watch<SettingsViewModel>();
     final l = context.l, fin = context.fin;
-    final google = vm.syncProvider == SyncProvider.firebase;
-    return _Section(title: l.setSync, children: [
-      Segmented<SyncProvider>(
-        items: [(SyncProvider.firebase, l.syncProviderGoogle), (SyncProvider.sheets, l.syncProviderSheet)],
-        value: vm.syncProvider,
-        onChanged: vm.setSyncProvider,
+    if (!vm.signedIn) {
+      return _Section(title: l.setAccount, children: [
+        Row(children: [
+          Icon(Icons.person_outline_rounded, color: fin.muted),
+          const SizedBox(width: 10),
+          Expanded(child: Text(l.guestTitle, style: const TextStyle(fontWeight: FontWeight.w600))),
+        ]),
+        Padding(padding: const EdgeInsets.only(top: 8), child: Text(l.guestHint, style: context.text.bodySmall)),
+        const SizedBox(height: 14),
+        FilledButton.icon(
+          onPressed: _busy ? null : _signIn,
+          icon: _busy
+              ? const SizedBox(width: 18, height: 18, child: CircularProgressIndicator(strokeWidth: 2))
+              : const Icon(Icons.account_circle_outlined),
+          label: Text(l.googleSignIn),
+        ),
+      ]);
+    }
+    return _Section(title: l.setAccount, children: [
+      Container(
+        padding: const EdgeInsets.all(12),
+        decoration: BoxDecoration(color: fin.card2, borderRadius: BorderRadius.circular(14)),
+        child: Row(children: [
+          Icon(Icons.verified_user_outlined, color: fin.income),
+          const SizedBox(width: 10),
+          Expanded(child: Text(l.googleSignedIn(vm.accountEmail), style: const TextStyle(fontWeight: FontWeight.w600))),
+        ]),
       ),
-      const SizedBox(height: 12),
-      Text(vm.syncReady ? l.syncInfo(_ago(l, vm.lastSync), vm.pending) : l.syncNotConnected, style: context.text.bodySmall),
+      const SizedBox(height: 10),
+      Text(l.syncInfo(_ago(l, vm.lastSync), vm.pending), style: context.text.bodySmall),
       if (vm.syncError.isNotEmpty)
         Container(
           margin: const EdgeInsets.only(top: 8),
@@ -250,55 +255,111 @@ class _SyncState extends State<_Sync> {
           decoration: BoxDecoration(color: fin.expenseSoft, borderRadius: BorderRadius.circular(12)),
           child: Text(vm.syncError, style: TextStyle(color: fin.expense, fontWeight: FontWeight.w600)),
         ),
-      if (google) ...[
-        Padding(padding: const EdgeInsets.only(top: 10), child: Text(l.googleHint, style: context.text.bodySmall)),
-        const SizedBox(height: 14),
-        if (!vm.signedIn)
-          FilledButton.icon(
-            onPressed: _busy ? null : _google,
-            icon: _busy ? _spinner() : const Icon(Icons.account_circle_outlined),
-            label: Text(l.googleSignIn),
-          )
-        else ...[
-          Container(
-            padding: const EdgeInsets.all(12),
-            decoration: BoxDecoration(color: fin.card2, borderRadius: BorderRadius.circular(14)),
-            child: Row(children: [
-              Icon(Icons.verified_user_outlined, color: fin.income),
-              const SizedBox(width: 10),
-              Expanded(child: Text(l.googleSignedIn(vm.accountEmail), style: const TextStyle(fontWeight: FontWeight.w600))),
-            ]),
+      Padding(padding: const EdgeInsets.only(top: 8), child: Text(l.googleHint, style: context.text.bodySmall)),
+      const SizedBox(height: 14),
+      Row(children: [
+        Expanded(child: OutlinedButton(onPressed: _signOut, child: Text(l.googleSignOut))),
+        const SizedBox(width: 8),
+        Expanded(child: FilledButton(onPressed: _syncNow, child: Text(l.setSyncNow))),
+      ]),
+    ]);
+  }
+}
+
+/// Asks what happens to the data on this phone when signing out: keep (true) or remove (false).
+class _SignOutSheet extends StatelessWidget {
+  const _SignOutSheet({required this.pending});
+  final int pending;
+
+  @override
+  Widget build(BuildContext context) {
+    final l = context.l, fin = context.fin;
+    Widget option(IconData icon, String title, String hint, bool value, {Color? color}) => Card(
+          margin: const EdgeInsets.only(top: 10),
+          child: ListTile(
+            leading: Icon(icon, color: color),
+            title: Text(title, style: TextStyle(fontWeight: FontWeight.w700, color: color)),
+            subtitle: Text(hint),
+            onTap: () => Navigator.of(context).pop(value),
           ),
-          const SizedBox(height: 12),
-          Row(children: [
-            Expanded(
-              child: OutlinedButton(
-                onPressed: () async {
-                  await vm.disconnect();
-                  showToast(l.googleSignedOut);
-                },
-                child: Text(l.googleSignOut),
-              ),
-            ),
-            const SizedBox(width: 8),
-            Expanded(child: FilledButton(onPressed: _syncNow, child: Text(l.setSyncNow))),
-          ]),
-        ],
-      ] else ...[
-        Padding(padding: const EdgeInsets.only(top: 10), child: Text(l.sheetHint, style: context.text.bodySmall)),
+        );
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(16, 0, 16, 24),
+      child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+        SheetTitle(l.signOutTitle),
+        Text(l.signOutHint, style: context.text.bodyMedium),
+        if (pending > 0)
+          Container(
+            margin: const EdgeInsets.only(top: 10),
+            padding: const EdgeInsets.all(10),
+            decoration: BoxDecoration(color: fin.expenseSoft, borderRadius: BorderRadius.circular(12)),
+            child: Text(l.signOutPending(pending), style: TextStyle(color: fin.expense, fontWeight: FontWeight.w600)),
+          ),
+        option(Icons.phone_android_rounded, l.signOutKeep, l.signOutKeepHint, true),
+        option(Icons.delete_outline_rounded, l.signOutRemove, l.signOutRemoveHint, false, color: fin.expense),
+      ]),
+    );
+  }
+}
+
+/// One-time import from the v1 Google Sheet (Apps Script URL + sync key).
+class _SheetImportSheet extends StatefulWidget {
+  const _SheetImportSheet();
+
+  @override
+  State<_SheetImportSheet> createState() => _SheetImportSheetState();
+}
+
+class _SheetImportSheetState extends State<_SheetImportSheet> {
+  late final _url = TextEditingController(text: context.read<SettingsViewModel>().sheetUrl);
+  late final _key = TextEditingController(text: context.read<SettingsViewModel>().sheetKey);
+  bool _busy = false;
+
+  @override
+  void dispose() {
+    _url.dispose();
+    _key.dispose();
+    super.dispose();
+  }
+
+  Future<void> _import() async {
+    final vm = context.read<SettingsViewModel>();
+    final l = context.l;
+    final url = _url.text.trim(), key = _key.text.trim();
+    if (!SyncApiClient.isValidUrl(url)) return showToast(l.setBadUrl, error: true);
+    if (key.isEmpty) return showToast(l.setNeedKey, error: true);
+    if (!vm.online) return showToast(l.setNeedOnline, error: true);
+    setState(() => _busy = true);
+    try {
+      final n = await vm.importFromSheet(url, key);
+      if (mounted) Navigator.of(context).pop();
+      showToast(l.impDone(n));
+    } catch (e) {
+      showToast(l.impFail(syncErrorText(l, e)), error: true);
+    } finally {
+      if (mounted) setState(() => _busy = false);
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final l = context.l;
+    return Padding(
+      padding: EdgeInsets.fromLTRB(16, 0, 16, 24 + MediaQuery.viewInsetsOf(context).bottom),
+      child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+        SheetTitle(l.sheetImport),
+        Text(l.sheetImportHint, style: context.text.bodySmall),
         FieldLabel(l.setUrl),
         TextField(controller: _url, autocorrect: false, keyboardType: TextInputType.url, decoration: const InputDecoration(hintText: 'https://script.google.com/macros/s/…/exec')),
         FieldLabel(l.setKey),
         TextField(controller: _key, autocorrect: false, decoration: InputDecoration(hintText: l.setKeyPh)),
-        Padding(padding: const EdgeInsets.only(top: 6), child: Text(l.setSyncHint, style: context.text.bodySmall)),
-        const SizedBox(height: 14),
-        Row(children: [
-          Expanded(child: OutlinedButton(onPressed: _busy ? null : _connect, child: _busy ? _spinner() : Text(l.setConnect))),
-          const SizedBox(width: 8),
-          Expanded(child: FilledButton(onPressed: !vm.syncReady ? null : _syncNow, child: Text(l.setSyncNow))),
-        ]),
-      ],
-    ]);
+        const SizedBox(height: 16),
+        FilledButton(
+          onPressed: _busy ? null : _import,
+          child: _busy ? const SizedBox(width: 18, height: 18, child: CircularProgressIndicator(strokeWidth: 2)) : Text(l.sheetImportBtn),
+        ),
+      ]),
+    );
   }
 }
 
@@ -311,7 +372,7 @@ class _Ai extends StatefulWidget {
 
 class _AiState extends State<_Ai> {
   AiModelStatus? _nano;
-  CloudAiStatus _cloud = CloudAiStatus.checking;
+  CloudAiStatus? _cloud;
 
   @override
   void initState() {
@@ -344,12 +405,12 @@ class _AiState extends State<_Ai> {
       AiModelStatus.unavailable => (l.aiUnsupported, null),
     };
     final cloudText = switch (_cloud) {
-      CloudAiStatus.checking => (l.loading, null),
-      CloudAiStatus.needSync => (l.aiNeedSync, null),
+      null => (l.loading, null),
+      CloudAiStatus.needSignIn => (l.aiNeedSignIn, null),
       CloudAiStatus.offline => (l.aiOffline, null),
       CloudAiStatus.ready => ('${l.aiReady} · ${vm.cloudModel}', ready),
-      CloudAiStatus.needKey => (l.aiNeedKey, null),
-      CloudAiStatus.updateScript => (l.aiUpdateGs, null),
+      CloudAiStatus.notConfigured => (l.aiNotConfigured, null),
+      CloudAiStatus.unavailable => (l.aiUnavailable, null),
     };
     Widget row(String label, (String, TextStyle?) value) => Padding(
           padding: const EdgeInsets.symmetric(vertical: 6),
@@ -524,6 +585,12 @@ class _Backup extends StatelessWidget {
           ),
         ),
       ]),
+      const SizedBox(height: 8),
+      OutlinedButton.icon(
+        onPressed: () => showAppSheet<void>(context, (_) => const _SheetImportSheet()),
+        icon: const Icon(Icons.table_chart_outlined),
+        label: Text(l.sheetImport),
+      ),
     ]);
   }
 }

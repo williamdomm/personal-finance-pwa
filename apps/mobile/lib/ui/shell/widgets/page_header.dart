@@ -1,3 +1,4 @@
+import 'package:firebase_core/firebase_core.dart' show FirebaseException;
 import 'package:material_ui/material_ui.dart';
 import 'package:go_router/go_router.dart';
 import 'package:provider/provider.dart';
@@ -20,6 +21,8 @@ String syncErrorText(AppLocalizations l, Object e) {
       SyncErrorKind.server => e.detail.isEmpty ? l.syncUnknown : e.detail,
     };
   }
+  if (e is SyncOfflineException) return l.setNeedOnline;
+  if (e is FirebaseException) return e.message ?? e.code;
   return '$e';
 }
 

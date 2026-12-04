@@ -210,7 +210,23 @@ class LedgerRepository extends ChangeNotifier {
     return changed;
   }
 
-  /// Marks every row dirty (after connecting to a different Sheet, everything must be pushed).
+  /// Removes every transaction, wallet, category and budget from this device and restores the
+  /// default categories and wallets (sign-out without keeping data). Cloud data is untouched.
+  Future<void> wipe() async {
+    await _db.transaction(() async {
+      await _db.delete(_db.transactions).go();
+      await _db.delete(_db.wallets).go();
+      await _db.delete(_db.categories).go();
+      await _db.delete(_db.budgets).go();
+      await _db.batch((b) {
+        b.insertAllOnConflictUpdate(_db.categories, seedCategoryRecords().map(_categoryRow));
+        b.insertAllOnConflictUpdate(_db.wallets, seedWalletRecords().map(_walletRow));
+      });
+    });
+    await _commit();
+  }
+
+  /// Marks every row dirty (the first sync of an account uploads everything on the device).
   Future<void> markAllDirty() async {
     await _db.transaction(() async {
       await _db.update(_db.transactions).write(const TransactionsCompanion(dirty: Value(true)));
