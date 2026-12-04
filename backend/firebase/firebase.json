@@ -12,6 +12,26 @@
     "singleProjectMode": true,
     "ui": {
       "enabled": false
+    },
+    "functions": {
+      "port": 5001
     }
-  }
+  },
+  "functions": [
+    {
+      "source": "functions",
+      "codebase": "default",
+      "runtime": "python312",
+      "ignore": [
+        "venv",
+        ".git",
+        "__pycache__",
+        ".pytest_cache",
+        ".ruff_cache",
+        "tests",
+        "*.local",
+        "requirements-dev.txt"
+      ]
+    }
+  ]
 }

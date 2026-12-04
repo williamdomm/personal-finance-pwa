@@ -59,4 +59,10 @@ describe('users/{uid}', () => {
     await assertSucceeds(setDoc(doc(db, 'users/alice/transactions/t1'), tx()));
     await assertFails(deleteDoc(doc(db, 'users/alice/transactions/t1')));
   });
+
+  test('server-only collections are closed to clients', async () => {
+    const db = env.authenticatedContext('alice').firestore();
+    await assertFails(getDoc(doc(db, 'ai_usage/alice')));
+    await assertFails(setDoc(doc(db, 'ai_usage/alice'), { day: '2026-12-04', count: 0 }));
+  });
 });
