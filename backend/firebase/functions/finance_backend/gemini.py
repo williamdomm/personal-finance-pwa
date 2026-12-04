@@ -1,26 +1,30 @@
-"""Gemini on Vertex AI, called with the function's own service account (no API key anywhere)."""
+"""Gemini Developer API (Google AI Studio key, free tier).
+
+The key lives in Secret Manager as GEMINI_API_KEY and is injected into the function at runtime;
+it is never in the app or the repository.
+"""
 
 from __future__ import annotations
 
 import os
 from functools import cache
 
-MODEL = os.environ.get("GEMINI_MODEL", "gemini-2.5-flash-lite")
-LOCATION = os.environ.get("GEMINI_LOCATION", "global")
+MODEL = os.environ.get("GEMINI_MODEL", "gemini-flash-lite-latest")
 
 
 @cache
-def _client():  # pragma: no cover - needs Google Cloud
+def _client(api_key: str):  # pragma: no cover - needs network
     from google import genai
-
-    project = os.environ.get("GOOGLE_CLOUD_PROJECT") or os.environ.get("GCLOUD_PROJECT")
-    return genai.Client(vertexai=True, project=project, location=LOCATION)
-
-
-def generate_json(prompt: str) -> str:  # pragma: no cover - needs Google Cloud
     from google.genai import types
 
-    res = _client().models.generate_content(
+    # The "-latest" aliases are served on v1beta only.
+    return genai.Client(api_key=api_key, http_options=types.HttpOptions(api_version="v1beta"))
+
+
+def generate_json(prompt: str, api_key: str) -> str:  # pragma: no cover - needs network
+    from google.genai import types
+
+    res = _client(api_key).models.generate_content(
         model=MODEL,
         contents=prompt,
         config=types.GenerateContentConfig(
