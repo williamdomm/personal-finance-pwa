@@ -7,6 +7,7 @@ import 'package:path_provider/path_provider.dart';
 import 'package:share_plus/share_plus.dart';
 import 'package:vn_finance_parser/vn_finance_parser.dart';
 
+import '../../../data/repositories/auth_repository.dart';
 import '../../../data/repositories/ledger_repository.dart';
 import '../../../data/repositories/settings_repository.dart';
 import '../../../data/repositories/sync_repository.dart';
@@ -28,12 +29,13 @@ enum CategoryError { name, duplicate, inUse }
 /// Settings screen: appearance, preferences, sync, AI, bank notifications, wallets,
 /// categories, budgets and backup (FR-030–FR-033, FR-061, FR-080–FR-084, FR-090–FR-092).
 class SettingsViewModel extends DerivedViewModel {
-  SettingsViewModel(this._ledger, this._settings, this._sync, this._ai, this._notifications)
-      : super([_ledger, _settings, _sync]);
+  SettingsViewModel(this._ledger, this._settings, this._sync, this._auth, this._ai, this._notifications)
+      : super([_ledger, _settings, _sync, _auth]);
 
   final LedgerRepository _ledger;
   final SettingsRepository _settings;
   final SyncRepository _sync;
+  final AuthRepository _auth;
   final OnDeviceAiService _ai;
   final BankNotificationService _notifications;
 
@@ -56,7 +58,14 @@ class SettingsViewModel extends DerivedViewModel {
   /* ---------- Sync ---------- */
   String get syncUrl => _settings.syncUrl;
   String get syncKey => _settings.syncKey;
-  bool get syncReady => _settings.syncReady;
+  bool get syncReady => _sync.ready;
+  SyncProvider get syncProvider => _settings.syncProvider;
+  Future<void> setSyncProvider(SyncProvider p) => _settings.setSyncProvider(p);
+  bool get signedIn => _auth.signedIn;
+  String get accountEmail => _auth.email;
+
+  /// Google account sync; false when the user cancelled the account picker.
+  Future<bool> connectGoogle() => _sync.connectGoogle();
   int get lastSync => _sync.lastSync;
   int get pending => _sync.pending;
   String get syncError => _sync.lastError;
@@ -74,7 +83,7 @@ class SettingsViewModel extends DerivedViewModel {
   String cloudModel = '';
 
   Future<CloudAiStatus> cloudStatus() async {
-    if (!syncReady) return CloudAiStatus.needSync;
+    if (!_sync.aiAvailable) return CloudAiStatus.needSync;
     if (!online) return CloudAiStatus.offline;
     try {
       final r = await _sync.aiStatus();

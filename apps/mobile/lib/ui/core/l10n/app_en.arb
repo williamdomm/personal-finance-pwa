@@ -466,5 +466,28 @@
   "seedCInterest": "Interest",
   "seedCOtherIncome": "Other income",
   "seedWCash": "Cash",
-  "seedWBank": "Bank"
+  "seedWBank": "Bank",
+  "syncProviderGoogle": "Google account",
+  "syncProviderSheet": "Own Google Sheet",
+  "googleSignIn": "Sign in with Google",
+  "googleSignedIn": "Signed in as {email}",
+  "@googleSignedIn": {
+    "placeholders": {
+      "email": {
+        "type": "String"
+      }
+    }
+  },
+  "googleSignOut": "Sign out",
+  "googleHint": "Your data syncs to your Google account and only you can read it. The app keeps working offline; changes sync when you are online.",
+  "googleFailed": "Google sign-in failed: {e}",
+  "@googleFailed": {
+    "placeholders": {
+      "e": {
+        "type": "String"
+      }
+    }
+  },
+  "googleSignedOut": "Signed out – your data is still on this device",
+  "sheetHint": "For advanced users: sync to a Google Sheet you own through your own Apps Script (see the setup guide)."
 }

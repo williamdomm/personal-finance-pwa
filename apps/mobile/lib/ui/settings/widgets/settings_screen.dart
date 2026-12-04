@@ -203,11 +203,45 @@ class _SyncState extends State<_Sync> {
     }
   }
 
+  Future<void> _google() async {
+    final vm = context.read<SettingsViewModel>();
+    final l = context.l;
+    if (!vm.online) return showToast(l.setNeedOnline, error: true);
+    setState(() => _busy = true);
+    try {
+      if (await vm.connectGoogle()) showToast(l.setConnected);
+    } catch (e) {
+      showToast(l.googleFailed(syncErrorText(l, e)), error: true);
+    } finally {
+      if (mounted) setState(() => _busy = false);
+    }
+  }
+
+  Future<void> _syncNow() async {
+    final vm = context.read<SettingsViewModel>();
+    final l = context.l;
+    try {
+      final n = await vm.syncNow();
+      showToast(n > 0 ? l.syncDoneN(n) : l.syncDone);
+    } catch (e) {
+      showToast(l.syncErrorX(syncErrorText(l, e)), error: true);
+    }
+  }
+
+  Widget _spinner() => const SizedBox(width: 18, height: 18, child: CircularProgressIndicator(strokeWidth: 2));
+
   @override
   Widget build(BuildContext context) {
     final vm = context.watch<SettingsViewModel>();
     final l = context.l, fin = context.fin;
+    final google = vm.syncProvider == SyncProvider.firebase;
     return _Section(title: l.setSync, children: [
+      Segmented<SyncProvider>(
+        items: [(SyncProvider.firebase, l.syncProviderGoogle), (SyncProvider.sheets, l.syncProviderSheet)],
+        value: vm.syncProvider,
+        onChanged: vm.setSyncProvider,
+      ),
+      const SizedBox(height: 12),
       Text(vm.syncReady ? l.syncInfo(_ago(l, vm.lastSync), vm.pending) : l.syncNotConnected, style: context.text.bodySmall),
       if (vm.syncError.isNotEmpty)
         Container(
@@ -216,36 +250,54 @@ class _SyncState extends State<_Sync> {
           decoration: BoxDecoration(color: fin.expenseSoft, borderRadius: BorderRadius.circular(12)),
           child: Text(vm.syncError, style: TextStyle(color: fin.expense, fontWeight: FontWeight.w600)),
         ),
-      FieldLabel(l.setUrl),
-      TextField(controller: _url, autocorrect: false, keyboardType: TextInputType.url, decoration: const InputDecoration(hintText: 'https://script.google.com/macros/s/…/exec')),
-      FieldLabel(l.setKey),
-      TextField(controller: _key, autocorrect: false, decoration: InputDecoration(hintText: l.setKeyPh)),
-      Padding(padding: const EdgeInsets.only(top: 6), child: Text(l.setSyncHint, style: context.text.bodySmall)),
-      const SizedBox(height: 14),
-      Row(children: [
-        Expanded(
-          child: OutlinedButton(
-            onPressed: _busy ? null : _connect,
-            child: _busy ? const SizedBox(width: 18, height: 18, child: CircularProgressIndicator(strokeWidth: 2)) : Text(l.setConnect),
+      if (google) ...[
+        Padding(padding: const EdgeInsets.only(top: 10), child: Text(l.googleHint, style: context.text.bodySmall)),
+        const SizedBox(height: 14),
+        if (!vm.signedIn)
+          FilledButton.icon(
+            onPressed: _busy ? null : _google,
+            icon: _busy ? _spinner() : const Icon(Icons.account_circle_outlined),
+            label: Text(l.googleSignIn),
+          )
+        else ...[
+          Container(
+            padding: const EdgeInsets.all(12),
+            decoration: BoxDecoration(color: fin.card2, borderRadius: BorderRadius.circular(14)),
+            child: Row(children: [
+              Icon(Icons.verified_user_outlined, color: fin.income),
+              const SizedBox(width: 10),
+              Expanded(child: Text(l.googleSignedIn(vm.accountEmail), style: const TextStyle(fontWeight: FontWeight.w600))),
+            ]),
           ),
-        ),
-        const SizedBox(width: 8),
-        Expanded(
-          child: FilledButton(
-            onPressed: !vm.syncReady
-                ? null
-                : () async {
-                    try {
-                      final n = await vm.syncNow();
-                      showToast(n > 0 ? l.syncDoneN(n) : l.syncDone);
-                    } catch (e) {
-                      showToast(l.syncErrorX(syncErrorText(l, e)), error: true);
-                    }
-                  },
-            child: Text(l.setSyncNow),
-          ),
-        ),
-      ]),
+          const SizedBox(height: 12),
+          Row(children: [
+            Expanded(
+              child: OutlinedButton(
+                onPressed: () async {
+                  await vm.disconnect();
+                  showToast(l.googleSignedOut);
+                },
+                child: Text(l.googleSignOut),
+              ),
+            ),
+            const SizedBox(width: 8),
+            Expanded(child: FilledButton(onPressed: _syncNow, child: Text(l.setSyncNow))),
+          ]),
+        ],
+      ] else ...[
+        Padding(padding: const EdgeInsets.only(top: 10), child: Text(l.sheetHint, style: context.text.bodySmall)),
+        FieldLabel(l.setUrl),
+        TextField(controller: _url, autocorrect: false, keyboardType: TextInputType.url, decoration: const InputDecoration(hintText: 'https://script.google.com/macros/s/…/exec')),
+        FieldLabel(l.setKey),
+        TextField(controller: _key, autocorrect: false, decoration: InputDecoration(hintText: l.setKeyPh)),
+        Padding(padding: const EdgeInsets.only(top: 6), child: Text(l.setSyncHint, style: context.text.bodySmall)),
+        const SizedBox(height: 14),
+        Row(children: [
+          Expanded(child: OutlinedButton(onPressed: _busy ? null : _connect, child: _busy ? _spinner() : Text(l.setConnect))),
+          const SizedBox(width: 8),
+          Expanded(child: FilledButton(onPressed: !vm.syncReady ? null : _syncNow, child: Text(l.setSyncNow))),
+        ]),
+      ],
     ]);
   }
 }

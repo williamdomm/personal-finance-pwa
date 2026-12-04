@@ -25,6 +25,18 @@ jobs:
           channel: stable
           flutter-version-file: apps/mobile/pubspec.yaml
           cache: true
+      - name: Firebase config from repository secrets
+        env:
+          FIREBASE_OPTIONS_DART: ${{ secrets.FIREBASE_OPTIONS_DART }}
+          GOOGLE_SERVICES_JSON: ${{ secrets.GOOGLE_SERVICES_JSON }}
+        run: |
+          if [ -z "$FIREBASE_OPTIONS_DART" ] || [ -z "$GOOGLE_SERVICES_JSON" ]; then
+            echo "::error::Add the FIREBASE_OPTIONS_DART and GOOGLE_SERVICES_JSON repository secrets (base64 of the FlutterFire files, see CLAUDE.md)"
+            exit 1
+          fi
+          echo "$FIREBASE_OPTIONS_DART" | base64 -d > apps/mobile/lib/config/firebase_options.dart
+          echo "$GOOGLE_SERVICES_JSON" | base64 -d > apps/mobile/android/app/google-services.json
+
       - name: Get packages (pub workspace)
         run: flutter pub get
       - name: Generate code (drift, freezed, l10n)

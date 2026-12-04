@@ -4,6 +4,9 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
+/// Where the ledger syncs: the user's Google account (Firestore) or their own Apps Script + Sheet.
+enum SyncProvider { firebase, sheets }
+
 /// `auto` = dark from 18:00 to 06:00 (FR-091).
 enum ThemePref { auto, light, dark }
 
@@ -69,6 +72,11 @@ class SettingsRepository extends ChangeNotifier {
   /// `quick` | `manual` – last used mode of the add sheet (FR-010).
   String get addMode => _prefs.getString('quickMode') ?? 'quick';
   Future<void> setAddMode(String v) => _set('quickMode', v);
+
+  /// Defaults to the Sheet when one is already connected (v1 users), else the Google account.
+  SyncProvider get syncProvider =>
+      SyncProvider.values.asNameMap()[_prefs.getString('syncProvider')] ?? (syncReady ? SyncProvider.sheets : SyncProvider.firebase);
+  Future<void> setSyncProvider(SyncProvider p) => _set('syncProvider', p.name);
 
   String get syncUrl => _syncUrl;
   String get syncKey => _syncKey;

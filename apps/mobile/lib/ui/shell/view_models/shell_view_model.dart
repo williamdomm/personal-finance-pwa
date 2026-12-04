@@ -44,7 +44,7 @@ class ShellViewModel extends DerivedViewModel {
 
   SyncState get syncState => _sync.state;
   int get pending => _sync.pending;
-  bool get syncReady => _settings.syncReady;
+  bool get syncReady => _sync.ready;
 
   bool get bubbleEnabled => _settings.bubbleEnabled;
   BubblePos get bubblePos => _settings.bubblePos;

@@ -45,7 +45,7 @@ class TransactionsViewModel extends DerivedViewModel {
     try {
       final useCase = ParseQuickAddUseCase(
         onDevice: _ai.generate,
-        online: () => _settings.syncReady && _sync.online
+        online: () => _sync.aiAvailable && _sync.online
             ? (prompt) => _api.ai(_settings.syncUrl, _settings.syncKey, prompt)
             : null,
       );

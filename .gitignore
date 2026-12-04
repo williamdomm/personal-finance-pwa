@@ -15,3 +15,15 @@ meta/sad/
 # Dart / Flutter workspace
 .dart_tool/
 build/
+
+# Service-account / admin credentials must never be committed (kept in ~/.config/personal-finance/)
+*-admin.json
+*service-account*.json
+
+# Flutter pub get at the workspace root regenerates this inside the v1 Capacitor project
+android/app/src/main/java/io/flutter/
+
+# Firebase client config: contains API keys blocked by the secret-scanning policy.
+# Local copies come from `flutterfire configure`; CI writes them from GitHub secrets.
+apps/mobile/lib/config/firebase_options.dart
+apps/mobile/android/app/google-services.json
