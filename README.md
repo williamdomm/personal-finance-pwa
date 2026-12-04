@@ -68,7 +68,7 @@ flowchart LR
   subgraph firebase["☁️ Backend – Firebase (optional, after Google sign-in)"]
     auth["Authentication<br/>Google sign-in"]
     fs[("Firestore<br/>users/{uid}/…")]
-    ai["AI Logic<br/>Gemini"]
+    ai["Python Cloud Function<br/>parse_quick_add → Gemini"]
   end
 
   user -- "add · review · analyse" --> app
@@ -92,7 +92,7 @@ All data is written on the phone first, and the app is fully usable as a guest. 
 ```
 apps/mobile/             v2 Flutter app (MVVM: ui / domain / data)
 packages/                Shared Dart packages: vn_finance_parser, bank_notifications, on_device_ai
-backend/firebase/        Firebase backend: Firestore security rules, indexes, emulator tests
+backend/firebase/        Firebase backend: Firestore rules + tests, Cloud Functions in Python (functions/)
 web/                     The v1 app (plain HTML/CSS/JS, no build step); also served as the live demo
   index.html, style.css, app.js
   sw.js                  Service worker: stores the app on the device for offline use
@@ -145,7 +145,7 @@ The APK is signed with a key committed to the repo (`apps/mobile/android/app/sid
 Quick add first tries the offline parser. If the sentence is long or unclear, it asks AI, in this order:
 
 1. **Gemini Nano** on the phone (via the ML Kit GenAI Prompt API, `packages/on_device_ai`). It works offline, but only on [supported devices](https://developers.google.com/ml-kit/genai#prompt-device). The model may need a one-time download (Settings → AI quick add).
-2. **Gemini** online through Firebase AI Logic, for signed-in users. The app only sends the sentence plus your category and wallet names.
+2. Only if that gives nothing: the backend function `parse_quick_add` (Python, Gemini on Vertex AI), for signed-in users, 50 times a day. The app only sends the sentence plus your category and wallet names.
 
 ## Updating the app
 
@@ -158,13 +158,18 @@ After a new version is deployed, users who open the app while online see *"A new
 
 ## Backend (Firebase)
 
-`backend/firebase/` is the backend. Today it is Firestore security rules (each user can only read and write `users/{their uid}/…`, records must match their table's fields, nothing is hard-deleted) with tests that run on the Firestore emulator. Cloud Functions will be added there for groups and split bills.
+`backend/firebase/` is the backend:
+
+- **Firestore security rules**: each user can only read and write `users/{their uid}/…`, records must match their table's fields, nothing is hard-deleted. Tested on the Firestore emulator.
+- **Cloud Functions in Python** (`functions/`): `parse_quick_add` for AI quick add; groups and split bills come next.
 
 ```bash
 cd backend/firebase && npm ci && npm test   # rule tests on the emulator (needs Java 21)
+cd functions && uv venv -p 3.12 venv && VIRTUAL_ENV=$PWD/venv uv pip install -r requirements-dev.txt
+venv/bin/ruff check . && venv/bin/pytest -q # Python functions
 ```
 
-A merge into `main` that changes `backend/firebase/**` runs the tests and deploys the rules (`.github/workflows/firebase.yml`). The deploy is keyless: GitHub's OIDC token is exchanged through Workload Identity Federation for a short-lived token of a service account that can only manage rules and indexes.
+A merge into `main` that changes `backend/firebase/**` runs the tests and deploys the rules and functions (`.github/workflows/firebase.yml`). The deploy is keyless: GitHub's OIDC token is exchanged through Workload Identity Federation for a short-lived token of a dedicated deployer service account.
 
 ## How sync works
 
