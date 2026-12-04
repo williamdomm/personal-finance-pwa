@@ -113,6 +113,7 @@ class _QuickSheetState extends State<_QuickSheet> {
     final drafts = await vm.parse(text, displayNameResolver(context, vm.ledger));
     if (!mounted || !host.mounted) return;
     Navigator.of(context).pop();
+    if (vm.quotaReached(drafts)) showToast(l.aiQuota);
     if (drafts.items.isEmpty) {
       showToast(l.qNoAmount, error: true);
       await openTxForm(host, draft: Transaction(id: '', type: EntryType.expense, amount: 0, walletId: vm.defaultWallet, date: widget.date ?? todayIso(), note: text, createdAt: '', updatedAt: 0));

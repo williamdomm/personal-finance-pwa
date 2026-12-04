@@ -1,7 +1,8 @@
-# Deploys Firestore security rules and indexes (backend/firebase) when they change on main.
+# Tests, then deploys the Firebase backend (backend/firebase: Firestore rules + indexes, Python Cloud Functions)
+# when it changes on main.
 # Keyless: GitHub's OIDC token is exchanged for a short-lived Google token through Workload
 # Identity Federation (pool "github", provider "github-actions"), which only accepts this
-# repository on refs/heads/main, and impersonates github-deployer (rules + indexes only).
+# repository on refs/heads/main, and impersonates github-deployer (rules, indexes, functions).
 name: Deploy Firebase
 
 on:
@@ -32,10 +33,37 @@ jobs:
           workload_identity_provider: projects/536606703664/locations/global/workloadIdentityPools/github/providers/github-actions
           service_account: github-deployer@personal-finance-2b338.iam.gserviceaccount.com
 
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 21
+
       - uses: actions/setup-node@v4
         with:
           node-version: 22
+          cache: npm
+          cache-dependency-path: backend/firebase/package-lock.json
 
-      - name: Deploy Firestore rules and indexes
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+
+      - name: Install
         working-directory: backend/firebase
-        run: npx -y firebase-tools@latest deploy --only firestore --project personal-finance-2b338 --non-interactive
+        run: |
+          npm ci
+          python -m venv functions/venv
+          functions/venv/bin/pip install -q -r functions/requirements-dev.txt
+
+      - name: Functions lint and unit tests
+        working-directory: backend/firebase/functions
+        run: venv/bin/ruff check . && venv/bin/ruff format --check . && venv/bin/pytest -q
+
+      - name: Security-rule tests (Firestore emulator)
+        working-directory: backend/firebase
+        run: npm test
+
+      - name: Deploy rules, indexes and functions
+        working-directory: backend/firebase
+        # --force: accept the default cleanup policy for old function images without a prompt.
+        run: npx firebase deploy --only firestore,functions --project personal-finance-2b338 --non-interactive --force

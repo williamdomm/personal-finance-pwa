@@ -1,0 +1,68 @@
+// Security-rule tests against the Firestore emulator (npm test).
+import { readFileSync } from 'node:fs';
+import { after, before, beforeEach, describe, test } from 'node:test';
+import { assertFails, assertSucceeds, initializeTestEnvironment } from '@firebase/rules-unit-testing';
+import { doc, getDoc, setDoc, deleteDoc, serverTimestamp } from 'firebase/firestore';
+
+let env;
+
+before(async () => {
+  env = await initializeTestEnvironment({
+    projectId: 'demo-personal-finance',
+    firestore: { rules: readFileSync(new URL('../firestore.rules', import.meta.url), 'utf8') },
+  });
+});
+after(() => env.cleanup());
+beforeEach(() => env.clearFirestore());
+
+const tx = (over = {}) => ({
+  id: 't1', type: 'expense', amount: 45000, categoryId: 'c_food', walletId: 'w_bank', toWalletId: '',
+  date: '2026-12-04', note: 'phở', createdAt: '2026-12-04T08:00:00Z', updatedAt: 1, deleted: 0,
+  syncedAt: serverTimestamp(), ...over,
+});
+
+describe('users/{uid}', () => {
+  test('owner can write and read a valid record', async () => {
+    const db = env.authenticatedContext('alice').firestore();
+    await assertSucceeds(setDoc(doc(db, 'users/alice/transactions/t1'), tx()));
+    await assertSucceeds(getDoc(doc(db, 'users/alice/transactions/t1')));
+  });
+
+  test('other users and guests cannot read or write', async () => {
+    await env.withSecurityRulesDisabled((c) => setDoc(doc(c.firestore(), 'users/alice/transactions/t1'), tx()));
+    const bob = env.authenticatedContext('bob').firestore();
+    const guest = env.unauthenticatedContext().firestore();
+    await assertFails(getDoc(doc(bob, 'users/alice/transactions/t1')));
+    await assertFails(setDoc(doc(bob, 'users/alice/transactions/t2'), tx({ id: 't2' })));
+    await assertFails(getDoc(doc(guest, 'users/alice/transactions/t1')));
+  });
+
+  test('records must match their document id, table schema and carry the server time', async () => {
+    const db = env.authenticatedContext('alice').firestore();
+    await assertFails(setDoc(doc(db, 'users/alice/transactions/t1'), tx({ id: 'other' })));
+    await assertFails(setDoc(doc(db, 'users/alice/transactions/t1'), tx({ extra: true })));
+    await assertFails(setDoc(doc(db, 'users/alice/transactions/t1'), tx({ type: 'gift' })));
+    await assertFails(setDoc(doc(db, 'users/alice/transactions/t1'), tx({ syncedAt: new Date(0) })));
+    await assertFails(setDoc(doc(db, 'users/alice/unknown/x1'), { id: 'x1', updatedAt: 1, deleted: 0, syncedAt: serverTimestamp() }));
+  });
+
+  test('wallets, categories and budgets are accepted', async () => {
+    const db = env.authenticatedContext('alice').firestore();
+    const base = { updatedAt: 1, deleted: 0, syncedAt: serverTimestamp() };
+    await assertSucceeds(setDoc(doc(db, 'users/alice/wallets/w_bank'), { id: 'w_bank', name: 'Bank', initial: 0, icon: '🏦', ...base }));
+    await assertSucceeds(setDoc(doc(db, 'users/alice/categories/c_food'), { id: 'c_food', name: 'Food', type: 'expense', icon: '🍜', color: '#f00', ...base }));
+    await assertSucceeds(setDoc(doc(db, 'users/alice/budgets/b1'), { id: 'b1', categoryId: 'c_food', limit: 3000000, ...base }));
+  });
+
+  test('records are never hard-deleted', async () => {
+    const db = env.authenticatedContext('alice').firestore();
+    await assertSucceeds(setDoc(doc(db, 'users/alice/transactions/t1'), tx()));
+    await assertFails(deleteDoc(doc(db, 'users/alice/transactions/t1')));
+  });
+
+  test('server-only collections are closed to clients', async () => {
+    const db = env.authenticatedContext('alice').firestore();
+    await assertFails(getDoc(doc(db, 'ai_usage/alice')));
+    await assertFails(setDoc(doc(db, 'ai_usage/alice'), { day: '2026-12-04', count: 0 }));
+  });
+});

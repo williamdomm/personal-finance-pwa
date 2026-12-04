@@ -3,7 +3,6 @@ import 'package:vn_finance_parser/vn_finance_parser.dart';
 import '../../../data/repositories/inbox_repository.dart';
 import '../../../data/repositories/ledger_repository.dart';
 import '../../../data/repositories/settings_repository.dart';
-import '../../../data/repositories/sync_repository.dart';
 import '../../../domain/models/ledger.dart';
 import '../../../utils/dates.dart';
 import '../../core/view_model.dart';
@@ -13,13 +12,12 @@ enum ActivityView { list, calendar }
 enum InsightsView { reports, budgets }
 
 /// App-wide UI state: selected month (shared by Home, Activity, Insights – FR-045),
-/// sub-views, sync status and the floating bubble.
+/// sub-views and the floating bubble.
 class ShellViewModel extends DerivedViewModel {
-  ShellViewModel(this._ledger, this._settings, this._sync, this._inbox) : super([_ledger, _settings, _sync, _inbox]);
+  ShellViewModel(this._ledger, this._settings, this._inbox) : super([_ledger, _settings, _inbox]);
 
   final LedgerRepository _ledger;
   final SettingsRepository _settings;
-  final SyncRepository _sync;
   final InboxRepository _inbox;
 
   String _month = thisMonth();
@@ -41,10 +39,6 @@ class ShellViewModel extends DerivedViewModel {
     if (_selectedDay.startsWith(_month)) return _selectedDay;
     return thisMonth() == _month ? todayIso() : '$_month-01';
   }
-
-  SyncState get syncState => _sync.state;
-  int get pending => _sync.pending;
-  bool get syncReady => _sync.ready;
 
   bool get bubbleEnabled => _settings.bubbleEnabled;
   BubblePos get bubblePos => _settings.bubblePos;
@@ -86,5 +80,4 @@ class ShellViewModel extends DerivedViewModel {
   /// Date for "add" while the calendar is shown: the selected day (FR-052).
   String? addDate(bool onCalendar) => onCalendar ? selectedDay : null;
 
-  Future<int> syncNow() => _sync.sync(manual: true);
 }

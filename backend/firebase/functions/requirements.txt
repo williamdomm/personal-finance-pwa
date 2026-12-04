@@ -1,0 +1,5 @@
+# Runtime dependencies of the Cloud Functions (installed into venv/ before `firebase deploy`).
+firebase-functions>=0.4.2
+firebase-admin>=6.6.0
+google-genai>=1.20.0
+google-cloud-billing>=1.14.0

@@ -11,16 +11,16 @@ import '../../../data/repositories/auth_repository.dart';
 import '../../../data/repositories/ledger_repository.dart';
 import '../../../data/repositories/settings_repository.dart';
 import '../../../data/repositories/sync_repository.dart';
+import '../../../data/services/ai/cloud_ai_service.dart';
 import '../../../data/services/ai/on_device_ai_service.dart';
 import '../../../data/services/notifications/bank_notification_service.dart';
-import '../../../data/services/sync_api/sync_api_client.dart';
 import '../../../domain/models/ledger.dart';
 import '../../../domain/models/records.dart';
 import '../../../utils/dates.dart';
 import '../../core/view_model.dart';
 
-/// Status of online AI through the user's Apps Script.
-enum CloudAiStatus { checking, needSync, offline, ready, needKey, updateScript }
+/// Status of online AI (backend function parse_quick_add).
+enum CloudAiStatus { needSignIn, offline, ready }
 
 enum WalletError { name, duplicate, inUse }
 
@@ -55,43 +55,37 @@ class SettingsViewModel extends DerivedViewModel {
     await _settings.setBubbleEnabled(true);
   }
 
-  /* ---------- Sync ---------- */
-  String get syncUrl => _settings.syncUrl;
-  String get syncKey => _settings.syncKey;
-  bool get syncReady => _sync.ready;
-  SyncProvider get syncProvider => _settings.syncProvider;
-  Future<void> setSyncProvider(SyncProvider p) => _settings.setSyncProvider(p);
+  /* ---------- Account & sync ---------- */
   bool get signedIn => _auth.signedIn;
   String get accountEmail => _auth.email;
-
-  /// Google account sync; false when the user cancelled the account picker.
-  Future<bool> connectGoogle() => _sync.connectGoogle();
+  String get accountName => _auth.name;
   int get lastSync => _sync.lastSync;
   int get pending => _sync.pending;
   String get syncError => _sync.lastError;
   bool get online => _sync.online;
 
-  Future<void> connect(String url, String key) => _sync.connect(url, key);
-  Future<void> disconnect() => _sync.disconnect();
+  /// False when the user cancelled the account picker.
+  Future<bool> signIn() => _sync.signIn();
+  Future<void> signOut({required bool keepData}) => _sync.signOut(keepData: keepData);
   Future<int> syncNow() => _sync.sync(manual: true);
+
+  /// Last Apps Script URL / key used (v1), to pre-fill the one-time Sheet import.
+  String get sheetUrl => _settings.syncUrl;
+  String get sheetKey => _settings.syncKey;
+  Future<int> importFromSheet(String url, String key) => _sync.importFromSheet(url, key);
 
   /* ---------- AI ---------- */
   bool get aiEnabled => _settings.aiEnabled;
   Future<void> setAiEnabled(bool v) => _settings.setAiEnabled(v);
   Future<AiModelStatus> onDeviceStatus() => _ai.status();
   Future<void> downloadModel() => _ai.download();
-  String cloudModel = '';
+  String get cloudModel => CloudAiService.model;
 
-  Future<CloudAiStatus> cloudStatus() async {
-    if (!_sync.aiAvailable) return CloudAiStatus.needSync;
+  /// Online AI is a backend function: available to signed-in users with a connection.
+  CloudAiStatus cloudStatus() {
+    if (!signedIn) return CloudAiStatus.needSignIn;
     if (!online) return CloudAiStatus.offline;
-    try {
-      final r = await _sync.aiStatus();
-      cloudModel = '${r['model'] ?? ''}';
-      return r['configured'] == true ? CloudAiStatus.ready : CloudAiStatus.needKey;
-    } on SyncApiException {
-      return CloudAiStatus.updateScript;
-    }
+    return CloudAiStatus.ready;
   }
 
   /* ---------- Bank notifications ---------- */

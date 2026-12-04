@@ -60,3 +60,41 @@ jobs:
           node-version: 22
       - name: v1 parser tests (web demo)
         run: node --test tests/*.test.js
+
+  firebase-rules:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: backend/firebase
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 21
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: backend/firebase/package-lock.json
+      - run: npm ci
+      - name: Security-rule tests (Firestore emulator)
+        run: npm test
+
+  functions-python:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: backend/firebase/functions
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+          cache: pip
+          cache-dependency-path: backend/firebase/functions/requirements*.txt
+      - run: pip install -r requirements-dev.txt
+      - name: Lint
+        run: ruff check . && ruff format --check .
+      - name: Unit tests
+        run: pytest -q

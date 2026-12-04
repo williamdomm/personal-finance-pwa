@@ -4,8 +4,8 @@ import '../../../data/repositories/inbox_repository.dart';
 import '../../../data/repositories/ledger_repository.dart';
 import '../../../data/repositories/settings_repository.dart';
 import '../../../data/repositories/sync_repository.dart';
+import '../../../data/services/ai/cloud_ai_service.dart';
 import '../../../data/services/ai/on_device_ai_service.dart';
-import '../../../data/services/sync_api/sync_api_client.dart';
 import '../../../domain/models/ledger.dart';
 import '../../../domain/models/records.dart';
 import '../../../domain/use_cases/parse_quick_add.dart';
@@ -17,14 +17,14 @@ enum TxFormError { amount, category, sameWallet, date }
 
 /// Adding, editing, repeating and deleting transactions; quick-add parsing (FR-001–FR-018).
 class TransactionsViewModel extends DerivedViewModel {
-  TransactionsViewModel(this._ledger, this._settings, this._inbox, this._sync, this._api, this._ai)
+  TransactionsViewModel(this._ledger, this._settings, this._inbox, this._sync, this._cloudAi, this._ai)
       : super([_ledger, _settings]);
 
   final LedgerRepository _ledger;
   final SettingsRepository _settings;
   final InboxRepository _inbox;
   final SyncRepository _sync;
-  final SyncApiClient _api;
+  final CloudAiService _cloudAi;
   final OnDeviceAiService _ai;
 
   bool _parsing = false;
@@ -45,9 +45,8 @@ class TransactionsViewModel extends DerivedViewModel {
     try {
       final useCase = ParseQuickAddUseCase(
         onDevice: _ai.generate,
-        online: () => _sync.aiAvailable && _sync.online
-            ? (prompt) => _api.ai(_settings.syncUrl, _settings.syncKey, prompt)
-            : null,
+        // Online AI runs on the backend and needs a signed-in user.
+        online: () => _sync.ready && _sync.online ? _cloudAi.parseQuickAdd : null,
       );
       return await useCase(
         text,
@@ -61,6 +60,9 @@ class TransactionsViewModel extends DerivedViewModel {
       notifyListeners();
     }
   }
+
+  /// True when the online step was skipped because today's limit is used up.
+  bool quotaReached(QuickDrafts d) => d.onlineError is CloudAiException && (d.onlineError! as CloudAiException).kind == CloudAiError.quota;
 
   /// First offline draft of a sentence, used when switching from Quick to Manual.
   Transaction? firstOfflineDraft(String text, String Function(String id) displayName) {

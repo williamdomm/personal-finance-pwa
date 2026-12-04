@@ -1,5 +1,5 @@
+import 'package:firebase_core/firebase_core.dart' show FirebaseException;
 import 'package:material_ui/material_ui.dart';
-import 'package:go_router/go_router.dart';
 import 'package:provider/provider.dart';
 
 import '../../../data/repositories/sync_repository.dart';
@@ -20,10 +20,13 @@ String syncErrorText(AppLocalizations l, Object e) {
       SyncErrorKind.server => e.detail.isEmpty ? l.syncUnknown : e.detail,
     };
   }
+  if (e is SyncOfflineException) return l.setNeedOnline;
+  if (e is FirebaseException) return e.message ?? e.code;
   return '$e';
 }
 
-/// Title, optional subtitle, sync pill and (optionally) the month switcher.
+/// Title, optional subtitle and (optionally) the month switcher. Sync runs on its own (FR-082);
+/// its details are in Settings → Account.
 class PageHeader extends StatelessWidget {
   const PageHeader({super.key, required this.title, this.subtitle, this.showMonth = true});
   final String title;
@@ -44,7 +47,6 @@ class PageHeader extends StatelessWidget {
               Text(title, style: context.text.headlineSmall?.copyWith(fontSize: 28)),
             ]),
           ),
-          const _SyncPill(),
         ]),
         if (showMonth)
           Padding(
@@ -146,50 +148,5 @@ class PageHeader extends StatelessWidget {
         ]);
       });
     });
-  }
-}
-
-/// Always-visible sync status (FR-082); tap = sync now, or open Settings when not set up.
-class _SyncPill extends StatelessWidget {
-  const _SyncPill();
-
-  @override
-  Widget build(BuildContext context) {
-    final vm = context.watch<ShellViewModel>();
-    final l = context.l, fin = context.fin;
-    final (text, color) = switch (vm.syncState) {
-      SyncState.localOnly => (l.syncLocal, fin.muted),
-      SyncState.syncing => (l.syncBusy, context.colors.primary),
-      SyncState.offline => (vm.pending > 0 ? l.syncOfflineN(vm.pending) : l.syncOffline, vm.pending > 0 ? fin.warning : fin.muted),
-      SyncState.error => (l.syncError, fin.expense),
-      SyncState.pending => (l.syncPending(vm.pending), fin.warning),
-      SyncState.synced => (l.syncOk, fin.income),
-    };
-    return Material(
-      color: context.colors.surfaceContainerLowest,
-      shape: const StadiumBorder(),
-      child: InkWell(
-        customBorder: const StadiumBorder(),
-        onTap: () async {
-          if (!vm.syncReady) return context.go('/settings');
-          try {
-            final n = await vm.syncNow();
-            showToast(n > 0 ? l.syncDoneN(n) : l.syncDone);
-          } catch (e) {
-            showToast(l.syncErrorX(syncErrorText(l, e)), error: true);
-          }
-        },
-        child: Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 9),
-          child: Row(mainAxisSize: MainAxisSize.min, children: [
-            vm.syncState == SyncState.syncing
-                ? SizedBox(width: 10, height: 10, child: CircularProgressIndicator(strokeWidth: 2, color: color))
-                : Container(width: 8, height: 8, decoration: BoxDecoration(color: color, shape: BoxShape.circle)),
-            const SizedBox(width: 8),
-            Text(text, style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 13)),
-          ]),
-        ),
-      ),
-    );
   }
 }
