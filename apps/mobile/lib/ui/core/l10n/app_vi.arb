@@ -255,5 +255,14 @@
   "seedCInterest": "Tiền lãi",
   "seedCOtherIncome": "Thu khác",
   "seedWCash": "Tiền mặt",
-  "seedWBank": "Ngân hàng"
+  "seedWBank": "Ngân hàng",
+  "syncProviderGoogle": "Tài khoản Google",
+  "syncProviderSheet": "Google Sheet riêng",
+  "googleSignIn": "Đăng nhập bằng Google",
+  "googleSignedIn": "Đã đăng nhập: {email}",
+  "googleSignOut": "Đăng xuất",
+  "googleHint": "Dữ liệu được đồng bộ vào tài khoản Google của bạn và chỉ bạn đọc được. App vẫn chạy offline; khi có mạng sẽ tự đồng bộ.",
+  "googleFailed": "Đăng nhập Google thất bại: {e}",
+  "googleSignedOut": "Đã đăng xuất – dữ liệu vẫn còn trên máy",
+  "sheetHint": "Dành cho người dùng nâng cao: đồng bộ vào Google Sheet của bạn qua Apps Script tự cài (xem hướng dẫn cài đặt)."
 }

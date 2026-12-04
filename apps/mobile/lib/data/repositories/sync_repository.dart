@@ -1,26 +1,34 @@
 import 'dart:async';
 
+import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:connectivity_plus/connectivity_plus.dart';
 import 'package:flutter/widgets.dart';
 
 import '../services/database/app_database.dart';
+import '../services/firestore/firestore_backend.dart';
+import '../services/sync_api/apps_script_backend.dart';
 import '../services/sync_api/sync_api_client.dart';
+import '../services/sync_api/sync_backend.dart';
+import 'auth_repository.dart';
 import 'ledger_repository.dart';
 import 'settings_repository.dart';
 
 enum SyncState { localOnly, syncing, offline, error, pending, synced }
 
-/// Pushes dirty rows to the user's Google Sheet and pulls changes from other devices
-/// (FR-080–FR-083). Runs at launch, 3 s after a change, on resume, when the network
-/// comes back, and on demand. One sync at a time.
+/// Pushes dirty rows and pulls changes from other devices (FR-080–FR-083), through the backend
+/// chosen in Settings: the user's Google account (Firestore) or their Apps Script + Google Sheet.
+/// Runs at launch, 3 s after a change, on resume, when the network comes back, and on demand.
+/// One sync at a time; each backend keeps its own cursor.
 class SyncRepository extends ChangeNotifier with WidgetsBindingObserver {
-  SyncRepository(this._db, this._api, this._ledger, this._settings, [Connectivity? connectivity])
+  SyncRepository(this._db, this._api, this._ledger, this._settings, this._auth, this._firestore, [Connectivity? connectivity])
       : _connectivity = connectivity ?? Connectivity();
 
   final AppDatabase _db;
   final SyncApiClient _api;
   final LedgerRepository _ledger;
   final SettingsRepository _settings;
+  final AuthRepository _auth;
+  final FirebaseFirestore _firestore;
   final Connectivity _connectivity;
 
   bool _busy = false;
@@ -30,6 +38,7 @@ class SyncRepository extends ChangeNotifier with WidgetsBindingObserver {
   Timer? _timer;
   StreamSubscription<List<ConnectivityResult>>? _connSub;
   int _lastPending = 0;
+  String? _lastUid;
 
   bool get busy => _busy;
   bool get online => _online;
@@ -37,8 +46,16 @@ class SyncRepository extends ChangeNotifier with WidgetsBindingObserver {
   int get lastSync => _lastSync;
   int get pending => _ledger.ledger.pendingCount;
 
+  /// The active backend, or null when sync is not set up (local only).
+  SyncBackend? get backend => switch (_settings.syncProvider) {
+        SyncProvider.firebase => _auth.signedIn ? FirestoreBackend(_firestore, _auth.user!.uid) : null,
+        SyncProvider.sheets => _settings.syncReady ? AppsScriptBackend(_api, _settings.syncUrl, _settings.syncKey) : null,
+      };
+
+  bool get ready => backend != null;
+
   SyncState get state {
-    if (!_settings.syncReady) return SyncState.localOnly;
+    if (!ready) return SyncState.localOnly;
     if (_busy) return SyncState.syncing;
     if (!_online) return SyncState.offline;
     if (_lastError.isNotEmpty) return SyncState.error;
@@ -58,7 +75,10 @@ class SyncRepository extends ChangeNotifier with WidgetsBindingObserver {
     });
     WidgetsBinding.instance.addObserver(this);
     _lastPending = pending;
+    _lastUid = _auth.user?.uid;
     _ledger.addListener(_onLedgerChanged);
+    _auth.addListener(_onAuthChanged);
+    _settings.addListener(notifyListeners);
     unawaited(sync());
   }
 
@@ -69,6 +89,14 @@ class SyncRepository extends ChangeNotifier with WidgetsBindingObserver {
     notifyListeners();
   }
 
+  void _onAuthChanged() {
+    final uid = _auth.user?.uid;
+    if (uid != _lastUid) {
+      _lastUid = uid;
+      notifyListeners();
+    }
+  }
+
   @override
   void didChangeAppLifecycleState(AppLifecycleState state) {
     if (state == AppLifecycleState.resumed) sync();
@@ -76,12 +104,15 @@ class SyncRepository extends ChangeNotifier with WidgetsBindingObserver {
 
   void schedule([Duration delay = const Duration(seconds: 3)]) {
     _timer?.cancel();
-    if (_settings.syncReady && _online) _timer = Timer(delay, sync);
+    if (ready && _online) _timer = Timer(delay, sync);
   }
+
+  String _cursorKey(SyncBackend b) => b is FirestoreBackend ? 'cursor:firebase:${b.uid}' : 'serverTs';
 
   /// Runs one sync. Returns how many rows changed locally; throws only when [manual].
   Future<int> sync({bool manual = false}) async {
-    if (!_settings.syncReady || _busy) return 0;
+    final b = backend;
+    if (b == null || _busy) return 0;
     if (!_online) {
       if (manual) throw const SyncApiException(SyncErrorKind.unreachable);
       return 0;
@@ -89,12 +120,12 @@ class SyncRepository extends ChangeNotifier with WidgetsBindingObserver {
     _busy = true;
     notifyListeners();
     try {
-      final since = int.tryParse(await _db.getMeta('serverTs') ?? '') ?? 0;
+      final key = _cursorKey(b);
+      final since = int.tryParse(await _db.getMeta(key) ?? '') ?? 0;
       final sent = _ledger.dirtyChanges();
-      final res = await _api.sync(_settings.syncUrl, _settings.syncKey, since, sent);
-      final received = (res['changes'] as Map?)?.cast<String, Object?>() ?? const {};
-      final changed = await _ledger.applySyncResult(sent, received);
-      await _db.setMeta('serverTs', '${res['serverTs'] ?? since}');
+      final res = await b.sync(since, sent);
+      final changed = await _ledger.applySyncResult(sent, res.changes);
+      await _db.setMeta(key, '${res.cursor}');
       _lastSync = DateTime.now().millisecondsSinceEpoch;
       _lastError = '';
       await _db.setMeta('lastSync', '$_lastSync');
@@ -113,8 +144,8 @@ class SyncRepository extends ChangeNotifier with WidgetsBindingObserver {
     }
   }
 
-  /// Tests the connection, stores the credentials and syncs (FR-080). A different Sheet
-  /// starts from scratch: cursor reset and every row pushed.
+  /// Apps Script: tests the connection, stores the credentials and syncs (FR-080). A different
+  /// Sheet starts from scratch: cursor reset and every row pushed.
   Future<void> connect(String url, String key) async {
     await _api.ping(url, key);
     if (url != _settings.syncUrl) {
@@ -122,19 +153,38 @@ class SyncRepository extends ChangeNotifier with WidgetsBindingObserver {
       await _ledger.markAllDirty();
     }
     await _settings.setSync(url, key);
+    await _settings.setSyncProvider(SyncProvider.sheets);
     _lastError = '';
     await sync(manual: true);
   }
 
+  /// Google account: signs in, pushes everything on the first sync of this account, then syncs.
+  /// Returns false if the user cancelled.
+  Future<bool> connectGoogle() async {
+    if (!await _auth.signIn()) return false;
+    await _settings.setSyncProvider(SyncProvider.firebase);
+    final key = 'cursor:firebase:${_auth.user!.uid}';
+    if (await _db.getMeta(key) == null) await _ledger.markAllDirty();
+    _lastError = '';
+    await sync(manual: true);
+    return true;
+  }
+
   /// Stops syncing; local data stays (FR-083).
   Future<void> disconnect() async {
-    await _settings.setSync('', '');
-    await _db.setMeta('serverTs', '0');
+    if (_settings.syncProvider == SyncProvider.firebase) {
+      await _auth.signOut();
+    } else {
+      await _settings.setSync('', '');
+      await _db.setMeta('serverTs', '0');
+    }
     _lastError = '';
     _lastSync = 0;
     notifyListeners();
   }
 
+  /// Online AI (Gemini) currently runs through the Apps Script.
+  bool get aiAvailable => _settings.syncProvider == SyncProvider.sheets && _settings.syncReady;
   Future<Map<String, Object?>> aiStatus() => _api.aiStatus(_settings.syncUrl, _settings.syncKey);
 
   @override
@@ -143,6 +193,8 @@ class SyncRepository extends ChangeNotifier with WidgetsBindingObserver {
     _connSub?.cancel();
     WidgetsBinding.instance.removeObserver(this);
     _ledger.removeListener(_onLedgerChanged);
+    _auth.removeListener(_onAuthChanged);
+    _settings.removeListener(notifyListeners);
     super.dispose();
   }
 }
