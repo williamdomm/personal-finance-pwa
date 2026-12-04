@@ -13,14 +13,14 @@ class CloudAiException implements Exception {
 }
 
 /// Online step of quick add: the Python Cloud Function `parse_quick_add` (backend/firebase/functions).
-/// The server builds the prompt from the sentence and the category / wallet names, calls Gemini on
-/// Vertex AI, enforces sign-in and a daily limit, and returns `{items: [...], left: n}`.
+/// The server builds the prompt from the sentence and the category / wallet names, calls Gemini
+/// Flash-Lite, enforces sign-in and a daily limit, and returns `{items: [...], left: n}`.
 class CloudAiService {
   CloudAiService([FirebaseFunctions? functions])
       : _functions = functions ?? FirebaseFunctions.instanceFor(region: region);
 
   static const region = 'asia-southeast1';
-  static const model = 'Gemini 2.5 Flash-Lite';
+  static const model = 'Gemini Flash-Lite';
 
   final FirebaseFunctions _functions;
 
