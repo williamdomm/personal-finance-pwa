@@ -1,6 +1,6 @@
 import 'package:cloud_firestore/cloud_firestore.dart';
 
-import '../sync_api/sync_backend.dart';
+import 'sync_backend.dart';
 
 /// Firestore under the signed-in user: `users/{uid}/{table}/{id}`, one document per record in
 /// the same sync format as the Sheet, plus a server-assigned `syncedAt` used as the pull cursor.

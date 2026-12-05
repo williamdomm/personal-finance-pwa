@@ -3,7 +3,6 @@ import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
 
 import '../../../data/repositories/sync_repository.dart';
-import '../../../data/services/sync_api/sync_api_client.dart';
 import '../../../utils/dates.dart';
 import '../../core/l10n/l10n.dart';
 import '../../core/theme/app_theme.dart';
@@ -12,14 +11,6 @@ import '../view_models/shell_view_model.dart';
 
 /// Localised message for a sync failure.
 String syncErrorText(AppLocalizations l, Object e) {
-  if (e is SyncApiException) {
-    return switch (e.kind) {
-      SyncErrorKind.unreachable => l.syncUnreachable,
-      SyncErrorKind.timeout => l.syncTimeout,
-      SyncErrorKind.badData => l.syncBadData,
-      SyncErrorKind.server => e.detail.isEmpty ? l.syncUnknown : e.detail,
-    };
-  }
   if (e is SyncOfflineException) return l.setNeedOnline;
   if (e is FirebaseException) return e.message ?? e.code;
   return '$e';

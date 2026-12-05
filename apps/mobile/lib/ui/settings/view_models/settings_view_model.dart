@@ -69,11 +69,6 @@ class SettingsViewModel extends DerivedViewModel {
   Future<void> signOut({required bool keepData}) => _sync.signOut(keepData: keepData);
   Future<int> syncNow() => _sync.sync(manual: true);
 
-  /// Last Apps Script URL / key used (v1), to pre-fill the one-time Sheet import.
-  String get sheetUrl => _settings.syncUrl;
-  String get sheetKey => _settings.syncKey;
-  Future<int> importFromSheet(String url, String key) => _sync.importFromSheet(url, key);
-
   /* ---------- AI ---------- */
   bool get aiEnabled => _settings.aiEnabled;
   Future<void> setAiEnabled(bool v) => _settings.setAiEnabled(v);

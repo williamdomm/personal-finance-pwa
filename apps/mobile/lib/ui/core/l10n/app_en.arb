@@ -13,7 +13,6 @@
   "monthPrev": "Previous month",
   "monthNext": "Next month",
   "monthChoose": "Choose a month",
-  "syncNotConnected": "Not connected. Data is stored on this device only.",
   "syncInfo": "Last sync: {when} · Pending changes: {n}",
   "@syncInfo": {
     "placeholders": {
@@ -44,10 +43,6 @@
       }
     }
   },
-  "syncBadData": "The server did not return valid data. Check the URL and that \"Who has access\" is set to \"Anyone\".",
-  "syncTimeout": "The server timed out",
-  "syncUnreachable": "Could not reach the server",
-  "syncUnknown": "Unknown error",
   "timeNever": "never",
   "timeNow": "just now",
   "timeMin": "{n} min ago",
@@ -213,10 +208,6 @@
   "setBubble": "Floating quick-add button",
   "setBubbleHint": "Drag it anywhere – it sticks to the nearest edge and remembers its place. Tap to add, hold to speak.",
   "setBubbleReset": "Reset position",
-  "setSync": "☁️ Google Sheets sync",
-  "setUrl": "Web App URL (Apps Script)",
-  "setKey": "Sync key",
-  "setKeyPh": "Shown when you run the setup function",
   "setSyncNow": "🔄 Sync now",
   "setAi": "✨ AI quick add",
   "setAiOn": "Use AI for complex sentences",
@@ -265,8 +256,6 @@
   "setBackupHint": "Export a backup file to keep it safe, or to move to a new device without internet.",
   "setExport": "⬇️ Export",
   "setImport": "⬆️ Import",
-  "setBadUrl": "The URL must start with https://script.google.com/",
-  "setNeedKey": "Enter your sync key",
   "setNeedOnline": "You need to be online to connect the first time",
   "setWalletSaved": "Default wallet saved",
   "impBad": "This is not a backup file from this app",
@@ -478,9 +467,6 @@
   "signOutRemove": "Remove from this phone",
   "signOutRemoveHint": "Sign in again any time to get everything back.",
   "signOutRemoved": "Signed out – data removed from this phone",
-  "sheetImport": "Import from Google Sheet (v1)",
-  "sheetImportHint": "One-time copy of the data in the Google Sheet used by version 1 (Apps Script URL + sync key). Newer records on this phone are kept.",
-  "sheetImportBtn": "Import",
   "aiNeedSignIn": "Sign in with Google to use",
   "aiQuota": "Online AI limit reached for today – using the offline result",
   "grpTitle": "Groups & split bills",

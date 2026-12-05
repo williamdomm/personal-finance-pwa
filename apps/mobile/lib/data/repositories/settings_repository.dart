@@ -15,20 +15,17 @@ class BubblePos {
   static const initial = BubblePos(true, 0.62);
 }
 
-/// User preferences (shared_preferences). The URL and key of a v1 Apps Script are kept in
-/// secure storage (NFR-014) only to pre-fill the one-time Sheet import.
+/// User preferences (shared_preferences).
 class SettingsRepository extends ChangeNotifier {
   SettingsRepository(this._prefs, this._secure);
 
   final SharedPreferences _prefs;
   final FlutterSecureStorage _secure;
 
-  String _syncUrl = '';
-  String _syncKey = '';
-
+  /// Removes the Apps Script URL and key that earlier versions kept in secure storage.
   Future<void> load() async {
-    _syncUrl = await _secure.read(key: 'sync_url') ?? '';
-    _syncKey = await _secure.read(key: 'sync_key') ?? '';
+    await _secure.delete(key: 'sync_url');
+    await _secure.delete(key: 'sync_key');
   }
 
   /// `vi` | `en` | empty = follow the phone.
@@ -70,18 +67,6 @@ class SettingsRepository extends ChangeNotifier {
   /// `quick` | `manual` – last used mode of the add sheet (FR-010).
   String get addMode => _prefs.getString('quickMode') ?? 'quick';
   Future<void> setAddMode(String v) => _set('quickMode', v);
-
-  String get syncUrl => _syncUrl;
-  String get syncKey => _syncKey;
-  bool get syncReady => _syncUrl.isNotEmpty && _syncKey.isNotEmpty;
-
-  Future<void> setSync(String url, String key) async {
-    _syncUrl = url;
-    _syncKey = key;
-    await _secure.write(key: 'sync_url', value: url);
-    await _secure.write(key: 'sync_key', value: key);
-    notifyListeners();
-  }
 
   Future<void> _set(String k, String v) async {
     await _prefs.setString(k, v);
