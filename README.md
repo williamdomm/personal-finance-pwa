@@ -55,33 +55,58 @@ The Android app (v2) is written in **Flutter** (iOS later) with a **Firebase** b
 
 ## Architecture
 
+The Android app (Flutter) and the backend (Firebase) are separate. The app works fully offline and **without an account**; signing in with Google adds cloud sync and the features that need a server.
+
 ```mermaid
 flowchart LR
   user(["👤 User"])
   bank["🏦 Bank / e-wallet apps"]
-  subgraph phone["📱 Phone – works 100% offline"]
-    app["Personal Finance app<br/>v1: web app in Capacitor · v2: Flutter"]
-    parser["Offline parser<br/>bank messages · quick add"]
-    db[("Local database<br/>IndexedDB → SQLite")]
-    nano["On-device AI<br/>Gemini Nano / Apple FM"]
-  end
-  subgraph firebase["☁️ Backend – Firebase (optional, after Google sign-in)"]
-    auth["Authentication<br/>Google sign-in"]
-    fs[("Firestore<br/>users/{uid}/…")]
-    ai["Python Cloud Function<br/>parse_quick_add → Gemini"]
+
+  subgraph phone["📱 Android app – Flutter (apps/mobile)"]
+    ui["UI · MVVM<br/>Home · Activity · Insights · Settings · Groups"]
+    repo["Repositories<br/>ledger · sync · groups · inbox"]
+    db[("SQLite (drift)<br/>source of truth, offline")]
+    parser["vn_finance_parser<br/>bank messages · quick add"]
+    nano["Gemini Nano<br/>on-device AI"]
+    listener["bank_notifications<br/>NotificationListenerService"]
   end
 
-  user -- "add · review · analyse" --> app
-  bank -- "notifications (Android)" --> app
-  app --> parser
-  app <--> db
-  app -. "hard sentences" .-> nano
-  app -. "sign in" .-> auth
-  app <-. "sync" .-> fs
-  app -. "hard sentences" .-> ai
+  subgraph fb["☁️ Firebase – backend/firebase"]
+    auth["Authentication<br/>Google sign-in"]
+    fs[("Firestore · asia-southeast1<br/>users/{uid}/… · groups/{gid}/…")]
+    rules{{"Security rules<br/>owner / members only"}}
+    subgraph fn["Cloud Functions · Python · us-central1"]
+      quick["parse_quick_add"]
+      groups["groups<br/>create · join · add expense · settle up · leave"]
+      stop["stop_billing<br/>cost kill switch"]
+    end
+  end
+  gemini["Gemini API<br/>free AI Studio key"]
+  budget["Cloud Billing budget<br/>→ Pub/Sub billing-alerts"]
+
+  user --> ui
+  bank -- notifications --> listener --> repo
+  ui <--> repo
+  repo <--> db
+  repo --> parser
+  repo -. "unclear sentence" .-> nano
+  repo -. "sign in" .-> auth
+  repo <-. "sync personal data" .-> rules
+  rules --- fs
+  repo -. "read groups live" .-> rules
+  repo -. "group actions" .-> groups --> fs
+  repo -. "if Gemini Nano gives nothing" .-> quick --> gemini
+  budget -.-> stop
 ```
 
-All data is written on the phone first, and the app is fully usable as a guest. After signing in with Google, changes are pushed to and pulled from Firestore, where security rules let each user read and write only their own data.
+| Part | What it does |
+|---|---|
+| **App** (`apps/mobile`, `packages/`) | Everything is written to SQLite first, so the app never waits for the network. Parsers and Gemini Nano run on the phone. Bank notifications are captured by a native Android service. |
+| **Personal sync** | After Google sign-in, changed records are pushed to `users/{uid}/…` and changes from other devices are pulled (last write wins, soft deletes). The rules let each user touch only their own data. |
+| **Groups & split bills** | Members read their groups live from Firestore; every change goes through the `groups` function, which checks membership and computes the split, so it always adds up. |
+| **Online AI** | Quick add tries the offline parser, then Gemini Nano; only if both fail does it call `parse_quick_add` (signed-in users, 50 calls a day; the prompt is built on the server). |
+| **Cost guard** | Spend caps on paid services, a project budget and `stop_billing`, which unlinks billing if the budget is reached. Functions run in us-central1 to stay inside the free tier. |
+| **Deploys** | GitHub Actions on `main`: Android APK release, Firebase rules + functions (keyless, Workload Identity Federation), and the web demo on GitHub Pages. |
 
 ## Design
 
@@ -93,7 +118,7 @@ All data is written on the phone first, and the app is fully usable as a guest. 
 apps/mobile/             v2 Flutter app (MVVM: ui / domain / data)
 packages/                Shared Dart packages: vn_finance_parser, bank_notifications, on_device_ai
 backend/firebase/        Firebase backend: Firestore rules + tests, Cloud Functions in Python (functions/)
-web/                     The v1 app (plain HTML/CSS/JS, no build step); also served as the live demo
+web/                     The v1 web app, kept only as the live demo (plain HTML/CSS/JS, data stays in the browser)
   index.html, style.css, app.js
   sw.js                  Service worker: stores the app on the device for offline use
   manifest.webmanifest   Install metadata
@@ -103,7 +128,6 @@ web/i18n.js              English / Vietnamese texts
 web/bank-parser.js       Parses Vietnamese bank / e-wallet messages (offline)
 web/quick-parser.js      Parses quick-add notes like "phở 45k tiền mặt" (offline)
 android/                 Capacitor Android project + native notification listener
-apps-script/Code.gs      v1 sync server (Google Apps Script); v2 only imports from it once
 tests/                   Parser tests (npm test)
 scripts/bump-version.sh  Bumps the app version for manual deploys
 scripts/screenshots.mjs  Regenerates the README screenshots (headless Chrome, demo data)
@@ -164,7 +188,7 @@ After a new version is deployed, users who open the app while online see *"A new
 - **Cloud Functions in Python** (`functions/`): `parse_quick_add` for AI quick add; `groups`, one callable for every group action (create / join / add expense / settle up / leave) that validates and computes every split; `stop_billing`, a cost kill switch.
 
 ```bash
-cd backend/firebase && npm ci && npm test   # rule tests on the emulator (needs Java 21)
+cd backend/firebase && npm ci && npm test   # rule tests on the emulator (needs Java 21); npm run test:all adds the functions' integration tests
 cd functions && uv venv -p 3.12 venv && VIRTUAL_ENV=$PWD/venv uv pip install -r requirements-dev.txt
 venv/bin/ruff check . && venv/bin/pytest -q # Python functions
 ```
@@ -176,7 +200,7 @@ A merge into `main` that changes `backend/firebase/**` runs the tests and deploy
 - Every record has an `id`, an `updatedAt` timestamp and a `deleted` flag. Deletes are "soft" (`deleted = 1`), so other devices learn about them too.
 - Local changes are flagged as pending and pushed when online. Each pushed record gets a server timestamp (`syncedAt`); the app pulls everything changed since its last cursor.
 - Conflicts are resolved with **last write wins**, based on `updatedAt`.
-- Coming from v1? **Settings → Backup → Import from Google Sheet (v1)** copies your Sheet's data once (Apps Script URL + sync key). The v1 Sheet setup is still described in [docs/SETUP.md](docs/SETUP.md).
+- Coming from v1? Export a backup in the v1 app (**Settings → Manual backup → Export**) and import the file in v2 (**Settings → Backup → Import**).
 
 ## Development
 
@@ -200,7 +224,7 @@ The Firebase client config (`apps/mobile/lib/config/firebase_options.dart`, `app
   git checkout main && git merge --no-ff develop && git push && git checkout develop
   ```
 
-  That push deploys the demo to GitHub Pages, builds a new Android release and deploys the Firebase rules. Each workflow only runs when its files change (docs-only merges don't produce a new APK), and each can also be started by hand from the Actions tab.
+  That push deploys the demo to GitHub Pages, builds a new Android release and deploys the Firebase rules and functions. Each workflow only runs when its files change (docs-only merges don't produce a new APK), and each can also be started by hand from the Actions tab.
 
 ## Screenshots and demo
 
