@@ -31,6 +31,7 @@ _VN = timedelta(hours=7)
 
 
 @https_fn.on_call(
+    invoker="public",
     timeout_sec=30,
     secrets=[GEMINI_API_KEY],
     service_account=f"functions-runtime@{PROJECT}.iam.gserviceaccount.com",
@@ -75,6 +76,7 @@ def stop_billing(event: pubsub_fn.CloudEvent[pubsub_fn.MessagePublishedData]) ->
 
 # ---------- Groups and split bills (FR-100, FR-101) ----------
 
+# Callables are reachable by anyone (invoker "public"); each checks the Firebase ID token itself.
 _RUNTIME_SA = f"functions-runtime@{PROJECT}.iam.gserviceaccount.com"
 
 
@@ -91,33 +93,23 @@ def _group_call(req: https_fn.CallableRequest, action):
         raise https_fn.HttpsError(https_fn.FunctionsErrorCode.FAILED_PRECONDITION, str(e)) from e
 
 
-@https_fn.on_call(service_account=_RUNTIME_SA)
-def create_group(req: https_fn.CallableRequest) -> dict[str, str]:
-    data = req.data if isinstance(req.data, dict) else {}
-    return _group_call(req, lambda db, uid: group_store.create_group(db, uid, req.auth.token, data.get("name")))
+# One callable for every group action, so a single warm instance serves them all.
+_GROUP_ACTIONS = {
+    "create": lambda db, uid, req: group_store.create_group(db, uid, req.auth.token, req.data.get("name")),
+    "join": lambda db, uid, req: group_store.join_group(db, uid, req.auth.token, req.data.get("code")),
+    "addExpense": lambda db, uid, req: group_store.add_expense(db, uid, req.data, _vn_today()),
+    "deleteExpense": lambda db, uid, req: group_store.delete_expense(db, uid, req.data),
+    "settleUp": lambda db, uid, req: group_store.settle_up(db, uid, req.data, _vn_today()),
+    "leave": lambda db, uid, req: group_store.leave_group(db, uid, req.data),
+}
 
 
-@https_fn.on_call(service_account=_RUNTIME_SA)
-def join_group(req: https_fn.CallableRequest) -> dict[str, str]:
-    data = req.data if isinstance(req.data, dict) else {}
-    return _group_call(req, lambda db, uid: group_store.join_group(db, uid, req.auth.token, data.get("code")))
-
-
-@https_fn.on_call(service_account=_RUNTIME_SA)
-def add_group_expense(req: https_fn.CallableRequest) -> dict[str, str]:
-    return _group_call(req, lambda db, uid: group_store.add_expense(db, uid, req.data, _vn_today()))
-
-
-@https_fn.on_call(service_account=_RUNTIME_SA)
-def delete_group_expense(req: https_fn.CallableRequest) -> dict[str, bool]:
-    return _group_call(req, lambda db, uid: group_store.delete_expense(db, uid, req.data))
-
-
-@https_fn.on_call(service_account=_RUNTIME_SA)
-def settle_up(req: https_fn.CallableRequest) -> dict[str, str]:
-    return _group_call(req, lambda db, uid: group_store.settle_up(db, uid, req.data, _vn_today()))
-
-
-@https_fn.on_call(service_account=_RUNTIME_SA)
-def leave_group(req: https_fn.CallableRequest) -> dict[str, bool]:
-    return _group_call(req, lambda db, uid: group_store.leave_group(db, uid, req.data))
+@https_fn.on_call(invoker="public", service_account=_RUNTIME_SA)
+def groups(req: https_fn.CallableRequest) -> dict[str, object]:
+    """Groups and split bills (FR-100, FR-101). `data.action` picks the operation:
+    create {name} · join {code} · addExpense {groupId, title, amount, paidBy, mode, participants, weights?, date?}
+    · deleteExpense {groupId, expenseId} · settleUp {groupId, from, to, amount, date?} · leave {groupId}."""
+    if not isinstance(req.data, dict) or req.data.get("action") not in _GROUP_ACTIONS:
+        raise https_fn.HttpsError(https_fn.FunctionsErrorCode.INVALID_ARGUMENT, "Unknown group action")
+    action = _GROUP_ACTIONS[req.data["action"]]
+    return _group_call(req, lambda db, uid: action(db, uid, req))

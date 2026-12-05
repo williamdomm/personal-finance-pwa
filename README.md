@@ -161,7 +161,7 @@ After a new version is deployed, users who open the app while online see *"A new
 `backend/firebase/` is the backend:
 
 - **Firestore security rules**: each user can only read and write `users/{their uid}/…`, records must match their table's fields, nothing is hard-deleted. Tested on the Firestore emulator.
-- **Cloud Functions in Python** (`functions/`): `parse_quick_add` for AI quick add; group callables (create / join / add expense / settle up / leave) that validate and compute every split; `stop_billing`, a cost kill switch.
+- **Cloud Functions in Python** (`functions/`): `parse_quick_add` for AI quick add; `groups`, one callable for every group action (create / join / add expense / settle up / leave) that validates and computes every split; `stop_billing`, a cost kill switch.
 
 ```bash
 cd backend/firebase && npm ci && npm test   # rule tests on the emulator (needs Java 21)
