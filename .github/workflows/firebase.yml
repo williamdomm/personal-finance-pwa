@@ -59,9 +59,9 @@ jobs:
         working-directory: backend/firebase/functions
         run: venv/bin/ruff check . && venv/bin/ruff format --check . && venv/bin/pytest -q
 
-      - name: Security-rule tests (Firestore emulator)
+      - name: Rule tests + functions integration tests (Firestore emulator)
         working-directory: backend/firebase
-        run: npm test
+        run: npm run test:all
 
       - name: Deploy rules, indexes and functions
         working-directory: backend/firebase

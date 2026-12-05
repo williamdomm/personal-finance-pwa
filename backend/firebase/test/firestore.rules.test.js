@@ -2,7 +2,7 @@
 import { readFileSync } from 'node:fs';
 import { after, before, beforeEach, describe, test } from 'node:test';
 import { assertFails, assertSucceeds, initializeTestEnvironment } from '@firebase/rules-unit-testing';
-import { doc, getDoc, setDoc, deleteDoc, serverTimestamp } from 'firebase/firestore';
+import { collection, doc, getDoc, getDocs, query, setDoc, deleteDoc, serverTimestamp, where } from 'firebase/firestore';
 
 let env;
 
@@ -64,5 +64,41 @@ describe('users/{uid}', () => {
     const db = env.authenticatedContext('alice').firestore();
     await assertFails(getDoc(doc(db, 'ai_usage/alice')));
     await assertFails(setDoc(doc(db, 'ai_usage/alice'), { day: '2026-12-04', count: 0 }));
+  });
+});
+
+describe('groups/{gid}', () => {
+  beforeEach(() =>
+    env.withSecurityRulesDisabled(async (c) => {
+      const db = c.firestore();
+      await setDoc(doc(db, 'groups/g1'), { name: 'Đà Lạt', ownerUid: 'alice', memberUids: ['alice', 'bob'], inviteCode: 'ABCDEF' });
+      await setDoc(doc(db, 'groups/g1/expenses/e1'), { title: 'Lẩu', amount: 300000, paidBy: 'alice', split: { alice: 150000, bob: 150000 } });
+      await setDoc(doc(db, 'groups/g1/settlements/s1'), { from: 'bob', to: 'alice', amount: 150000 });
+    }),
+  );
+
+  test('members read the group, its expenses and settlements', async () => {
+    const bob = env.authenticatedContext('bob').firestore();
+    await assertSucceeds(getDoc(doc(bob, 'groups/g1')));
+    await assertSucceeds(getDocs(collection(bob, 'groups/g1/expenses')));
+    await assertSucceeds(getDoc(doc(bob, 'groups/g1/settlements/s1')));
+    await assertSucceeds(getDocs(query(collection(bob, 'groups'), where('memberUids', 'array-contains', 'bob'))));
+  });
+
+  test('outsiders and guests read nothing', async () => {
+    const eve = env.authenticatedContext('eve').firestore();
+    const guest = env.unauthenticatedContext().firestore();
+    await assertFails(getDoc(doc(eve, 'groups/g1')));
+    await assertFails(getDocs(collection(eve, 'groups/g1/expenses')));
+    await assertFails(getDocs(collection(eve, 'groups')));
+    await assertFails(getDoc(doc(guest, 'groups/g1')));
+  });
+
+  test('nobody writes from the app, not even members', async () => {
+    const alice = env.authenticatedContext('alice').firestore();
+    await assertFails(setDoc(doc(alice, 'groups/g1'), { name: 'x', memberUids: ['alice'] }));
+    await assertFails(setDoc(doc(alice, 'groups/g1/expenses/e2'), { title: 'x', amount: 1 }));
+    await assertFails(deleteDoc(doc(alice, 'groups/g1/settlements/s1')));
+    await assertFails(getDoc(doc(alice, 'invites/ABCDEF')));
   });
 });
