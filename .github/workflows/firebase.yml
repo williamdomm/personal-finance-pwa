@@ -67,3 +67,15 @@ jobs:
         working-directory: backend/firebase
         # --force: accept the default cleanup policy for old function images without a prompt.
         run: npx firebase deploy --only firestore,functions --project personal-finance-2b338 --non-interactive --force
+
+      - uses: google-github-actions/setup-gcloud@v2
+
+      # The CLI grants public invoke access only when it creates a function; make sure the
+      # callables keep it (each still checks the Firebase ID token).
+      - name: Callables are publicly invokable
+        run: |
+          for svc in parse-quick-add groups; do
+            gcloud run services add-iam-policy-binding "$svc" --region us-central1 \
+              --member=allUsers --role=roles/run.invoker --project personal-finance-2b338 --quiet >/dev/null
+            echo "ok $svc"
+          done
