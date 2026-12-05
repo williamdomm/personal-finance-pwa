@@ -1,6 +1,6 @@
 # Firebase backend
 
-Project `personal-finance-2b338` (Firestore and functions in `asia-southeast1`, Blaze plan). See ADR-0004 for the decision:
+Project `personal-finance-2b338` (Firestore in `asia-southeast1`, functions in `us-central1` to stay inside the free tier, Blaze plan). See ADR-0004 for the decision:
 the app works without an account; signed-in users sync their data here.
 
 | File | Purpose |

@@ -15,8 +15,11 @@ from finance_backend.groups import GroupError
 from finance_backend.quick_add import InvalidRequest, QuickAddRequest, build_prompt, parse_model_answer
 from finance_backend.quota import QuotaExceeded, consume
 
+REGION = "us-central1"
+
 initialize_app()
-options.set_global_options(region="asia-southeast1", max_instances=5, memory=options.MemoryOption.MB_256)
+# us-central1 (Tier 1 pricing) keeps compute inside the free tier; Firestore stays in asia-southeast1.
+options.set_global_options(region=REGION, max_instances=5, memory=options.MemoryOption.MB_256)
 
 PROJECT = os.environ.get("GCLOUD_PROJECT") or os.environ.get("GOOGLE_CLOUD_PROJECT") or "personal-finance-2b338"
 

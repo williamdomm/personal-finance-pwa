@@ -2,6 +2,7 @@ import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:cloud_functions/cloud_functions.dart';
 
 import '../../../domain/models/group.dart';
+import '../ai/cloud_ai_service.dart';
 
 /// A rule of the group backend was broken (message from the server, safe to show), or the
 /// call could not be made.
@@ -20,7 +21,7 @@ class GroupException implements Exception {
 /// Python callables in backend/firebase/functions.
 class GroupsService {
   GroupsService(this._db, [FirebaseFunctions? functions])
-      : _functions = functions ?? FirebaseFunctions.instanceFor(region: 'asia-southeast1');
+      : _functions = functions ?? FirebaseFunctions.instanceFor(region: CloudAiService.region);
 
   final FirebaseFirestore _db;
   final FirebaseFunctions _functions;

@@ -19,7 +19,8 @@ class CloudAiService {
   CloudAiService([FirebaseFunctions? functions])
       : _functions = functions ?? FirebaseFunctions.instanceFor(region: region);
 
-  static const region = 'asia-southeast1';
+  /// Where the Python functions run (Tier 1 region: compute stays in the free tier).
+  static const region = 'us-central1';
   static const model = 'Gemini Flash-Lite';
 
   final FirebaseFunctions _functions;
