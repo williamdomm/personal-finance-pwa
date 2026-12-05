@@ -9,7 +9,7 @@ def message(**over):
     body = {
         "budgetDisplayName": GUARDED_BUDGET,
         "costAmount": 0.0,
-        "budgetAmount": 1.0,
+        "budgetAmount": 50_000.0,
         "currencyCode": "VND",
         **over,
     }
@@ -20,16 +20,26 @@ def test_no_cost_keeps_billing():
     assert not should_stop(parse_message(message()))
 
 
-def test_any_cost_stops_billing():
-    assert should_stop(parse_message(message(costAmount=12.5)))
+def test_small_costs_below_the_budget_keep_billing():
+    assert not should_stop(parse_message(message(costAmount=12.5)))
+
+
+def test_reaching_the_budget_stops_billing():
+    assert should_stop(parse_message(message(costAmount=50_000)))
+    assert should_stop(parse_message(message(costAmount=73_000.4)))
+
+
+def test_a_tiny_budget_never_trips_on_the_first_dong():
+    assert not should_stop(parse_message(message(budgetAmount=1.0, costAmount=5)))
+    assert should_stop(parse_message(message(budgetAmount=1.0, costAmount=1_000)))
 
 
 def test_base64_payload_is_accepted():
-    assert should_stop(parse_message(base64.b64encode(message(costAmount=3))))
+    assert should_stop(parse_message(base64.b64encode(message(costAmount=60_000))))
 
 
 def test_other_budgets_are_ignored():
-    assert not should_stop(parse_message(message(budgetDisplayName="Generated spend cap", costAmount=99)))
+    assert not should_stop(parse_message(message(budgetDisplayName="Generated spend cap", costAmount=99_999)))
 
 
 def test_garbage_is_ignored():

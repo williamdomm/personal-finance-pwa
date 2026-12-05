@@ -77,9 +77,15 @@ jobs:
           node-version: 22
           cache: npm
           cache-dependency-path: backend/firebase/package-lock.json
-      - run: npm ci
-      - name: Security-rule tests (Firestore emulator)
-        run: npm test
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: |
+          npm ci
+          python -m venv functions/venv
+          functions/venv/bin/pip install -q -r functions/requirements-dev.txt
+      - name: Rule tests + functions integration tests (Firestore emulator)
+        run: npm run test:all
 
   functions-python:
     runs-on: ubuntu-latest

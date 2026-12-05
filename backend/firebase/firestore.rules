@@ -3,8 +3,9 @@ rules_version = '2';
 // Personal data: users/{uid}/{table}/{id}, one document per record in the app's sync format.
 // Only the signed-in owner can read or write it. Records are never hard-deleted (soft delete
 // with deleted = 1), and every write must carry the server time in syncedAt (pull cursor).
-// Future shared features (groups, split bills, shared funds) get their own top-level
-// collections with membership rules.
+// Groups (split bills): members can read their groups; all writes go through the Python
+// Cloud Functions (Admin SDK), which validate splits and membership. invites/ and ai_usage/
+// are server-only.
 service cloud.firestore {
   match /databases/{database}/documents {
 
@@ -43,6 +44,21 @@ service cloud.firestore {
       allow read: if isOwner(uid);
       allow create, update: if isOwner(uid) && validRecord(table, id);
       allow delete: if false;
+    }
+
+    function isMember(gid) {
+      return request.auth != null
+        && request.auth.uid in get(/databases/$(database)/documents/groups/$(gid)).data.memberUids;
+    }
+
+    match /groups/{gid} {
+      allow read: if request.auth != null && request.auth.uid in resource.data.memberUids;
+      allow write: if false;
+
+      match /{sub}/{id} {
+        allow read: if sub in ['expenses', 'settlements'] && isMember(gid);
+        allow write: if false;
+      }
     }
   }
 }

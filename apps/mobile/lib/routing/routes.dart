@@ -4,4 +4,5 @@ abstract final class Routes {
   static const activity = '/activity';
   static const insights = '/insights';
   static const settings = '/settings';
+  static const groups = '/groups';
 }

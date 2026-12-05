@@ -35,7 +35,7 @@ The Android app (v2) is written in **Flutter** (iOS later) with a **Firebase** b
 - **Budgets**: monthly limits per category, with warnings at 80% and when you go over
 - **Fully offline, no account needed**: data is stored on the device (SQLite)
 - **Optional Google sign-in**: back up to the cloud and sync across devices automatically; the data already on the phone joins your account. When signing out you choose to keep the data on the phone or remove it
-- **Coming next** (signed-in users): groups, split bills, shared funds
+- **Groups & split bills** (signed-in users): create a group, invite friends with a code, add shared expenses split equally / by shares / exact amounts, see who owes whom with a suggested settle-up plan, record payments – live for every member
 - **Bank inbox**: balance-change messages from your bank become draft transactions you confirm with one tap
   - **Android app** reads bank / e-wallet notifications automatically (even when closed)
   - On any device: share or paste a bank SMS into the app
@@ -161,7 +161,7 @@ After a new version is deployed, users who open the app while online see *"A new
 `backend/firebase/` is the backend:
 
 - **Firestore security rules**: each user can only read and write `users/{their uid}/…`, records must match their table's fields, nothing is hard-deleted. Tested on the Firestore emulator.
-- **Cloud Functions in Python** (`functions/`): `parse_quick_add` for AI quick add; groups and split bills come next.
+- **Cloud Functions in Python** (`functions/`): `parse_quick_add` for AI quick add; group callables (create / join / add expense / settle up / leave) that validate and compute every split; `stop_billing`, a cost kill switch.
 
 ```bash
 cd backend/firebase && npm ci && npm test   # rule tests on the emulator (needs Java 21)

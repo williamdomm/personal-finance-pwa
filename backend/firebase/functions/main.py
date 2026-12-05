@@ -10,12 +10,16 @@ from firebase_admin import firestore, initialize_app
 from firebase_functions import https_fn, options, pubsub_fn
 from firebase_functions.params import SecretParam
 
-from finance_backend import billing_guard, gemini
+from finance_backend import billing_guard, gemini, group_store
+from finance_backend.groups import GroupError
 from finance_backend.quick_add import InvalidRequest, QuickAddRequest, build_prompt, parse_model_answer
 from finance_backend.quota import QuotaExceeded, consume
 
+REGION = "us-central1"
+
 initialize_app()
-options.set_global_options(region="asia-southeast1", max_instances=5, memory=options.MemoryOption.MB_256)
+# us-central1 (Tier 1 pricing) keeps compute inside the free tier; Firestore stays in asia-southeast1.
+options.set_global_options(region=REGION, max_instances=5, memory=options.MemoryOption.MB_256)
 
 PROJECT = os.environ.get("GCLOUD_PROJECT") or os.environ.get("GOOGLE_CLOUD_PROJECT") or "personal-finance-2b338"
 
@@ -60,10 +64,60 @@ def parse_quick_add(req: https_fn.CallableRequest) -> dict[str, object]:
     max_instances=1,
 )
 def stop_billing(event: pubsub_fn.CloudEvent[pubsub_fn.MessagePublishedData]) -> None:
-    """Kill switch: unlinks billing when the project budget reports any cost (see billing_guard)."""
+    """Kill switch: unlinks billing when spending reaches the project budget (see billing_guard)."""
     update = billing_guard.parse_message(event.data.message.data)
     if not billing_guard.should_stop(update):
         logging.info("Budget update, no action: %s", update)
         return
     changed = billing_guard.disable_billing(PROJECT)
     logging.warning("Budget exceeded (%s); billing %s", update, "disabled" if changed else "was already off")
+
+
+# ---------- Groups and split bills (FR-100, FR-101) ----------
+
+_RUNTIME_SA = f"functions-runtime@{PROJECT}.iam.gserviceaccount.com"
+
+
+def _vn_today():
+    return (datetime.now(UTC) + _VN).date()
+
+
+def _group_call(req: https_fn.CallableRequest, action):
+    if req.auth is None:
+        raise https_fn.HttpsError(https_fn.FunctionsErrorCode.UNAUTHENTICATED, "Sign in to use groups")
+    try:
+        return action(firestore.client(), req.auth.uid)
+    except GroupError as e:
+        raise https_fn.HttpsError(https_fn.FunctionsErrorCode.FAILED_PRECONDITION, str(e)) from e
+
+
+@https_fn.on_call(service_account=_RUNTIME_SA)
+def create_group(req: https_fn.CallableRequest) -> dict[str, str]:
+    data = req.data if isinstance(req.data, dict) else {}
+    return _group_call(req, lambda db, uid: group_store.create_group(db, uid, req.auth.token, data.get("name")))
+
+
+@https_fn.on_call(service_account=_RUNTIME_SA)
+def join_group(req: https_fn.CallableRequest) -> dict[str, str]:
+    data = req.data if isinstance(req.data, dict) else {}
+    return _group_call(req, lambda db, uid: group_store.join_group(db, uid, req.auth.token, data.get("code")))
+
+
+@https_fn.on_call(service_account=_RUNTIME_SA)
+def add_group_expense(req: https_fn.CallableRequest) -> dict[str, str]:
+    return _group_call(req, lambda db, uid: group_store.add_expense(db, uid, req.data, _vn_today()))
+
+
+@https_fn.on_call(service_account=_RUNTIME_SA)
+def delete_group_expense(req: https_fn.CallableRequest) -> dict[str, bool]:
+    return _group_call(req, lambda db, uid: group_store.delete_expense(db, uid, req.data))
+
+
+@https_fn.on_call(service_account=_RUNTIME_SA)
+def settle_up(req: https_fn.CallableRequest) -> dict[str, str]:
+    return _group_call(req, lambda db, uid: group_store.settle_up(db, uid, req.data, _vn_today()))
+
+
+@https_fn.on_call(service_account=_RUNTIME_SA)
+def leave_group(req: https_fn.CallableRequest) -> dict[str, bool]:
+    return _group_call(req, lambda db, uid: group_store.leave_group(db, uid, req.data))

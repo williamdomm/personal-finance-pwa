@@ -8,6 +8,7 @@ import 'package:provider/single_child_widget.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import '../data/repositories/auth_repository.dart';
+import '../data/repositories/groups_repository.dart';
 import '../data/repositories/inbox_repository.dart';
 import '../data/repositories/ledger_repository.dart';
 import '../data/repositories/settings_repository.dart';
@@ -15,6 +16,7 @@ import '../data/repositories/sync_repository.dart';
 import '../data/services/ai/cloud_ai_service.dart';
 import '../data/services/ai/on_device_ai_service.dart';
 import '../data/services/database/app_database.dart';
+import '../data/services/groups/groups_service.dart';
 import '../data/services/notifications/bank_notification_service.dart';
 import '../data/services/sync_api/sync_api_client.dart';
 import '../ui/add_transaction/view_models/transactions_view_model.dart';
@@ -25,7 +27,7 @@ import 'firebase_options.dart';
 
 /// Services → repositories → view models, created once at startup.
 class Dependencies {
-  Dependencies._(this.db, this.api, this.ai, this.cloudAi, this.notifications, this.ledger, this.settings, this.auth, this.sync, this.inbox);
+  Dependencies._(this.db, this.api, this.ai, this.cloudAi, this.notifications, this.ledger, this.settings, this.auth, this.sync, this.inbox, this.groups);
 
   final AppDatabase db;
   final SyncApiClient api;
@@ -37,12 +39,13 @@ class Dependencies {
   final AuthRepository auth;
   final SyncRepository sync;
   final InboxRepository inbox;
+  final GroupsRepository groups;
 
   static Future<Dependencies> create() async {
     await Firebase.initializeApp(options: DefaultFirebaseOptions.currentPlatform);
-    final firestore = FirebaseFirestore.instance
-      // The app keeps its own SQLite copy; no second offline cache.
-      ..settings = const Settings(persistenceEnabled: false);
+    // No Firestore disk cache: personal data has its own SQLite copy, and group data (other
+    // people's money) must not stay on the phone after sign-out. Groups need a connection.
+    final firestore = FirebaseFirestore.instance..settings = const Settings(persistenceEnabled: false);
     final auth = AuthRepository(FirebaseAuth.instance, GoogleSignIn.instance);
     final db = AppDatabase();
     final api = SyncApiClient();
@@ -55,7 +58,8 @@ class Dependencies {
     await ledger.load();
     final sync = SyncRepository(db, api, ledger, settings, auth, firestore);
     final inbox = InboxRepository(db, ledger, settings, notifications);
-    return Dependencies._(db, api, ai, cloudAi, notifications, ledger, settings, auth, sync, inbox);
+    final groups = GroupsRepository(GroupsService(firestore), auth);
+    return Dependencies._(db, api, ai, cloudAi, notifications, ledger, settings, auth, sync, inbox, groups);
   }
 
   /// Starts background work (sync, notification queue) after the first frame.
@@ -68,6 +72,7 @@ class Dependencies {
   List<SingleChildWidget> get providers => [
         ChangeNotifierProvider.value(value: settings),
         ChangeNotifierProvider.value(value: auth),
+        ChangeNotifierProvider.value(value: groups),
         ChangeNotifierProvider(create: (_) => ShellViewModel(ledger, settings, inbox)),
         ChangeNotifierProvider(create: (_) => TransactionsViewModel(ledger, settings, inbox, sync, cloudAi, ai)),
         ChangeNotifierProvider(create: (_) => SettingsViewModel(ledger, settings, sync, auth, ai, notifications)),

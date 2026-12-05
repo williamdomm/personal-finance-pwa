@@ -4,7 +4,8 @@
   "type": "module",
   "description": "Firebase backend: Firestore security rules and their emulator tests.",
   "scripts": {
-    "test": "firebase emulators:exec --only firestore --project demo-personal-finance \"node --test test/*.test.js\""
+    "test": "firebase emulators:exec --only firestore --project demo-personal-finance \"node --test test/*.test.js\"",
+    "test:all": "firebase emulators:exec --only firestore --project demo-personal-finance \"node --test test/*.test.js && functions/venv/bin/pytest -q functions/tests\""
   },
   "devDependencies": {
     "@firebase/rules-unit-testing": "^5.0.0",

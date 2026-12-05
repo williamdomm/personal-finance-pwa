@@ -482,5 +482,161 @@
   "sheetImportHint": "One-time copy of the data in the Google Sheet used by version 1 (Apps Script URL + sync key). Newer records on this phone are kept.",
   "sheetImportBtn": "Import",
   "aiNeedSignIn": "Sign in with Google to use",
-  "aiQuota": "Online AI limit reached for today – using the offline result"
+  "aiQuota": "Online AI limit reached for today – using the offline result",
+  "grpTitle": "Groups & split bills",
+  "grpHomeHint": "Split bills with friends and see who owes whom",
+  "grpSignInTitle": "Sign in to split bills",
+  "grpSignInHint": "Groups are shared with friends, so they need a Google account and an internet connection. Your personal data stays as it is.",
+  "grpEmpty": "No groups yet. Create one, or join with the code a friend sent you.",
+  "grpCreate": "Create group",
+  "grpJoin": "Join with code",
+  "grpName": "Group name",
+  "grpNamePh": "e.g. Đà Lạt trip, Roommates",
+  "grpCode": "Invite code",
+  "grpCodePh": "6 characters, e.g. K7P2QX",
+  "grpCreated": "Group created – share the code to invite friends",
+  "grpJoined": "You joined the group",
+  "grpMembers": "{n} members",
+  "@grpMembers": {
+    "placeholders": {
+      "n": {
+        "type": "int"
+      }
+    }
+  },
+  "grpInvite": "Invite",
+  "grpInviteText": "Join my group \"{name}\" in Personal Finance: open Groups & split bills → Join with code → {code}",
+  "@grpInviteText": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      },
+      "code": {
+        "type": "String"
+      }
+    }
+  },
+  "grpCodeCopied": "Code copied",
+  "grpYouAreOwed": "You are owed {amount}",
+  "@grpYouAreOwed": {
+    "placeholders": {
+      "amount": {
+        "type": "String"
+      }
+    }
+  },
+  "grpYouOwe": "You owe {amount}",
+  "@grpYouOwe": {
+    "placeholders": {
+      "amount": {
+        "type": "String"
+      }
+    }
+  },
+  "grpSettled": "All settled up",
+  "grpTotal": "Total spent {amount} · your share {share}",
+  "@grpTotal": {
+    "placeholders": {
+      "amount": {
+        "type": "String"
+      },
+      "share": {
+        "type": "String"
+      }
+    }
+  },
+  "grpPlan": "Suggested payments",
+  "grpPays": "{from} pays {to}",
+  "@grpPays": {
+    "placeholders": {
+      "from": {
+        "type": "String"
+      },
+      "to": {
+        "type": "String"
+      }
+    }
+  },
+  "grpMarkPaid": "Paid",
+  "grpExpenses": "Expenses",
+  "grpNoExpenses": "No expenses yet. Add the first bill.",
+  "grpPaidBy": "{name} paid",
+  "@grpPaidBy": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "grpYourShare": "your share {amount}",
+  "@grpYourShare": {
+    "placeholders": {
+      "amount": {
+        "type": "String"
+      }
+    }
+  },
+  "grpNotInvolved": "not involved",
+  "grpAddExpense": "Add expense",
+  "grpExpTitle": "What for?",
+  "grpExpTitlePh": "e.g. Hotpot dinner",
+  "grpAmount": "Amount",
+  "grpPayer": "Paid by",
+  "grpSplitAmong": "Split among",
+  "grpModeEqual": "Equally",
+  "grpModeShares": "By shares",
+  "grpModeExact": "Exact",
+  "grpSharesHint": "Shares (e.g. 2 = double)",
+  "grpExactLeft": "{amount} left to assign",
+  "@grpExactLeft": {
+    "placeholders": {
+      "amount": {
+        "type": "String"
+      }
+    }
+  },
+  "grpExactOver": "{amount} too much",
+  "@grpExactOver": {
+    "placeholders": {
+      "amount": {
+        "type": "String"
+      }
+    }
+  },
+  "grpSaved": "Expense added",
+  "grpDeleted": "Expense deleted",
+  "grpSettleTitle": "Record a payment",
+  "grpFrom": "From",
+  "grpTo": "To",
+  "grpSettledToast": "Payment recorded",
+  "grpPayments": "Payments",
+  "grpPaid": "{from} paid {to}",
+  "@grpPaid": {
+    "placeholders": {
+      "from": {
+        "type": "String"
+      },
+      "to": {
+        "type": "String"
+      }
+    }
+  },
+  "grpLeave": "Leave group",
+  "grpLeaveConfirm": "Leave this group? You can rejoin later with the code.",
+  "grpLeft": "You left the group",
+  "grpYou": "You",
+  "grpOwner": "owner",
+  "grpNeedTitle": "Enter what the money was for",
+  "grpNeedAmount": "Enter an amount",
+  "grpNeedPeople": "Choose at least one person",
+  "grpBadSplit": "The amounts must add up to the total",
+  "grpFailed": "Could not complete: {e}",
+  "@grpFailed": {
+    "placeholders": {
+      "e": {
+        "type": "String"
+      }
+    }
+  },
+  "grpSplitDetail": "Split"
 }
