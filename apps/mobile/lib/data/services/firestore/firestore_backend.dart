@@ -51,7 +51,8 @@ class FirestoreBackend implements SyncBackend {
     for (final table in tables) {
       Query<Map<String, Object?>> q = _col(table).orderBy('syncedAt');
       if (since > 0) q = q.where('syncedAt', isGreaterThan: Timestamp.fromMillisecondsSinceEpoch(since));
-      final snap = await q.get();
+      // Always from the server, never from a Firestore cache.
+      final snap = await q.get(const GetOptions(source: Source.server));
       out[table] = [
         for (final d in snap.docs)
           {

@@ -1,6 +1,8 @@
 import 'package:go_router/go_router.dart';
 
 import '../ui/activity/widgets/activity_screen.dart';
+import '../ui/groups/widgets/group_detail_screen.dart';
+import '../ui/groups/widgets/groups_screen.dart';
 import '../ui/home/widgets/home_screen.dart';
 import '../ui/insights/widgets/insights_screen.dart';
 import '../ui/settings/widgets/settings_screen.dart';
@@ -20,6 +22,12 @@ GoRouter buildRouter() => GoRouter(
             StatefulShellBranch(routes: [GoRoute(path: Routes.insights, builder: (_, _) => const InsightsScreen())]),
             StatefulShellBranch(routes: [GoRoute(path: Routes.settings, builder: (_, _) => const SettingsScreen())]),
           ],
+        ),
+        // Full-screen pages pushed above the tabs (system back pops them first).
+        GoRoute(
+          path: Routes.groups,
+          builder: (_, _) => const GroupsScreen(),
+          routes: [GoRoute(path: ':id', builder: (_, state) => GroupDetailScreen(groupId: state.pathParameters['id']!))],
         ),
       ],
     );

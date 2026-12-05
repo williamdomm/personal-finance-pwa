@@ -4,6 +4,7 @@ import 'package:provider/provider.dart';
 import 'package:vn_finance_parser/vn_finance_parser.dart';
 
 import '../../../domain/models/ledger.dart';
+import '../../../routing/routes.dart';
 import '../../../utils/dates.dart';
 import '../../add_transaction/widgets/add_sheets.dart';
 import '../../core/l10n/l10n.dart';
@@ -63,6 +64,22 @@ class HomeScreen extends StatelessWidget {
           const SizedBox(width: 12),
           Expanded(child: _MonthTile(income: false, value: now.expense, previous: prev.expense)),
         ]),
+        const SizedBox(height: 12),
+        AppCard(
+          onTap: () => context.push(Routes.groups),
+          padding: const EdgeInsets.all(14),
+          child: Row(children: [
+            const IconTile('👥'),
+            const SizedBox(width: 12),
+            Expanded(
+              child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                Text(l.grpTitle, style: const TextStyle(fontWeight: FontWeight.w800)),
+                Text(l.grpHomeHint, style: context.text.bodySmall),
+              ]),
+            ),
+            Icon(Icons.chevron_right_rounded, color: fin.muted),
+          ]),
+        ),
         if (alerts.isNotEmpty) ...[
           const SizedBox(height: 12),
           for (final a in alerts)
