@@ -49,9 +49,10 @@ class GroupsService {
       .snapshots()
       .map((s) => s.docs.map(_settlement).where((x) => !x.deleted).toList()..sort((a, b) => b.date.compareTo(a.date)));
 
-  Future<Map<String, Object?>> _call(String name, Map<String, Object?> data) async {
+  /// Every write goes to the single `groups` callable; [action] picks the operation.
+  Future<Map<String, Object?>> _call(String action, Map<String, Object?> data) async {
     try {
-      final res = await _functions.httpsCallable(name).call<Object?>(data);
+      final res = await _functions.httpsCallable('groups').call<Object?>({'action': action, ...data});
       final out = res.data;
       return out is Map ? out.cast<String, Object?>() : const {};
     } on FirebaseFunctionsException catch (e) {
@@ -59,9 +60,9 @@ class GroupsService {
     }
   }
 
-  Future<String> createGroup(String name) async => '${(await _call('create_group', {'name': name}))['groupId']}';
+  Future<String> createGroup(String name) async => '${(await _call('create', {'name': name}))['groupId']}';
 
-  Future<String> joinGroup(String code) async => '${(await _call('join_group', {'code': code}))['groupId']}';
+  Future<String> joinGroup(String code) async => '${(await _call('join', {'code': code}))['groupId']}';
 
   Future<void> addExpense({
     required String groupId,
@@ -73,7 +74,7 @@ class GroupsService {
     Map<String, int> weights = const {},
     required String date,
   }) =>
-      _call('add_group_expense', {
+      _call('addExpense', {
         'groupId': groupId,
         'title': title,
         'amount': amount,
@@ -85,12 +86,12 @@ class GroupsService {
       });
 
   Future<void> deleteExpense(String groupId, String expenseId) =>
-      _call('delete_group_expense', {'groupId': groupId, 'expenseId': expenseId});
+      _call('deleteExpense', {'groupId': groupId, 'expenseId': expenseId});
 
   Future<void> settleUp(String groupId, {required String from, required String to, required int amount, required String date}) =>
-      _call('settle_up', {'groupId': groupId, 'from': from, 'to': to, 'amount': amount, 'date': date});
+      _call('settleUp', {'groupId': groupId, 'from': from, 'to': to, 'amount': amount, 'date': date});
 
-  Future<void> leaveGroup(String groupId) => _call('leave_group', {'groupId': groupId});
+  Future<void> leaveGroup(String groupId) => _call('leave', {'groupId': groupId});
 
   static int _int(Object? v) => v is num ? v.round() : 0;
 

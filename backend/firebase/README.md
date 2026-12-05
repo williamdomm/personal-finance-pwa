@@ -8,7 +8,7 @@ the app works without an account; signed-in users sync their data here.
 | `firestore.rules` | Each user can only access `users/{uid}/{table}/{id}`; records must match the table's fields, carry `syncedAt = request.time`, and are never hard-deleted. |
 | `firestore.indexes.json` | Composite indexes (none yet). |
 | `test/` | Security-rule tests (`node:test` + `@firebase/rules-unit-testing`) on the Firestore emulator. |
-| `functions/` | Cloud Functions in **Python** (ADR-0005). `parse_quick_add`: online step of quick add (after Gemini Nano on the phone) – sign-in required, 50 calls per user per day, Gemini Flash-Lite through the Gemini API with a free-tier AI Studio key from Secret Manager (`GEMINI_API_KEY`, key created in a separate project without billing). Groups / split bills come here next. |
+| `functions/` | Cloud Functions in **Python** (ADR-0005). `parse_quick_add`: online step of quick add (after Gemini Nano on the phone) – sign-in required, 50 calls per user per day, Gemini Flash-Lite through the Gemini API with a free-tier AI Studio key from Secret Manager (`GEMINI_API_KEY`, key created in a separate project without billing). `groups`: one callable for every group action (create, join, addExpense, deleteExpense, settleUp, leave). `stop_billing`: cost kill switch. |
 
 ```bash
 npm ci
