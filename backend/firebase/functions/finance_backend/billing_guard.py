@@ -1,7 +1,8 @@
-"""Kill switch: unlinks the billing account from the project as soon as the budget reports a cost.
+"""Kill switch: unlinks the billing account from the project when spending reaches the budget.
 
 Cloud Billing sends budget updates to the Pub/Sub topic `billing-alerts` a few times a day. When the
-project's budget reports a cost above the limit, `stop_billing` removes the billing account, so no
+project's budget reports a cost at or above the budget amount, `stop_billing` removes the billing
+account, so no
 further charges are possible; paid services stop and the project behaves like the free plan until
 the owner re-links billing in the console. Data in Firestore and Authentication is kept.
 """
@@ -15,8 +16,9 @@ from typing import Any
 
 # The project-wide budget created for this project; spend caps per service have other names.
 GUARDED_BUDGET = "Firebase Project personal-finance-2b338"
-# Any real cost (in the budget's currency, VND) trips the switch.
-MAX_COST = 0.0
+# The budget amount (set in the console, VND) is the limit; this is only a floor so a budget
+# accidentally set to 0 does not unlink billing on the first tiny charge.
+MIN_LIMIT = 1_000.0
 
 
 @dataclass(frozen=True)
@@ -53,7 +55,9 @@ def parse_message(data: bytes | str | None) -> BudgetUpdate | None:
 
 
 def should_stop(update: BudgetUpdate | None) -> bool:
-    return update is not None and update.budget_name == GUARDED_BUDGET and update.cost > MAX_COST
+    if update is None or update.budget_name != GUARDED_BUDGET:
+        return False
+    return update.cost >= max(update.budget, MIN_LIMIT)
 
 
 def disable_billing(project_id: str, client: Any = None) -> bool:
