@@ -389,3 +389,33 @@ input.money { font-size: 30px; font-weight: 800; text-align: center; letter-spac
 .yearbar button { width: 42px; height: 42px; border-radius: 50%; border: 0; background: var(--card-2); font-size: 20px; }
 
 @media (prefers-reduced-motion: reduce) { * { animation: none !important; transition: none !important; } }
+
+/* Header back button (groups screens) */
+.hd-txt { flex: 1; min-width: 0; }
+.hd-txt h1 { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.hd-back { border: 0; background: var(--card); box-shadow: var(--shadow); color: var(--text); width: 40px; height: 40px; border-radius: 14px; font-size: 26px; line-height: 1; flex: none; }
+
+/* Groups & split bills */
+.grp-row { display: flex; align-items: center; gap: 12px; width: 100%; border: 0; text-align: left; color: var(--text); font: inherit; cursor: pointer; }
+.grp-row .ico { width: 44px; height: 44px; border-radius: 14px; background: var(--pri-soft); display: grid; place-items: center; font-size: 22px; flex: none; }
+.grp-row .mid { flex: 1; min-width: 0; display: flex; flex-direction: column; }
+.grp-row .mid small { color: var(--muted); font-size: 12.5px; }
+.grp-row .bal { font-weight: 800; white-space: nowrap; color: var(--muted); }
+.grp-row .bal.inc { color: var(--inc); } .grp-row .bal.exp { color: var(--exp); }
+.grp-row .chev { color: var(--muted); font-size: 24px; }
+.grp-home { margin-top: 14px; padding: 14px; }
+.note { background: var(--pri-soft); color: var(--text); border-radius: 14px; padding: 10px 12px; font-size: 13px; margin-bottom: 12px; }
+.av { display: inline-grid; place-items: center; border-radius: 50%; color: #fff; font-weight: 800; flex: none; }
+.avs { display: flex; position: relative; margin-top: 12px; }
+.avs .av { box-shadow: 0 0 0 2px rgba(255, 255, 255, .9); }
+.avs .av + .av { margin-left: -8px; }
+.code { text-align: center; font-size: 34px; font-weight: 900; letter-spacing: 8px; margin: 6px 0 4px; }
+.amt-big { text-align: center; font-size: 30px; font-weight: 800; letter-spacing: -.02em; }
+.person { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 7px 0; }
+.person + .person { border-top: 1px solid var(--line); }
+.person label { display: flex; align-items: center; gap: 8px; font-weight: 600; flex: 1; min-width: 0; }
+.person input[type=checkbox] { width: 20px; height: 20px; accent-color: var(--pri); }
+.person .pv { font-size: 13.5px; white-space: nowrap; }
+.person input.w { width: 56px; padding: 8px; text-align: center; }
+.person input.w.wide { width: 130px; text-align: right; }
+.btn.ghost { background: var(--card); box-shadow: var(--shadow); }

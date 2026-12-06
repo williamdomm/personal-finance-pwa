@@ -26,6 +26,11 @@ The Android app (v2) is written in **Flutter** (iOS later) with a **Firebase** b
   <img src="meta/design/screens/settings.webp" width="200" alt="Settings">
   <img src="meta/design/screens/dark.webp" width="200" alt="Dark theme">
 </p>
+<p align="center">
+  <img src="meta/design/screens/groups.webp" width="200" alt="Groups">
+  <img src="meta/design/screens/group.webp" width="200" alt="Group detail">
+  <img src="meta/design/screens/split-expense.webp" width="200" alt="Split an expense">
+</p>
 
 ## Features
 
