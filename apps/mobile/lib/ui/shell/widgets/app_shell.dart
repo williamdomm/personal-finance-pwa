@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:ui' show ImageFilter;
 
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter/services.dart';
@@ -73,80 +74,100 @@ class _BottomBar extends StatelessWidget {
       (Icons.pie_chart_rounded, Icons.pie_chart_outline_rounded, l.navInsights),
       (Icons.tune_rounded, Icons.tune_rounded, l.navSettings),
     ];
+    final dark = Theme.of(context).brightness == Brightness.dark;
+    final text = context.colors.onSurface;
     Widget tab(int i) {
       final (on, off, label) = items[i];
       final sel = i == index;
-      final c = sel ? context.colors.primary : fin.muted;
       return Expanded(
         child: InkResponse(
           onTap: () => onTap(i),
-          radius: 36,
+          radius: 40,
           child: Column(mainAxisSize: MainAxisSize.min, children: [
-            Icon(sel ? on : off, color: c, size: 27),
+            Icon(sel ? on : off, color: sel ? context.colors.primary : fin.muted, size: 28),
             const SizedBox(height: 4),
-            Text(label, maxLines: 1, overflow: TextOverflow.ellipsis, style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.w700, color: c)),
+            Text(
+              label,
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              style: TextStyle(fontSize: 12.5, fontWeight: sel ? FontWeight.w800 : FontWeight.w600, color: sel ? text : fin.muted),
+            ),
           ]),
         ),
       );
     }
 
     final bottom = MediaQuery.paddingOf(context).bottom;
-    final dark = Theme.of(context).brightness == Brightness.dark;
-    final bg = context.colors.surface;
-    // Floating pill that stands out from the cards: a lighter surface than any card in dark mode,
-    // a visible border and a deep shadow; a fade behind it hides content scrolling underneath.
-    final pill = dark ? const Color(0xFF262B3D) : Colors.white;
-    return DecoratedBox(
-      decoration: BoxDecoration(
-        gradient: LinearGradient(
-          begin: Alignment.topCenter,
-          end: Alignment.bottomCenter,
-          colors: [bg.withValues(alpha: 0), bg.withValues(alpha: .94), bg],
-          stops: const [0, .35, .62],
-        ),
-      ),
-      child: Padding(
-        padding: EdgeInsets.fromLTRB(16, 22, 16, 10 + bottom),
-        child: SizedBox(
-          height: 78,
-          child: Stack(clipBehavior: Clip.none, alignment: Alignment.center, children: [
-            Container(
-              decoration: BoxDecoration(
-                color: pill,
-                borderRadius: BorderRadius.circular(30),
-                border: Border.all(width: 1.2, color: dark ? const Color(0xFF3A4260) : const Color(0xFFE1E4EE)),
-                boxShadow: [
-                  BoxShadow(color: Colors.black.withValues(alpha: dark ? .55 : .14), blurRadius: 28, offset: const Offset(0, 10)),
-                  if (dark) BoxShadow(color: const Color(0xFF6D5DFC).withValues(alpha: .10), blurRadius: 18, spreadRadius: 1),
-                ],
-              ),
-              child: Row(children: [tab(0), tab(1), const SizedBox(width: 80), tab(2), tab(3)]),
-            ),
-            Positioned(
-              top: -14,
-              child: Semantics(
-                button: true,
-                label: l.qTitle,
-                child: GestureDetector(
-                  onTap: () {
-                    HapticFeedback.lightImpact();
-                    onAdd();
-                  },
-                  child: Container(
-                    width: 64,
-                    height: 64,
-                    decoration: BoxDecoration(
-                      gradient: fin.hero,
-                      borderRadius: BorderRadius.circular(22),
-                      border: Border.all(color: pill, width: 3),
-                      boxShadow: [BoxShadow(color: const Color(0xFF6D5DFC).withValues(alpha: .45), blurRadius: 20, offset: const Offset(0, 8))],
+    return Padding(
+      padding: EdgeInsets.fromLTRB(14, 0, 14, 8 + bottom),
+      child: SizedBox(
+        height: 80,
+        child: Row(children: [
+          Expanded(child: _Glass(dark: dark, radius: 40, child: Row(children: [for (var i = 0; i < 4; i++) tab(i)]))),
+          const SizedBox(width: 10),
+          Semantics(
+            button: true,
+            label: l.qTitle,
+            child: GestureDetector(
+              onTap: () {
+                HapticFeedback.lightImpact();
+                onAdd();
+              },
+              child: SizedBox(
+                width: 80,
+                child: _Glass(
+                  dark: dark,
+                  radius: 40,
+                  child: Center(
+                    child: Container(
+                      width: 52,
+                      height: 52,
+                      decoration: BoxDecoration(
+                        gradient: fin.hero,
+                        shape: BoxShape.circle,
+                        boxShadow: [BoxShadow(color: const Color(0xFF6D5DFC).withValues(alpha: .40), blurRadius: 14, offset: const Offset(0, 6))],
+                      ),
+                      child: const Icon(Icons.add_rounded, color: Colors.white, size: 30),
                     ),
-                    child: const Icon(Icons.add_rounded, color: Colors.white, size: 32),
                   ),
                 ),
               ),
             ),
-          ]),
+          ),
+        ]),
+      ),
+    );
+  }
+}
+
+/// Frosted-glass surface for the bottom bar: blurs what scrolls underneath, with a light
+/// edge and a soft shadow so it stays readable over any content.
+class _Glass extends StatelessWidget {
+  const _Glass({required this.dark, required this.radius, required this.child});
+  final bool dark;
+  final double radius;
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) {
+    final r = BorderRadius.circular(radius);
+    return DecoratedBox(
+      decoration: BoxDecoration(
+        borderRadius: r,
+        boxShadow: [BoxShadow(color: Colors.black.withValues(alpha: dark ? .45 : .12), blurRadius: 30, offset: const Offset(0, 10))],
+      ),
+      child: ClipRRect(
+        borderRadius: r,
+        child: BackdropFilter(
+          filter: ImageFilter.blur(sigmaX: 22, sigmaY: 22),
+          child: Container(
+            decoration: BoxDecoration(
+              borderRadius: r,
+              color: dark ? const Color(0xFF22273A).withValues(alpha: .78) : Colors.white.withValues(alpha: .80),
+              border: Border.all(color: dark ? Colors.white.withValues(alpha: .10) : Colors.white.withValues(alpha: .9), width: 1.2),
+            ),
+            child: child,
+          ),
         ),
       ),
     );
