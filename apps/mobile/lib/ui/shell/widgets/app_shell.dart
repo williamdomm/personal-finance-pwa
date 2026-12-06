@@ -14,7 +14,7 @@ import '../view_models/shell_view_model.dart';
 /// Moves the app to the background instead of closing it (FR-093).
 const _appChannel = MethodChannel('io.github.williamdomm.personalfinance/app');
 
-/// Scaffold around the four tabs: floating bottom bar with a raised "+", the draggable
+/// Scaffold around the four tabs: docked bottom bar with a raised "+", the draggable
 /// bubble, and the back contract: close sheet → Home → minimise.
 class AppShell extends StatelessWidget {
   const AppShell({super.key, required this.shell});
@@ -38,11 +38,12 @@ class AppShell extends StatelessWidget {
         if (!didPop) _onBack();
       },
       child: Scaffold(
-        extendBody: true,
-        body: Stack(children: [
-          SafeArea(bottom: false, child: shell),
-          if (vm.bubbleEnabled) _AddBubble(date: vm.addDate(onCalendar)),
-        ]),
+        body: LayoutBuilder(
+          builder: (_, box) => Stack(children: [
+            SafeArea(bottom: false, child: shell),
+            if (vm.bubbleEnabled) _AddBubble(area: box.biggest, date: vm.addDate(onCalendar)),
+          ]),
+        ),
         bottomNavigationBar: _BottomBar(
           index: shell.currentIndex,
           onTap: (i) {
@@ -89,43 +90,45 @@ class _BottomBar extends StatelessWidget {
     }
 
     final bottom = MediaQuery.paddingOf(context).bottom;
-    return Padding(
-      padding: EdgeInsets.fromLTRB(16, 0, 16, 10 + bottom),
-      child: SizedBox(
-        height: 68,
-        child: Stack(clipBehavior: Clip.none, alignment: Alignment.center, children: [
-          Container(
-            decoration: BoxDecoration(
-              color: context.colors.surfaceContainerLowest.withValues(alpha: .96),
-              borderRadius: BorderRadius.circular(26),
-              boxShadow: [BoxShadow(color: Colors.black.withValues(alpha: .10), blurRadius: 30, offset: const Offset(0, 10))],
-            ),
-            child: Row(children: [tab(0), tab(1), const SizedBox(width: 72), tab(2), tab(3)]),
-          ),
-          Positioned(
-            top: -14,
-            child: Semantics(
-              button: true,
-              label: l.qTitle,
-              child: GestureDetector(
-                onTap: () {
-                  HapticFeedback.lightImpact();
-                  onAdd();
-                },
-                child: Container(
-                  width: 60,
-                  height: 60,
-                  decoration: BoxDecoration(
-                    gradient: fin.hero,
-                    borderRadius: BorderRadius.circular(20),
-                    boxShadow: [BoxShadow(color: const Color(0xFF6D5DFC).withValues(alpha: .45), blurRadius: 20, offset: const Offset(0, 8))],
+    // Docked bar like the system apps on Samsung / Pixel: full width, solid, a hairline on top,
+    // and it fills the gesture-navigation area so no content shows underneath.
+    return DecoratedBox(
+      decoration: BoxDecoration(
+        color: context.colors.surfaceContainerLowest,
+        border: Border(top: BorderSide(color: fin.line)),
+      ),
+      child: Padding(
+        padding: EdgeInsets.only(bottom: bottom),
+        child: SizedBox(
+          height: 64,
+          child: Stack(clipBehavior: Clip.none, alignment: Alignment.center, children: [
+            Row(children: [tab(0), tab(1), const SizedBox(width: 76), tab(2), tab(3)]),
+            Positioned(
+              top: -18,
+              child: Semantics(
+                button: true,
+                label: l.qTitle,
+                child: GestureDetector(
+                  onTap: () {
+                    HapticFeedback.lightImpact();
+                    onAdd();
+                  },
+                  child: Container(
+                    width: 58,
+                    height: 58,
+                    decoration: BoxDecoration(
+                      gradient: fin.hero,
+                      shape: BoxShape.circle,
+                      border: Border.all(color: context.colors.surfaceContainerLowest, width: 4),
+                      boxShadow: [BoxShadow(color: const Color(0xFF6D5DFC).withValues(alpha: .40), blurRadius: 16, offset: const Offset(0, 6))],
+                    ),
+                    child: const Icon(Icons.add_rounded, color: Colors.white, size: 30),
                   ),
-                  child: const Icon(Icons.add_rounded, color: Colors.white, size: 32),
                 ),
               ),
             ),
-          ),
-        ]),
+          ]),
+        ),
       ),
     );
   }
@@ -135,7 +138,10 @@ class _BottomBar extends StatelessWidget {
 /// edge (outside Android's back-swipe zone), dimmed to 40 % unless touched; tap = add,
 /// hold = voice. Position is remembered.
 class _AddBubble extends StatefulWidget {
-  const _AddBubble({this.date});
+  const _AddBubble({required this.area, this.date});
+
+  /// The body above the bottom bar; the bubble stays inside it.
+  final Size area;
   final String? date;
 
   @override
@@ -149,7 +155,7 @@ class _AddBubbleState extends State<_AddBubble> {
   Timer? _hold;
   bool _held = false;
 
-  ({double top, double bottom}) _bounds(Size s, EdgeInsets pad) => (top: pad.top + 90, bottom: s.height - pad.bottom - size - 110);
+  ({double top, double bottom}) _bounds(Size s, EdgeInsets pad) => (top: pad.top + 90, bottom: s.height - size - 24);
 
   @override
   void dispose() {
@@ -161,7 +167,7 @@ class _AddBubbleState extends State<_AddBubble> {
   Widget build(BuildContext context) {
     final vm = context.read<ShellViewModel>();
     final media = MediaQuery.of(context);
-    final s = media.size;
+    final s = widget.area;
     final b = _bounds(s, media.padding);
     final pos = vm.bubblePos;
     final rest = Offset(pos.right ? s.width - size - edge : edge, (pos.y * s.height).clamp(b.top, b.bottom));
