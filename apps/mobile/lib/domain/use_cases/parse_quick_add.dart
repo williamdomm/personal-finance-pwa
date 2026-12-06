@@ -10,9 +10,12 @@ import '../models/records.dart';
 enum ParseSource { offline, onDevice, online }
 
 class QuickDrafts {
-  const QuickDrafts(this.items, this.source, [this.onlineError]);
+  const QuickDrafts(this.items, this.source, [this.onlineError, this.confident = false]);
   final List<Transaction> items;
   final ParseSource source;
+
+  /// The offline parser was highly confident (no AI involved): safe to save without a preview.
+  final bool confident;
 
   /// Why the online step failed (the offline / on-device result is kept), or null.
   final Object? onlineError;
@@ -80,7 +83,7 @@ class ParseQuickAddUseCase {
         }
       }
     }
-    return QuickDrafts(items, source, onlineError);
+    return QuickDrafts(items, source, onlineError, source == ParseSource.offline && local.confidence == Confidence.high);
   }
 
   Transaction _fromQuick(QuickItem i, Ledger ledger) => Transaction(

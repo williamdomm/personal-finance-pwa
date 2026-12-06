@@ -7,9 +7,6 @@
   "titleActivity": "Activity",
   "titleInsights": "Insights",
   "titleSettings": "Settings",
-  "greetMorning": "Good morning",
-  "greetAfternoon": "Good afternoon",
-  "greetEvening": "Good evening",
   "monthPrev": "Previous month",
   "monthNext": "Next month",
   "monthChoose": "Choose a month",
@@ -26,15 +23,6 @@
   },
   "syncNotSetUp": "Sync is not set up (Settings → Sync)",
   "syncOfflineLater": "You are offline – will sync automatically when online",
-  "syncDone": "Synced",
-  "syncDoneN": "Synced ({n} new changes)",
-  "@syncDoneN": {
-    "placeholders": {
-      "n": {
-        "type": "int"
-      }
-    }
-  },
   "syncErrorX": "Sync error: {e}",
   "@syncErrorX": {
     "placeholders": {
@@ -194,7 +182,7 @@
   },
   "budEmpty": "No budgets yet.\nSet a monthly spending limit for each category.",
   "budAdd": "+ Add budget",
-  "setAppearance": "🎨 Appearance",
+  "setAppearance": "Appearance",
   "setLanguage": "Language",
   "setTheme": "Theme",
   "themeAuto": "Switch automatically by time",
@@ -202,14 +190,10 @@
   "themeLight": "Light",
   "themeDark": "Dark",
   "themeAutoHint": "Dark from 6 pm to 6 am, light during the day.",
-  "setPrefs": "⚙️ Preferences",
+  "setPrefs": "Preferences",
   "setDefWallet": "Default wallet",
   "setDefWalletHint": "Pre-selected when you add a transaction or a bank message is detected.",
-  "setBubble": "Floating quick-add button",
-  "setBubbleHint": "Drag it anywhere – it sticks to the nearest edge and remembers its place. Tap to add, hold to speak.",
-  "setBubbleReset": "Reset position",
-  "setSyncNow": "🔄 Sync now",
-  "setAi": "✨ AI quick add",
+  "setAi": "AI quick add",
   "setAiOn": "Use AI for complex sentences",
   "setAiNano": "On-device · Gemini Nano",
   "setAiCloud": "Online · Gemini",
@@ -222,10 +206,10 @@
   "aiUnsupported": "Not supported on this phone",
   "aiOffline": "Offline",
   "aiDlStarted": "Downloading the model in the background",
-  "setBank": "🏦 Bank notifications",
+  "setBank": "Bank notifications",
   "setChecking": "Checking…",
   "setBankHintNative": "The app reads balance-change notifications from your bank and e-wallet apps (even when it’s closed) and puts them in the Bank inbox for you to confirm. Nothing leaves your phone.\nSwitch greyed out? Android 13+: Settings → Apps → Finance → ⋮ → Allow restricted settings.",
-  "setInbox": "📥 Inbox ({n})",
+  "setInbox": "Inbox ({n})",
   "@setInbox": {
     "placeholders": {
       "n": {
@@ -252,10 +236,10 @@
   "setExpCats": "Expense categories",
   "setIncCats": "Income categories",
   "setAddCat": "+ Add",
-  "setBackup": "💾 Manual backup",
+  "setBackup": "Manual backup",
   "setBackupHint": "Export a backup file to keep it safe, or to move to a new device without internet.",
-  "setExport": "⬇️ Export",
-  "setImport": "⬆️ Import",
+  "setExport": "Export",
+  "setImport": "Import",
   "setNeedOnline": "You need to be online to connect the first time",
   "setWalletSaved": "Default wallet saved",
   "impBad": "This is not a backup file from this app",
@@ -355,15 +339,15 @@
   "bSaved": "Budget saved",
   "bDeleted": "Budget deleted",
   "demoHint": "Demo with sample data – everything stays in this browser",
-  "ibTitle": "📥 Bank inbox",
-  "ibHint": "Transactions detected from your bank. Check the category, then tap Add.",
+  "ibTitle": "Bank inbox",
+  "ibHint": "Tap a category to add it, or swipe right to add and left to skip.",
   "ibAddAll": "Add all",
   "ibPaste": "Paste a bank message",
   "ibRead": "Read message",
   "ibEmpty": "All caught up!\nNew bank transactions will appear here.",
   "ibNone": "No transaction found in this message",
   "ibShareNone": "No transaction found in the shared text",
-  "ibNewN": "{n, plural, =1{📥 {n} new transaction from your bank} other{📥 {n} new transactions from your bank}}",
+  "ibNewN": "{n, plural, =1{{n} new transaction from your bank} other{{n} new transactions from your bank}}",
   "@ibNewN": {
     "placeholders": {
       "n": {
@@ -376,7 +360,7 @@
   "qModeManual": "Manual",
   "qHintNoVoice": "Type what you spent – amounts like 45k, 1tr2 · dates like hôm qua · wallets like tiền mặt.",
   "qPh": "phở 45k, grab 30k hôm qua…",
-  "qHint": "Type or tap 🎤 and say what you spent – amounts like 45k, 1tr2 · dates like hôm qua · wallets like tiền mặt.",
+  "qHint": "Type, or tap the mic and say what you spent – amounts like 45k, 1tr2 · dates like hôm qua · wallets like tiền mặt.",
   "qRepeat": "Repeat in one tap",
   "qByCat": "Or pick a category",
   "qVoice": "Voice input",
@@ -448,7 +432,7 @@
     }
   },
   "googleSignedOut": "Signed out – your data is still on this device",
-  "setAccount": "👤 Account & sync",
+  "setAccount": "Account",
   "guestTitle": "Using the app as a guest",
   "guestHint": "Everything is stored on this phone only. Sign in with Google to back up to the cloud and sync across your devices – the data already on this phone is kept and uploaded.",
   "googleWelcome": "Signed in – syncing your data",
@@ -624,5 +608,43 @@
       }
     }
   },
-  "grpSplitDetail": "Split"
+  "grpSplitDetail": "Split",
+  "syncing": "Syncing…",
+  "syncAutoRetry": "The app retries on its own – nothing to do.",
+  "yesterday": "Yesterday",
+  "txPickDate": "Other day",
+  "ibSkipped": "Skipped",
+  "greetMorning": "Good morning",
+  "greetAfternoon": "Good afternoon",
+  "greetEvening": "Good evening",
+  "homeBudget": "Budget this month",
+  "homeBudgetLeft": "{x} left · {d} days to go",
+  "homeBudgetOver": "{x} over budget",
+  "homeBudgetSet": "Set a monthly budget",
+  "@homeBudgetLeft": {
+    "placeholders": {
+      "x": {
+        "type": "String"
+      },
+      "d": {
+        "type": "int"
+      }
+    }
+  },
+  "@homeBudgetOver": {
+    "placeholders": {
+      "x": {
+        "type": "String"
+      }
+    }
+  },
+  "setCategories": "Categories",
+  "syncedAgo": "Synced {when}",
+  "@syncedAgo": {
+    "placeholders": {
+      "when": {
+        "type": "String"
+      }
+    }
+  }
 }

@@ -1,19 +1,9 @@
-import 'dart:convert';
-
 import 'package:flutter/foundation.dart';
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 /// `auto` = dark from 18:00 to 06:00 (FR-091).
 enum ThemePref { auto, light, dark }
-
-/// Where the floating "+" bubble sits: side + vertical position as a fraction of the screen.
-class BubblePos {
-  const BubblePos(this.right, this.y);
-  final bool right;
-  final double y;
-  static const initial = BubblePos(true, 0.62);
-}
 
 /// User preferences (shared_preferences).
 class SettingsRepository extends ChangeNotifier {
@@ -24,6 +14,9 @@ class SettingsRepository extends ChangeNotifier {
 
   /// Removes the Apps Script URL and key that earlier versions kept in secure storage.
   Future<void> load() async {
+    // The floating bubble was removed (hold the bar's "+" for voice); drop its old prefs.
+    await _prefs.remove('bubble');
+    await _prefs.remove('bubblePos');
     await _secure.delete(key: 'sync_url');
     await _secure.delete(key: 'sync_key');
   }
@@ -40,29 +33,6 @@ class SettingsRepository extends ChangeNotifier {
 
   bool get aiEnabled => _prefs.getBool('ai') ?? true;
   Future<void> setAiEnabled(bool v) => _setBool('ai', v);
-
-  bool get bubbleEnabled => _prefs.getBool('bubble') ?? true;
-  Future<void> setBubbleEnabled(bool v) => _setBool('bubble', v);
-
-  BubblePos get bubblePos {
-    final raw = _prefs.getString('bubblePos');
-    if (raw == null) return BubblePos.initial;
-    try {
-      final j = jsonDecode(raw) as Map<String, Object?>;
-      return BubblePos(j['right'] == true, (j['y'] as num).toDouble().clamp(0.0, 1.0));
-    } catch (_) {
-      return BubblePos.initial;
-    }
-  }
-
-  Future<void> setBubblePos(BubblePos? p) async {
-    if (p == null) {
-      await _prefs.remove('bubblePos');
-    } else {
-      await _prefs.setString('bubblePos', jsonEncode({'right': p.right, 'y': p.y}));
-    }
-    notifyListeners();
-  }
 
   /// `quick` | `manual` – last used mode of the add sheet (FR-010).
   String get addMode => _prefs.getString('quickMode') ?? 'quick';

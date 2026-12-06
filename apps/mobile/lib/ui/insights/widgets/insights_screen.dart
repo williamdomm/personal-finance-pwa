@@ -21,7 +21,7 @@ class InsightsScreen extends StatelessWidget {
     final vm = context.watch<ShellViewModel>();
     final l = context.l;
     return ListView(
-      padding: const EdgeInsets.fromLTRB(16, 8, 16, 120),
+      padding: const EdgeInsets.fromLTRB(16, 8, 16, 24),
       children: [
         PageHeader(title: l.titleInsights),
         const SizedBox(height: 8),
@@ -56,7 +56,7 @@ class InsightsScreen extends StatelessWidget {
           ),
           const SizedBox(height: 16),
           Text(isExp ? l.repTotalExp : l.repTotalInc, style: TextStyle(color: fin.muted, fontWeight: FontWeight.w600)),
-          Text(f.money(total), style: TextStyle(fontSize: 28, fontWeight: FontWeight.w800, color: isExp ? fin.expense : fin.income)),
+          Text(f.money(total), style: TextStyle(fontSize: 26, fontWeight: FontWeight.w800, color: isExp ? context.colors.onSurface : fin.income, fontFeatures: const [FontFeature.tabularFigures()])),
           if (rows.isEmpty)
             EmptyState('📊', l.repNoData)
           else ...[
@@ -85,8 +85,8 @@ class InsightsScreen extends StatelessWidget {
                   Text(f.money(a), style: const TextStyle(fontWeight: FontWeight.w700)),
                   const SizedBox(width: 6),
                   SizedBox(
-                    width: 48,
-                    child: Text('${(a / total * 100).toStringAsFixed(1)}%', textAlign: TextAlign.right, style: context.text.bodySmall),
+                    width: 52,
+                    child: Text('${(a / total * 100).toStringAsFixed(0)}%', maxLines: 1, textAlign: TextAlign.right, style: context.text.bodySmall),
                   ),
                 ]),
               ),

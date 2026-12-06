@@ -22,15 +22,15 @@ class FinanceColors extends ThemeExtension<FinanceColors> {
   final Gradient hero;
 
   static const light = FinanceColors(
-    income: Color(0xFF10B981),
+    income: Color(0xFF059669),
     incomeSoft: Color(0xFFE7F8F1),
-    expense: Color(0xFFF43F5E),
+    expense: Color(0xFFE11D48),
     expenseSoft: Color(0xFFFDECEF),
     transfer: Color(0xFF3B82F6),
     warning: Color(0xFFF59E0B),
     card2: Color(0xFFF7F7FB),
-    muted: Color(0xFF64748B),
-    line: Color(0xFFECEEF4),
+    muted: Color(0xFF5B6678),
+    line: Color(0xFFE6E9F0),
     hero: LinearGradient(
       begin: Alignment.topLeft,
       end: Alignment.bottomRight,
@@ -102,6 +102,14 @@ ThemeData buildTheme(Brightness b) {
   final base = ThemeData(useMaterial3: true, colorScheme: scheme, fontFamily: font, brightness: b);
   final t = base.textTheme;
   return base.copyWith(
+    chipTheme: ChipThemeData(
+      shape: const StadiumBorder(),
+      side: BorderSide(color: fin.line),
+      backgroundColor: scheme.surfaceContainerLowest,
+      selectedColor: scheme.primaryContainer,
+      labelStyle: TextStyle(fontWeight: FontWeight.w600, color: scheme.onSurface),
+      padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 4),
+    ),
     scaffoldBackgroundColor: scheme.surface,
     extensions: [fin],
     textTheme: t.copyWith(

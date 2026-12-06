@@ -28,21 +28,66 @@ class SettingsScreen extends StatelessWidget {
   Widget build(BuildContext context) {
     final l = context.l;
     return ListView(
-      padding: const EdgeInsets.fromLTRB(16, 8, 16, 120),
+      padding: const EdgeInsets.fromLTRB(16, 8, 16, 24),
       children: [
         PageHeader(title: l.titleSettings, showMonth: false),
         const SizedBox(height: 12),
         const _Account(),
         const _Appearance(),
-        const _Preferences(),
-        const _Ai(),
-        const _Bank(),
-        const _Wallets(),
-        const _Categories(type: EntryType.expense),
-        const _Categories(type: EntryType.income),
-        const _Backup(),
+        // Everything else: one short list; each row opens its section in a sheet.
+        AppCard(
+          padding: const EdgeInsets.symmetric(vertical: 4),
+          child: Column(children: [
+            _NavRow(Icons.account_balance_wallet_outlined, l.setWallets, (_) => const _Wallets()),
+            _NavRow(Icons.category_outlined, l.setCategories, (_) => const Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+                  _Categories(type: EntryType.expense),
+                  SizedBox(height: 20),
+                  _Categories(type: EntryType.income),
+                ])),
+            _NavRow(Icons.notifications_active_outlined, l.setBank, (_) => const _Bank()),
+            _NavRow(Icons.auto_awesome_outlined, l.setAi, (_) => const _Ai()),
+            _NavRow(Icons.tune_rounded, l.setPrefs, (_) => const _Preferences()),
+            _NavRow(Icons.backup_outlined, l.setBackup, (_) => const _Backup(), last: true),
+          ]),
+        ),
       ].map((w) => Padding(padding: const EdgeInsets.only(bottom: 12), child: w)).toList(),
     );
+  }
+}
+
+/// Marks content shown inside a settings sheet, where sections drop their own card.
+class _InSheet extends InheritedWidget {
+  const _InSheet({required super.child});
+  static bool of(BuildContext c) => c.dependOnInheritedWidgetOfExactType<_InSheet>() != null;
+  @override
+  bool updateShouldNotify(_InSheet old) => false;
+}
+
+class _NavRow extends StatelessWidget {
+  const _NavRow(this.icon, this.title, this.builder, {this.last = false});
+  final IconData icon;
+  final String title;
+  final WidgetBuilder builder;
+  final bool last;
+
+  @override
+  Widget build(BuildContext context) {
+    final fin = context.fin;
+    return Column(children: [
+      InkWell(
+        onTap: () => showAppSheet<void>(context, (c) => _InSheet(child: builder(c))),
+        child: Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
+          child: Row(children: [
+            Icon(icon, color: context.colors.primary, size: 22),
+            const SizedBox(width: 14),
+            Expanded(child: Text(title, style: const TextStyle(fontWeight: FontWeight.w600, fontSize: 15))),
+            Icon(Icons.chevron_right_rounded, color: fin.muted),
+          ]),
+        ),
+      ),
+      if (!last) Divider(height: 1, indent: 52, color: fin.line),
+    ]);
   }
 }
 
@@ -53,13 +98,14 @@ class _Section extends StatelessWidget {
   final List<Widget> children;
 
   @override
-  Widget build(BuildContext context) => AppCard(
-        child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-          Row(children: [Expanded(child: Text(title, style: context.text.titleMedium)), ?trailing]),
-          const SizedBox(height: 8),
-          ...children,
-        ]),
-      );
+  Widget build(BuildContext context) {
+    final body = Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+      Row(children: [Expanded(child: Text(title, style: _InSheet.of(context) ? context.text.headlineSmall : context.text.titleMedium)), ?trailing]),
+      const SizedBox(height: 8),
+      ...children,
+    ]);
+    return _InSheet.of(context) ? body : AppCard(child: body);
+  }
 }
 
 class _SwitchRow extends StatelessWidget {
@@ -151,14 +197,11 @@ class _Preferences extends StatelessWidget {
         },
       ),
       Padding(padding: const EdgeInsets.only(top: 6), child: Text(l.setDefWalletHint, style: context.text.bodySmall)),
-      const SizedBox(height: 6),
-      _SwitchRow(title: l.setBubble, subtitle: l.setBubbleHint, value: vm.bubbleEnabled, onChanged: vm.setBubbleEnabled),
-      Align(alignment: Alignment.centerLeft, child: OutlinedButton(onPressed: vm.resetBubble, child: Text(l.setBubbleReset))),
     ]);
   }
 }
 
-/// Account & sync (FR-080–FR-083): guest mode until the user signs in with Google.
+/// Account (FR-080–FR-083): guest mode until the user signs in with Google.
 class _Account extends StatefulWidget {
   const _Account();
 
@@ -202,17 +245,6 @@ class _AccountState extends State<_Account> {
     showToast(keep ? l.googleSignedOut : l.signOutRemoved);
   }
 
-  Future<void> _syncNow() async {
-    final vm = context.read<SettingsViewModel>();
-    final l = context.l;
-    try {
-      final n = await vm.syncNow();
-      showToast(n > 0 ? l.syncDoneN(n) : l.syncDone);
-    } catch (e) {
-      showToast(l.syncErrorX(syncErrorText(l, e)), error: true);
-    }
-  }
-
   @override
   Widget build(BuildContext context) {
     final vm = context.watch<SettingsViewModel>();
@@ -235,33 +267,52 @@ class _AccountState extends State<_Account> {
         ),
       ]);
     }
-    return _Section(title: l.setAccount, children: [
-      Container(
-        padding: const EdgeInsets.all(12),
-        decoration: BoxDecoration(color: fin.card2, borderRadius: BorderRadius.circular(14)),
-        child: Row(children: [
-          Icon(Icons.verified_user_outlined, color: fin.income),
-          const SizedBox(width: 10),
-          Expanded(child: Text(l.googleSignedIn(vm.accountEmail), style: const TextStyle(fontWeight: FontWeight.w600))),
+    // Compact: who is signed in, sync status in one line, Sign out as a text action.
+    return AppCard(
+      padding: const EdgeInsets.fromLTRB(16, 14, 8, 14),
+      child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+        Row(children: [
+          Container(
+            width: 44,
+            height: 44,
+            alignment: Alignment.center,
+            decoration: BoxDecoration(color: context.colors.primaryContainer, shape: BoxShape.circle),
+            child: Text(
+              (vm.accountName.isNotEmpty ? vm.accountName : vm.accountEmail).characters.first.toUpperCase(),
+              style: TextStyle(fontWeight: FontWeight.w800, fontSize: 18, color: context.colors.primary),
+            ),
+          ),
+          const SizedBox(width: 12),
+          Expanded(
+            child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+              Text(vm.accountName.isNotEmpty ? vm.accountName : vm.accountEmail,
+                  maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 15)),
+              Row(children: [
+                Icon(vm.syncError.isEmpty ? Icons.cloud_done_outlined : Icons.cloud_off_outlined,
+                    size: 15, color: vm.syncError.isEmpty ? fin.income : fin.expense),
+                const SizedBox(width: 4),
+                Expanded(
+                  child: Text(
+                    vm.syncing ? l.syncing : (vm.pending == 0 ? l.syncedAgo(_ago(l, vm.lastSync)) : l.syncInfo(_ago(l, vm.lastSync), vm.pending)),
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: context.text.bodySmall,
+                  ),
+                ),
+              ]),
+            ]),
+          ),
+          TextButton(onPressed: _signOut, child: Text(l.googleSignOut)),
         ]),
-      ),
-      const SizedBox(height: 10),
-      Text(l.syncInfo(_ago(l, vm.lastSync), vm.pending), style: context.text.bodySmall),
-      if (vm.syncError.isNotEmpty)
-        Container(
-          margin: const EdgeInsets.only(top: 8),
-          padding: const EdgeInsets.all(10),
-          decoration: BoxDecoration(color: fin.expenseSoft, borderRadius: BorderRadius.circular(12)),
-          child: Text(vm.syncError, style: TextStyle(color: fin.expense, fontWeight: FontWeight.w600)),
-        ),
-      Padding(padding: const EdgeInsets.only(top: 8), child: Text(l.googleHint, style: context.text.bodySmall)),
-      const SizedBox(height: 14),
-      Row(children: [
-        Expanded(child: OutlinedButton(onPressed: _signOut, child: Text(l.googleSignOut))),
-        const SizedBox(width: 8),
-        Expanded(child: FilledButton(onPressed: _syncNow, child: Text(l.setSyncNow))),
+        if (vm.syncError.isNotEmpty)
+          Container(
+            margin: const EdgeInsets.only(top: 10, right: 8),
+            padding: const EdgeInsets.all(10),
+            decoration: BoxDecoration(color: fin.expenseSoft, borderRadius: BorderRadius.circular(12)),
+            child: Text('${l.syncErrorX(vm.syncError)}\n${l.syncAutoRetry}', style: TextStyle(color: fin.expense, fontWeight: FontWeight.w600)),
+          ),
       ]),
-    ]);
+    );
   }
 }
 
@@ -418,7 +469,8 @@ class _BankState extends State<_Bank> with WidgetsBindingObserver {
           _enabled == null ? l.setChecking : (_enabled! ? l.setNotifOn : l.setNotifOff),
           style: TextStyle(fontWeight: FontWeight.w700, color: _enabled == null ? fin.muted : (_enabled! ? fin.income : fin.expense)),
         ),
-        Padding(padding: const EdgeInsets.only(top: 6), child: Text(l.setBankHintNative, style: context.text.bodySmall)),
+        // How-to only while access is off; once it works there's nothing to explain.
+        if (_enabled != true) Padding(padding: const EdgeInsets.only(top: 6), child: Text(l.setBankHintNative, style: context.text.bodySmall)),
       ],
       const SizedBox(height: 14),
       Row(children: [

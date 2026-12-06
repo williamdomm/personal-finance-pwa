@@ -25,11 +25,100 @@ String Function(String id) displayNameResolver(BuildContext context, Ledger ledg
   };
 }
 
-/// Opens the add sheet in the last used mode (FR-010). [voice] starts dictation (bubble hold).
+/// Opens the add sheet in the last used mode (FR-010). [voice] starts dictation (hold the bar's "+").
 Future<void> openAddSheet(BuildContext host, {bool voice = false, String? date}) async {
   final vm = host.read<TransactionsViewModel>();
-  if (!voice && vm.addMode == 'manual') return openTxForm(host, date: date, quick: true);
-  await showAppSheet<void>(host, (_) => _QuickSheet(host: host, voice: voice, date: date));
+  await showAppSheet<void>(host, (_) => _AddSheet(host: host, voice: voice, date: date, manual: !voice && vm.addMode == 'manual'));
+}
+
+/// One sheet for both add modes: the Quick / Manual switch swaps the content in place
+/// (no new sheet), the height animates, and text typed in Quick carries over to Manual.
+class _AddSheet extends StatefulWidget {
+  const _AddSheet({required this.host, required this.voice, this.date, required this.manual});
+  final BuildContext host;
+  final bool voice;
+  final String? date;
+  final bool manual;
+
+  @override
+  State<_AddSheet> createState() => _AddSheetState();
+}
+
+class _AddSheetState extends State<_AddSheet> {
+  late bool _manual = widget.manual;
+  Transaction? _draft;
+  final _quickText = TextEditingController();
+  int _gen = 0;
+
+  @override
+  void dispose() {
+    _quickText.dispose();
+    super.dispose();
+  }
+
+  void _setMode(bool manual) {
+    if (manual == _manual) return;
+    final vm = context.read<TransactionsViewModel>();
+    if (manual) {
+      final text = _quickText.text.trim();
+      _draft = text.isEmpty
+          ? null
+          : vm.firstOfflineDraft(text, displayNameResolver(context, vm.ledger)) ??
+              Transaction(id: '', type: EntryType.expense, amount: 0, walletId: vm.defaultWallet, date: widget.date ?? todayIso(), note: text, createdAt: '', updatedAt: 0);
+    }
+    _show(manual);
+    vm.setAddMode(manual ? 'manual' : 'quick');
+  }
+
+  /// Switch to Manual with a pre-filled draft (category shortcut, nothing parsed).
+  void _toManual(Transaction draft) {
+    _draft = draft;
+    _show(true);
+  }
+
+  void _show(bool manual) {
+    HapticFeedback.selectionClick();
+    setState(() {
+      _manual = manual;
+      _gen++;
+    });
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final l = context.l;
+    return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+      Semantics(header: true, label: l.qTitle, child: _ModeSwitch(manual: _manual, onChanged: _setMode)),
+      AnimatedSize(
+        duration: const Duration(milliseconds: 220),
+        curve: Curves.easeOutCubic,
+        alignment: Alignment.topCenter,
+        child: AnimatedSwitcher(
+          duration: const Duration(milliseconds: 140),
+          switchInCurve: Curves.easeOut,
+          switchOutCurve: Curves.easeIn,
+          layoutBuilder: (current, previous) => Stack(alignment: Alignment.topCenter, children: [...previous, ?current]),
+          child: _manual
+              ? _TxForm(key: ValueKey('manual$_gen'), host: widget.host, draft: _draft, date: widget.date, embedded: true)
+              : _QuickSheet(
+                  key: ValueKey('quick$_gen'),
+                  host: widget.host,
+                  voice: widget.voice && _gen == 0,
+                  date: widget.date,
+                  controller: _quickText,
+                  onManual: _toManual,
+                ),
+        ),
+      ),
+    ]);
+  }
+}
+
+/// Deletes a transaction and offers Undo (swipe-to-delete and the form's Delete button).
+Future<void> deleteWithUndo(AppLocalizations l, TransactionsViewModel vm, Transaction t) async {
+  HapticFeedback.mediumImpact();
+  await vm.delete([t.id]);
+  showToast(l.txDeleted, actionLabel: l.undo, onAction: () => vm.restore(t));
 }
 
 /* ======================= Quick ======================= */
@@ -45,7 +134,7 @@ class _ModeSwitch extends StatelessWidget {
     return Padding(
       padding: const EdgeInsets.only(bottom: 14),
       child: Segmented<bool>(
-        items: [(false, '⚡ ${l.qModeQuick}'), (true, '✏️ ${l.qModeManual}')],
+        items: [(false, l.qModeQuick), (true, l.qModeManual)],
         value: manual,
         onChanged: onChanged,
       ),
@@ -54,17 +143,23 @@ class _ModeSwitch extends StatelessWidget {
 }
 
 class _QuickSheet extends StatefulWidget {
-  const _QuickSheet({required this.host, required this.voice, this.date});
+  const _QuickSheet({super.key, required this.host, required this.voice, this.date, required this.controller, required this.onManual});
   final BuildContext host;
   final bool voice;
   final String? date;
+
+  /// Owned by the add sheet, so the text survives switching modes.
+  final TextEditingController controller;
+
+  /// Shows the Manual form in the same sheet with this draft.
+  final ValueChanged<Transaction> onManual;
 
   @override
   State<_QuickSheet> createState() => _QuickSheetState();
 }
 
 class _QuickSheetState extends State<_QuickSheet> {
-  final _ctrl = TextEditingController();
+  TextEditingController get _ctrl => widget.controller;
   final _focus = FocusNode();
   final _speech = SpeechService();
   bool _listening = false;
@@ -78,7 +173,6 @@ class _QuickSheetState extends State<_QuickSheet> {
   @override
   void dispose() {
     _speech.stop();
-    _ctrl.dispose();
     _focus.dispose();
     super.dispose();
   }
@@ -112,29 +206,24 @@ class _QuickSheetState extends State<_QuickSheet> {
     final host = widget.host;
     final drafts = await vm.parse(text, displayNameResolver(context, vm.ledger));
     if (!mounted || !host.mounted) return;
-    Navigator.of(context).pop();
+    final f = context.fmt;
     if (vm.quotaReached(drafts)) showToast(l.aiQuota);
     if (drafts.items.isEmpty) {
       showToast(l.qNoAmount, error: true);
-      await openTxForm(host, draft: Transaction(id: '', type: EntryType.expense, amount: 0, walletId: vm.defaultWallet, date: widget.date ?? todayIso(), note: text, createdAt: '', updatedAt: 0));
+      widget.onManual(Transaction(id: '', type: EntryType.expense, amount: 0, walletId: vm.defaultWallet, date: widget.date ?? todayIso(), note: text, createdAt: '', updatedAt: 0));
+      return;
+    }
+    Navigator.of(context).pop();
+    // One clear item ("phở 45k"): save straight away with Undo; otherwise review first.
+    final one = drafts.items.length == 1 ? drafts.items.single : null;
+    if (drafts.confident && one != null && (one.isTransfer || one.categoryId.isNotEmpty)) {
+      final ids = await vm.saveAll([one]);
+      final what = one.isTransfer ? l.transfer : l.categoryName(vm.ledger.category(one.categoryId));
+      showToast(l.qAddedOne('$what ${f.short(one.amount)}'),
+          actionLabel: l.undo, onAction: () => vm.delete(ids));
       return;
     }
     await openPreview(host, drafts.items, drafts.source);
-  }
-
-  Future<void> _toManual() async {
-    final vm = context.read<TransactionsViewModel>();
-    final host = widget.host;
-    final text = _ctrl.text.trim();
-    Transaction? draft;
-    if (text.isNotEmpty) {
-      draft = vm.firstOfflineDraft(text, displayNameResolver(context, vm.ledger)) ??
-          Transaction(id: '', type: EntryType.expense, amount: 0, walletId: vm.defaultWallet, date: todayIso(), note: text, createdAt: '', updatedAt: 0);
-    }
-    Navigator.of(context).pop();
-    await vm.setAddMode('manual');
-    if (!host.mounted) return;
-    await openTxForm(host, draft: draft, date: widget.date, quick: true);
   }
 
   Future<void> _repeat(Transaction t) async {
@@ -152,8 +241,6 @@ class _QuickSheetState extends State<_QuickSheet> {
     final l = context.l, f = context.fmt, fin = context.fin;
     final freq = vm.frequent;
     return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-      SheetTitle(l.qTitle),
-      _ModeSwitch(manual: false, onChanged: (_) => _toManual()),
       Container(
         padding: const EdgeInsets.fromLTRB(14, 4, 6, 4),
         decoration: BoxDecoration(
@@ -217,13 +304,8 @@ class _QuickSheetState extends State<_QuickSheet> {
       FieldLabel(l.qByCat),
       CategoryGrid(
         categories: vm.topCategories,
-        onTap: (c) {
-          Navigator.of(context).pop();
-          openTxForm(widget.host,
-              date: widget.date,
-              quick: true,
-              draft: Transaction(id: '', type: EntryType.expense, amount: 0, categoryId: c.id, walletId: vm.defaultWallet, date: widget.date ?? todayIso(), createdAt: '', updatedAt: 0));
-        },
+        onTap: (c) => widget.onManual(
+            Transaction(id: '', type: EntryType.expense, amount: 0, categoryId: c.id, walletId: vm.defaultWallet, date: widget.date ?? todayIso(), createdAt: '', updatedAt: 0)),
       ),
     ]);
   }
@@ -311,10 +393,13 @@ class _PreviewSheetState extends State<_PreviewSheet> {
 
 /// A draft transaction (preview or bank inbox) with action buttons.
 class DraftCard extends StatelessWidget {
-  const DraftCard({super.key, required this.draft, required this.ledger, required this.actions});
+  const DraftCard({super.key, required this.draft, required this.ledger, required this.actions, this.top});
   final Transaction draft;
   final Ledger ledger;
   final List<Widget> actions;
+
+  /// Optional row under the summary (the inbox's one-tap category chips).
+  final Widget? top;
 
   @override
   Widget build(BuildContext context) {
@@ -344,6 +429,7 @@ class DraftCard extends StatelessWidget {
           ),
           Text('$sign${f.money(draft.amount)}', style: TextStyle(fontWeight: FontWeight.w800, color: color)),
         ]),
+        if (top != null) Padding(padding: const EdgeInsets.only(top: 8), child: top),
         Row(mainAxisAlignment: MainAxisAlignment.end, children: [for (final a in actions) Padding(padding: const EdgeInsets.only(left: 6), child: a)]),
       ]),
     );
@@ -353,25 +439,25 @@ class DraftCard extends StatelessWidget {
 /* ======================= Manual form ======================= */
 
 /// Add or edit a transaction (FR-001–FR-004). [draft] pre-fills a new one; [inboxId]
-/// removes the inbox item once saved; [quick] shows the Quick / Manual switch.
-Future<void> openTxForm(BuildContext host,
-    {Transaction? tx, Transaction? draft, String? date, bool quick = false, String? inboxId, VoidCallback? onSaved}) {
+/// removes the inbox item once saved.
+Future<void> openTxForm(BuildContext host, {Transaction? tx, Transaction? draft, String? date, String? inboxId, VoidCallback? onSaved}) {
   final vm = host.read<TransactionsViewModel>();
   if (vm.ledger.wallets.isEmpty) {
     showToast(host.l.txNeedWallet, error: true);
     return Future.value();
   }
-  return showAppSheet<void>(
-      host, (_) => _TxForm(host: host, tx: tx, draft: draft, date: date, quick: quick, inboxId: inboxId, onSaved: onSaved));
+  return showAppSheet<void>(host, (_) => _TxForm(host: host, tx: tx, draft: draft, date: date, inboxId: inboxId, onSaved: onSaved));
 }
 
 class _TxForm extends StatefulWidget {
-  const _TxForm({required this.host, this.tx, this.draft, this.date, required this.quick, this.inboxId, this.onSaved});
+  const _TxForm({super.key, required this.host, this.tx, this.draft, this.date, this.embedded = false, this.inboxId, this.onSaved});
   final BuildContext host;
   final Transaction? tx;
   final Transaction? draft;
   final String? date;
-  final bool quick;
+
+  /// Inside the add sheet, which shows the title and the mode switch.
+  final bool embedded;
   final String? inboxId;
   final VoidCallback? onSaved;
 
@@ -443,8 +529,14 @@ class _TxFormState extends State<_TxForm> {
       return;
     }
     Navigator.of(context).pop();
-    await vm.save(t, inboxId: widget.inboxId);
-    showToast(_isEdit ? l.txUpdated : l.txAdded);
+    final old = widget.tx;
+    final rec = await vm.save(t, inboxId: widget.inboxId);
+    if (widget.inboxId != null) {
+      showToast(l.txAdded);
+    } else {
+      showToast(_isEdit ? l.txUpdated : l.txAdded,
+          actionLabel: l.undo, onAction: () => old != null ? vm.restore(old) : vm.delete([rec.id]));
+    }
     widget.onSaved?.call();
   }
 
@@ -467,24 +559,11 @@ class _TxFormState extends State<_TxForm> {
       _categoryId = cats.firstOrNull?.id ?? '';
     }
     final tr = _type == EntryType.transfer;
-    final title = _isEdit ? l.txEdit : (widget.quick ? l.qTitle : ((widget.draft?.amount ?? 0) > 0 ? l.txReview : l.txNew));
-    final walletItems = [
-      for (final w in vm.ledger.wallets) DropdownMenuItem(value: w.id, child: Text('${w.icon}  ${l.walletName(w)}')),
-    ];
+    final title = _isEdit ? l.txEdit : ((widget.draft?.amount ?? 0) > 0 ? l.txReview : l.txNew);
     final amountColor = switch (_type) { EntryType.income => fin.income, EntryType.transfer => fin.transfer, _ => fin.expense };
 
     return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-      SheetTitle(title),
-      if (widget.quick && !_isEdit)
-        _ModeSwitch(
-          manual: true,
-          onChanged: (_) async {
-            await vm.setAddMode('quick');
-            if (!context.mounted) return;
-            Navigator.of(context).pop();
-            await showAppSheet<void>(widget.host, (_) => _QuickSheet(host: widget.host, voice: false, date: widget.date));
-          },
-        ),
+      if (!widget.embedded) SheetTitle(title),
       Segmented<EntryType>(
         items: [(EntryType.expense, l.expense), (EntryType.income, l.income), (EntryType.transfer, l.transfer)],
         value: _type,
@@ -505,21 +584,35 @@ class _TxFormState extends State<_TxForm> {
         if (cats.isEmpty) Text(l.txNoCats, style: context.text.bodySmall),
         CategoryGrid(categories: cats, selected: _categoryId, onTap: (c) => setState(() => _categoryId = c.id)),
       ],
+      // One tap instead of dropdowns / the date picker for the common choices.
       FieldLabel(tr ? l.txFrom : l.txWallet),
-      DropdownButtonFormField<String>(initialValue: _walletId, items: walletItems, onChanged: (v) => setState(() => _walletId = v!)),
+      _ChipRow<String>(
+        items: [for (final w in vm.ledger.wallets) (w.id, '${w.icon} ${l.walletName(w)}')],
+        value: _walletId,
+        onChanged: (v) => setState(() => _walletId = v),
+      ),
       if (tr) ...[
         FieldLabel(l.txTo),
-        DropdownButtonFormField<String>(initialValue: _toWalletId, items: walletItems, onChanged: (v) => setState(() => _toWalletId = v!)),
+        _ChipRow<String>(
+          items: [for (final w in vm.ledger.wallets) (w.id, '${w.icon} ${l.walletName(w)}')],
+          value: _toWalletId,
+          onChanged: (v) => setState(() => _toWalletId = v),
+        ),
       ],
       FieldLabel(l.txDate),
-      InkWell(
-        onTap: _pickDate,
-        borderRadius: BorderRadius.circular(kControlRadius),
-        child: InputDecorator(
-          decoration: const InputDecoration(suffixIcon: Icon(Icons.calendar_today_rounded, size: 18)),
-          child: Text('${f.weekdayLong(_date)}, ${f.date(_date)}/${_date.substring(0, 4)}'),
-        ),
-      ),
+      Builder(builder: (_) {
+        final today = todayIso(), yesterday = isoDay(DateTime.now().subtract(const Duration(days: 1)));
+        final other = _date != today && _date != yesterday;
+        return _ChipRow<String>(
+          items: [
+            (today, l.today),
+            (yesterday, l.yesterday),
+            ('', other ? '${f.weekdayLong(_date)}, ${f.date(_date)}' : '${l.txPickDate}…'),
+          ],
+          value: other ? '' : _date,
+          onChanged: (v) => v.isEmpty ? _pickDate() : setState(() => _date = v),
+        );
+      }),
       FieldLabel(l.txNote),
       TextField(controller: _note, maxLength: 500, decoration: InputDecoration(hintText: l.txOptional, counterText: '')),
       FormActions(
@@ -527,11 +620,32 @@ class _TxFormState extends State<_TxForm> {
         onDelete: _isEdit
             ? () async {
                 Navigator.of(context).pop();
-                await vm.delete([widget.tx!.id]);
-                showToast(l.txDeleted);
+                await deleteWithUndo(l, vm, widget.tx!);
               }
             : null,
       ),
     ]);
   }
+}
+
+/// A wrapping row of single-choice chips (wallets, dates).
+class _ChipRow<T> extends StatelessWidget {
+  const _ChipRow({required this.items, required this.value, required this.onChanged});
+  final List<(T, String)> items;
+  final T value;
+  final ValueChanged<T> onChanged;
+
+  @override
+  Widget build(BuildContext context) => Wrap(spacing: 8, runSpacing: 8, children: [
+        for (final (v, label) in items)
+          ChoiceChip(
+            label: Text(label),
+            selected: v == value,
+            showCheckmark: false,
+            onSelected: (_) {
+              HapticFeedback.selectionClick();
+              onChanged(v);
+            },
+          ),
+      ]);
 }

@@ -140,4 +140,8 @@ class TransactionsViewModel extends DerivedViewModel {
       ));
 
   Future<void> delete(Iterable<String> ids) => _ledger.deleteTransactions(ids);
+
+  /// Undo for an edit or a delete: puts [previous] back as it was (newer timestamp, so it wins
+  /// the sync merge).
+  Future<void> restore(Transaction previous) => _ledger.saveTransaction(previous.copyWith(deleted: false));
 }

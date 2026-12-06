@@ -6,6 +6,7 @@ import 'package:vn_finance_parser/vn_finance_parser.dart';
 import '../../../domain/models/ledger.dart';
 import '../../../routing/routes.dart';
 import '../../../utils/dates.dart';
+import '../../add_transaction/view_models/transactions_view_model.dart';
 import '../../add_transaction/widgets/add_sheets.dart';
 import '../../core/l10n/l10n.dart';
 import '../../core/theme/app_theme.dart';
@@ -29,26 +30,24 @@ class HomeScreen extends StatelessWidget {
     final top = ledger.byCategory(vm.month, EntryType.expense).take(4).toList();
     final alerts = ledger.budgetUsage(vm.month).where((u) => u.level != BudgetLevel.ok).toList();
     final recent = ledger.transactions.take(5).toList();
-    final h = DateTime.now().hour;
 
     return ListView(
-      padding: const EdgeInsets.fromLTRB(16, 8, 16, 120),
+      padding: const EdgeInsets.fromLTRB(16, 8, 16, 24),
       children: [
         PageHeader(
-          title: h < 12 ? l.greetMorning : (h < 18 ? l.greetAfternoon : l.greetEvening),
+          title: switch (DateTime.now().hour) { < 12 => l.greetMorning, < 18 => l.greetAfternoon, _ => l.greetEvening },
           subtitle: '${f.weekdayLong(todayIso())}, ${f.date(todayIso())}',
         ),
-        const SizedBox(height: 8),
         if (vm.inboxCount > 0) ...[
           AppCard(
             onTap: () => openInbox(context),
             padding: const EdgeInsets.all(14),
             child: Row(children: [
-              const Text('📥', style: TextStyle(fontSize: 26)),
+              IconTile.icon(Icons.inbox_rounded, color: context.colors.primary),
               const SizedBox(width: 12),
               Expanded(
                 child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                  Text(l.homeInboxN(vm.inboxCount), style: const TextStyle(fontWeight: FontWeight.w800)),
+                  Text(l.homeInboxN(vm.inboxCount), style: const TextStyle(fontWeight: FontWeight.w700)),
                   Text(l.homeInboxFrom, style: context.text.bodySmall),
                 ]),
               ),
@@ -65,16 +64,17 @@ class HomeScreen extends StatelessWidget {
           Expanded(child: _MonthTile(income: false, value: now.expense, previous: prev.expense)),
         ]),
         const SizedBox(height: 12),
+        _BudgetCard(usage: ledger.budgetUsage(vm.month), month: vm.month, hasSpending: now.expense > 0),
         AppCard(
           onTap: () => context.push(Routes.groups),
           padding: const EdgeInsets.all(14),
           child: Row(children: [
-            const IconTile('👥'),
+            IconTile.icon(Icons.groups_rounded, color: context.colors.primary),
             const SizedBox(width: 12),
             Expanded(
               child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                Text(l.grpTitle, style: const TextStyle(fontWeight: FontWeight.w800)),
-                Text(l.grpHomeHint, style: context.text.bodySmall),
+                Text(l.grpTitle, style: const TextStyle(fontWeight: FontWeight.w700)),
+                Text(l.grpHomeHint, maxLines: 1, overflow: TextOverflow.ellipsis, style: context.text.bodySmall),
               ]),
             ),
             Icon(Icons.chevron_right_rounded, color: fin.muted),
@@ -91,7 +91,8 @@ class HomeScreen extends StatelessWidget {
                 borderRadius: BorderRadius.circular(14),
               ),
               child: Row(children: [
-                Text(a.level == BudgetLevel.over ? '⚠️' : '🔔'),
+                Icon(a.level == BudgetLevel.over ? Icons.warning_amber_rounded : Icons.notifications_active_outlined,
+                    size: 20, color: a.level == BudgetLevel.over ? fin.expense : fin.warning),
                 const SizedBox(width: 8),
                 Expanded(
                   child: Text(
@@ -133,7 +134,7 @@ class HomeScreen extends StatelessWidget {
           child: recent.isEmpty
               ? EmptyState('🧾', l.homeEmpty)
               : Column(children: [
-                  for (final t in recent) TxTile(tx: t, ledger: ledger, onTap: () => openTxForm(context, tx: t)),
+                  for (final t in recent) TxTile(tx: t, ledger: ledger, onTap: () => openTxForm(context, tx: t), onDelete: () => deleteWithUndo(context.l, context.read<TransactionsViewModel>(), t)),
                 ]),
         ),
       ],
@@ -153,7 +154,7 @@ class _BalanceHero extends StatelessWidget {
       decoration: BoxDecoration(
         gradient: context.fin.hero,
         borderRadius: BorderRadius.circular(kRadius + 4),
-        boxShadow: [BoxShadow(color: const Color(0xFF6D5DFC).withValues(alpha: .35), blurRadius: 30, offset: const Offset(0, 12))],
+        boxShadow: [BoxShadow(color: context.colors.primary.withValues(alpha: .18), blurRadius: 20, offset: const Offset(0, 8))],
       ),
       child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
         Text(l.homeBalance, style: const TextStyle(color: Colors.white70, fontWeight: FontWeight.w600)),
@@ -187,7 +188,7 @@ class _BalanceHero extends StatelessWidget {
                     child: Column(crossAxisAlignment: CrossAxisAlignment.start, mainAxisAlignment: MainAxisAlignment.center, children: [
                       Text('${w.icon} ${l.walletName(w)}', style: const TextStyle(color: Colors.white70, fontSize: 13, fontWeight: FontWeight.w600)),
                       Text(f.money(b),
-                          style: TextStyle(color: b < 0 ? const Color(0xFFFFC2CC) : Colors.white, fontWeight: FontWeight.w800)),
+                          style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w800, fontFeatures: [FontFeature.tabularFigures()])),
                     ]),
                   ),
                 ),
@@ -213,27 +214,91 @@ class _MonthTile extends StatelessWidget {
     final d = previous == 0 ? null : ((value - previous) / previous * 100).round();
     // More income is good; more spending is bad.
     final good = d == null ? null : (income ? d >= 0 : d <= 0);
+    // Compact: arrow + label on one line, the amount, and the change vs last month only when known.
     return AppCard(
+      padding: const EdgeInsets.all(14),
       child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-        Container(
-          width: 40,
-          height: 40,
-          decoration: BoxDecoration(color: income ? fin.incomeSoft : fin.expenseSoft, borderRadius: BorderRadius.circular(12)),
-          child: Icon(income ? Icons.south_west_rounded : Icons.north_east_rounded, color: color, size: 20),
-        ),
-        const SizedBox(height: 12),
-        Text(income ? l.income : l.expenses, style: TextStyle(color: fin.muted, fontWeight: FontWeight.w600)),
+        Row(children: [
+          Icon(income ? Icons.south_west_rounded : Icons.north_east_rounded, color: color, size: 18),
+          const SizedBox(width: 6),
+          Text(income ? l.income : l.expenses, style: TextStyle(color: fin.muted, fontWeight: FontWeight.w600)),
+        ]),
+        const SizedBox(height: 4),
         FittedBox(
           fit: BoxFit.scaleDown,
           alignment: Alignment.centerLeft,
-          child: Text(f.short(value), style: const TextStyle(fontSize: 24, fontWeight: FontWeight.w800)),
+          child: Text(f.short(value), style: const TextStyle(fontSize: 22, fontWeight: FontWeight.w800, fontFeatures: [FontFeature.tabularFigures()])),
         ),
-        const SizedBox(height: 4),
-        Text(
-          d == null ? l.homeNoLast : '${d > 0 ? '▲' : d < 0 ? '▼' : '='} ${l.homeVsLast(d.abs().toString())}',
-          style: TextStyle(fontSize: 12, fontWeight: FontWeight.w700, color: good == null ? fin.muted : (good ? fin.income : fin.expense)),
-        ),
+        if (d != null) ...[
+          const SizedBox(height: 2),
+          Text(
+            '${d > 0 ? '▲' : d < 0 ? '▼' : '='} ${l.homeVsLast(d.abs().toString())}',
+            style: TextStyle(fontSize: 12, fontWeight: FontWeight.w700, color: good! ? fin.income : fin.expense),
+          ),
+        ],
       ]),
+    );
+  }
+}
+
+/// Whole-month budget at a glance (sum of all category budgets); tap → Insights › Budgets.
+/// Without budgets: a one-line prompt, shown only once there is spending to budget.
+class _BudgetCard extends StatelessWidget {
+  const _BudgetCard({required this.usage, required this.month, required this.hasSpending});
+  final List<BudgetUsage> usage;
+  final String month;
+  final bool hasSpending;
+
+  @override
+  Widget build(BuildContext context) {
+    final l = context.l, f = context.fmt, fin = context.fin;
+    void open() {
+      context.read<ShellViewModel>().setInsightsView(InsightsView.budgets);
+      context.go('/insights');
+    }
+
+    if (usage.isEmpty) {
+      if (!hasSpending) return const SizedBox.shrink();
+      return Padding(
+        padding: const EdgeInsets.only(bottom: 12),
+        child: AppCard(
+          onTap: open,
+          padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
+          child: Row(children: [
+            Icon(Icons.savings_outlined, color: context.colors.primary, size: 22),
+            const SizedBox(width: 10),
+            Expanded(child: Text(l.homeBudgetSet, style: const TextStyle(fontWeight: FontWeight.w600))),
+            Icon(Icons.chevron_right_rounded, color: fin.muted),
+          ]),
+        ),
+      );
+    }
+    final limit = usage.fold(0, (s, u) => s + u.budget.limit);
+    final spent = usage.fold(0, (s, u) => s + u.spent);
+    final now = DateTime.now();
+    final y = int.parse(month.substring(0, 4)), m = int.parse(month.substring(5, 7));
+    final daysLeft = (y == now.year && m == now.month) ? DateTime(y, m + 1, 0).day - now.day + 1 : 0;
+    final over = spent > limit;
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 12),
+      child: AppCard(
+        onTap: open,
+        padding: const EdgeInsets.all(14),
+        child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+          Row(children: [
+            Expanded(child: Text(l.homeBudget, style: TextStyle(color: fin.muted, fontWeight: FontWeight.w600))),
+            Text('${f.short(spent)} / ${f.short(limit)}',
+                style: const TextStyle(fontWeight: FontWeight.w700, fontFeatures: [FontFeature.tabularFigures()])),
+          ]),
+          const SizedBox(height: 8),
+          MoneyBar(value: spent, max: limit),
+          const SizedBox(height: 6),
+          Text(
+            over ? l.homeBudgetOver(f.short(spent - limit)) : l.homeBudgetLeft(f.short(limit - spent), daysLeft),
+            style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.w600, color: over ? fin.expense : fin.muted),
+          ),
+        ]),
+      ),
     );
   }
 }
