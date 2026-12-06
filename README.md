@@ -99,7 +99,6 @@ flowchart LR
   budget -.-> stop
 ```
 
-
 | Part | What it does |
 |---|---|
 | **App** (`apps/mobile`, `packages/`) | Everything is written to SQLite first, so the app never waits for the network. Parsers and Gemini Nano run on the phone. Bank notifications are captured by a native Android service. |
