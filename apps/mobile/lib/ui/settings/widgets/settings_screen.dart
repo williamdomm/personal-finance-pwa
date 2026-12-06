@@ -158,7 +158,7 @@ class _Preferences extends StatelessWidget {
   }
 }
 
-/// Account & sync (FR-080–FR-083): guest mode until the user signs in with Google.
+/// Account (FR-080–FR-083): guest mode until the user signs in with Google.
 class _Account extends StatefulWidget {
   const _Account();
 

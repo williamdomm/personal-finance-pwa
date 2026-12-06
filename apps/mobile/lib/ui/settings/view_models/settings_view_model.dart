@@ -55,7 +55,7 @@ class SettingsViewModel extends DerivedViewModel {
     await _settings.setBubbleEnabled(true);
   }
 
-  /* ---------- Account & sync ---------- */
+  /* ---------- Account (sync is automatic) ---------- */
   bool get signedIn => _auth.signedIn;
   String get accountEmail => _auth.email;
   String get accountName => _auth.name;

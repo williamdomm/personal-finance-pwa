@@ -234,7 +234,7 @@
   "googleHint": "Dữ liệu được đồng bộ vào tài khoản Google của bạn và chỉ bạn đọc được. App vẫn chạy offline; khi có mạng sẽ tự đồng bộ.",
   "googleFailed": "Đăng nhập Google thất bại: {e}",
   "googleSignedOut": "Đã đăng xuất – dữ liệu vẫn còn trên máy",
-  "setAccount": "👤 Tài khoản & đồng bộ",
+  "setAccount": "👤 Tài khoản",
   "guestTitle": "Bạn đang dùng ở chế độ khách",
   "guestHint": "Mọi dữ liệu chỉ nằm trên điện thoại này. Đăng nhập Google để sao lưu lên cloud và đồng bộ giữa các máy – dữ liệu đang có trên máy được giữ nguyên và tải lên.",
   "googleWelcome": "Đã đăng nhập – đang đồng bộ dữ liệu",

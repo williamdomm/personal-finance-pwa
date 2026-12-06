@@ -26,7 +26,7 @@ iPhone: not available yet.
 
 ## Step 2 (optional). Sign in with Google
 
-Open **Settings → Account & sync → Sign in with Google** and pick your account.
+Open **Settings → Account → Sign in with Google** and pick your account.
 
 - The data already on the phone is kept and uploaded to your account.
 - On another phone, sign in with the same account and everything downloads.

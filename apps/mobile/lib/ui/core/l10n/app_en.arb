@@ -438,7 +438,7 @@
     }
   },
   "googleSignedOut": "Signed out – your data is still on this device",
-  "setAccount": "👤 Account & sync",
+  "setAccount": "👤 Account",
   "guestTitle": "Using the app as a guest",
   "guestHint": "Everything is stored on this phone only. Sign in with Google to back up to the cloud and sync across your devices – the data already on this phone is kept and uploaded.",
   "googleWelcome": "Signed in – syncing your data",
