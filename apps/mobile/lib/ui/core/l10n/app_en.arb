@@ -26,15 +26,6 @@
   },
   "syncNotSetUp": "Sync is not set up (Settings → Sync)",
   "syncOfflineLater": "You are offline – will sync automatically when online",
-  "syncDone": "Synced",
-  "syncDoneN": "Synced ({n} new changes)",
-  "@syncDoneN": {
-    "placeholders": {
-      "n": {
-        "type": "int"
-      }
-    }
-  },
   "syncErrorX": "Sync error: {e}",
   "@syncErrorX": {
     "placeholders": {
@@ -208,7 +199,6 @@
   "setBubble": "Floating quick-add button",
   "setBubbleHint": "Drag it anywhere – it sticks to the nearest edge and remembers its place. Tap to add, hold to speak.",
   "setBubbleReset": "Reset position",
-  "setSyncNow": "🔄 Sync now",
   "setAi": "✨ AI quick add",
   "setAiOn": "Use AI for complex sentences",
   "setAiNano": "On-device · Gemini Nano",
@@ -624,5 +614,7 @@
       }
     }
   },
-  "grpSplitDetail": "Split"
+  "grpSplitDetail": "Split",
+  "syncing": "Syncing…",
+  "syncAutoRetry": "The app retries on its own – nothing to do."
 }

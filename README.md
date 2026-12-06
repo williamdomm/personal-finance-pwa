@@ -143,7 +143,7 @@ Platform code lives only in the plugin packages: `bank_notifications` (Kotlin `N
 ### How sync works
 
 - Every record has an `id`, an `updatedAt` timestamp and a `deleted` flag. Deletes are "soft" (`deleted = 1`), so other devices learn about them too.
-- Local changes are flagged as pending and pushed when online (on start, a few seconds after a change, and when the connection comes back). Each pushed record gets a server timestamp (`syncedAt`); the app pulls everything changed since its last cursor.
+- Sync is fully automatic, there is no sync button: local changes are flagged as pending and pushed when online (on start, a few seconds after a change, on resume, when the connection comes back, and every 5 minutes while the app is open); a failed sync retries on its own with backoff. Each pushed record gets a server timestamp (`syncedAt`); the app pulls everything changed since its last cursor.
 - Conflicts are resolved with **last write wins**, based on `updatedAt`.
 - The first sign-in on a device uploads the guest data to the account. Signing out either keeps the data on the phone (guest mode) or removes it from the phone.
 - Coming from v1? Export a backup in the v1 app (**Settings → Manual backup → Export**) and import the file in v2 (**Settings → Backup → Import**).

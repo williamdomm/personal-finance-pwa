@@ -63,11 +63,11 @@ class SettingsViewModel extends DerivedViewModel {
   int get pending => _sync.pending;
   String get syncError => _sync.lastError;
   bool get online => _sync.online;
+  bool get syncing => _sync.busy;
 
   /// False when the user cancelled the account picker.
   Future<bool> signIn() => _sync.signIn();
   Future<void> signOut({required bool keepData}) => _sync.signOut(keepData: keepData);
-  Future<int> syncNow() => _sync.sync(manual: true);
 
   /* ---------- AI ---------- */
   bool get aiEnabled => _settings.aiEnabled;

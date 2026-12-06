@@ -16,8 +16,6 @@
   "syncInfo": "Đồng bộ lần cuối: {when} · Chờ đồng bộ: {n}",
   "syncNotSetUp": "Chưa cài đồng bộ (Cài đặt → Đồng bộ)",
   "syncOfflineLater": "Đang offline – sẽ tự đồng bộ khi có mạng",
-  "syncDone": "Đã đồng bộ",
-  "syncDoneN": "Đã đồng bộ ({n} thay đổi mới)",
   "syncErrorX": "Lỗi đồng bộ: {e}",
   "timeNever": "chưa bao giờ",
   "timeNow": "vừa xong",
@@ -95,7 +93,6 @@
   "setBubble": "Nút thêm nhanh nổi",
   "setBubbleHint": "Kéo nút đi đâu cũng được – nút tự bám vào mép gần nhất và nhớ vị trí. Chạm để thêm, giữ để nói.",
   "setBubbleReset": "Đặt lại vị trí",
-  "setSyncNow": "🔄 Đồng bộ ngay",
   "setAi": "✨ AI nhập nhanh",
   "setAiOn": "Dùng AI cho câu phức tạp",
   "setAiNano": "Trên máy · Gemini Nano",
@@ -310,5 +307,7 @@
   "grpNeedPeople": "Chọn ít nhất một người",
   "grpBadSplit": "Tổng các phần phải bằng số tiền",
   "grpFailed": "Không thực hiện được: {e}",
-  "grpSplitDetail": "Chia tiền"
+  "grpSplitDetail": "Chia tiền",
+  "syncing": "Đang đồng bộ…",
+  "syncAutoRetry": "App sẽ tự thử lại – bạn không cần làm gì."
 }

@@ -19,8 +19,10 @@ class SyncOfflineException implements Exception {
 ///
 /// Guest mode: without an account the app is fully usable and data stays on this device.
 /// Signing in uploads the device's data to the account and merges it with what the account
-/// already holds (last write wins). Sync runs at launch, 3 s after a change, on resume, when
-/// the network comes back, and on demand; one at a time.
+/// already holds (last write wins). Fully automatic, no button: sync runs at launch, 3 s after
+/// a change, on resume, when the network comes back and every 5 minutes while the app is open
+/// (to pull other devices' changes); a failed sync retries with backoff (10 s … 5 min).
+/// One at a time.
 class SyncRepository extends ChangeNotifier with WidgetsBindingObserver {
   SyncRepository(this._db, this._ledger, this._auth, this._firestore, [Connectivity? connectivity])
       : _connectivity = connectivity ?? Connectivity();
@@ -36,6 +38,9 @@ class SyncRepository extends ChangeNotifier with WidgetsBindingObserver {
   String _lastError = '';
   int _lastSync = 0;
   Timer? _timer;
+  Timer? _periodic;
+  int _failures = 0;
+  static const _pullEvery = Duration(minutes: 5);
   StreamSubscription<List<ConnectivityResult>>? _connSub;
   int _lastPending = 0;
   String? _lastUid;
@@ -59,19 +64,23 @@ class SyncRepository extends ChangeNotifier with WidgetsBindingObserver {
       final was = _online;
       _online = !r.contains(ConnectivityResult.none);
       notifyListeners();
-      if (_online && !was) sync();
+      if (_online && !was) {
+        _failures = 0;
+        sync();
+      }
     });
     WidgetsBinding.instance.addObserver(this);
     _lastPending = pending;
     _lastUid = _auth.user?.uid;
     _ledger.addListener(_onLedgerChanged);
     _auth.addListener(_onAuthChanged);
+    _periodic = Timer.periodic(_pullEvery, (_) => sync());
     unawaited(sync());
   }
 
   void _onLedgerChanged() {
     final n = pending;
-    if (n > _lastPending && !_busy) schedule();
+    if (n > 0 && n != _lastPending && !_busy) schedule();
     _lastPending = n;
     notifyListeners();
   }
@@ -80,13 +89,21 @@ class SyncRepository extends ChangeNotifier with WidgetsBindingObserver {
     final uid = _auth.user?.uid;
     if (uid != _lastUid) {
       _lastUid = uid;
+      _failures = 0;
       notifyListeners();
+      if (uid != null) schedule(Duration.zero);
     }
   }
 
   @override
   void didChangeAppLifecycleState(AppLifecycleState state) {
-    if (state == AppLifecycleState.resumed) sync();
+    if (state == AppLifecycleState.resumed) {
+      _periodic ??= Timer.periodic(_pullEvery, (_) => sync());
+      sync();
+    } else if (state == AppLifecycleState.paused) {
+      _periodic?.cancel();
+      _periodic = null;
+    }
   }
 
   void schedule([Duration delay = const Duration(seconds: 3)]) {
@@ -117,9 +134,11 @@ class SyncRepository extends ChangeNotifier with WidgetsBindingObserver {
       _lastError = '';
       await _db.setMeta('lastSync', '$_lastSync');
       await _db.setMeta('lastError', '');
+      _failures = 0;
       return changed;
     } catch (e) {
       _lastError = e.toString();
+      _failures++;
       await _db.setMeta('lastError', _lastError);
       if (manual) rethrow;
       return 0;
@@ -127,7 +146,13 @@ class SyncRepository extends ChangeNotifier with WidgetsBindingObserver {
       _busy = false;
       _lastPending = pending;
       notifyListeners();
-      if (pending > 0 && _lastError.isEmpty) schedule(const Duration(milliseconds: 1500));
+      if (_lastError.isEmpty) {
+        if (pending > 0) schedule(const Duration(milliseconds: 1500));
+      } else {
+        // Retry on its own: 10 s, 20 s, 40 s … capped at 5 minutes.
+        final secs = (10 << (_failures - 1).clamp(0, 5)).clamp(10, 300);
+        schedule(Duration(seconds: secs));
+      }
     }
   }
 
@@ -165,6 +190,7 @@ class SyncRepository extends ChangeNotifier with WidgetsBindingObserver {
   @override
   void dispose() {
     _timer?.cancel();
+    _periodic?.cancel();
     _connSub?.cancel();
     WidgetsBinding.instance.removeObserver(this);
     _ledger.removeListener(_onLedgerChanged);

@@ -202,17 +202,6 @@ class _AccountState extends State<_Account> {
     showToast(keep ? l.googleSignedOut : l.signOutRemoved);
   }
 
-  Future<void> _syncNow() async {
-    final vm = context.read<SettingsViewModel>();
-    final l = context.l;
-    try {
-      final n = await vm.syncNow();
-      showToast(n > 0 ? l.syncDoneN(n) : l.syncDone);
-    } catch (e) {
-      showToast(l.syncErrorX(syncErrorText(l, e)), error: true);
-    }
-  }
-
   @override
   Widget build(BuildContext context) {
     final vm = context.watch<SettingsViewModel>();
@@ -246,21 +235,17 @@ class _AccountState extends State<_Account> {
         ]),
       ),
       const SizedBox(height: 10),
-      Text(l.syncInfo(_ago(l, vm.lastSync), vm.pending), style: context.text.bodySmall),
+      Text(vm.syncing ? l.syncing : l.syncInfo(_ago(l, vm.lastSync), vm.pending), style: context.text.bodySmall),
       if (vm.syncError.isNotEmpty)
         Container(
           margin: const EdgeInsets.only(top: 8),
           padding: const EdgeInsets.all(10),
           decoration: BoxDecoration(color: fin.expenseSoft, borderRadius: BorderRadius.circular(12)),
-          child: Text(vm.syncError, style: TextStyle(color: fin.expense, fontWeight: FontWeight.w600)),
+          child: Text('${l.syncErrorX(vm.syncError)}\n${l.syncAutoRetry}', style: TextStyle(color: fin.expense, fontWeight: FontWeight.w600)),
         ),
       Padding(padding: const EdgeInsets.only(top: 8), child: Text(l.googleHint, style: context.text.bodySmall)),
       const SizedBox(height: 14),
-      Row(children: [
-        Expanded(child: OutlinedButton(onPressed: _signOut, child: Text(l.googleSignOut))),
-        const SizedBox(width: 8),
-        Expanded(child: FilledButton(onPressed: _syncNow, child: Text(l.setSyncNow))),
-      ]),
+      OutlinedButton(onPressed: _signOut, child: Text(l.googleSignOut)),
     ]);
   }
 }
