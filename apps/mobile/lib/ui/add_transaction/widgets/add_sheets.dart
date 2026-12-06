@@ -28,8 +28,91 @@ String Function(String id) displayNameResolver(BuildContext context, Ledger ledg
 /// Opens the add sheet in the last used mode (FR-010). [voice] starts dictation (bubble hold).
 Future<void> openAddSheet(BuildContext host, {bool voice = false, String? date}) async {
   final vm = host.read<TransactionsViewModel>();
-  if (!voice && vm.addMode == 'manual') return openTxForm(host, date: date, quick: true);
-  await showAppSheet<void>(host, (_) => _QuickSheet(host: host, voice: voice, date: date));
+  await showAppSheet<void>(host, (_) => _AddSheet(host: host, voice: voice, date: date, manual: !voice && vm.addMode == 'manual'));
+}
+
+/// One sheet for both add modes: the Quick / Manual switch swaps the content in place
+/// (no new sheet), the height animates, and text typed in Quick carries over to Manual.
+class _AddSheet extends StatefulWidget {
+  const _AddSheet({required this.host, required this.voice, this.date, required this.manual});
+  final BuildContext host;
+  final bool voice;
+  final String? date;
+  final bool manual;
+
+  @override
+  State<_AddSheet> createState() => _AddSheetState();
+}
+
+class _AddSheetState extends State<_AddSheet> {
+  late bool _manual = widget.manual;
+  Transaction? _draft;
+  final _quickText = TextEditingController();
+  int _gen = 0;
+
+  @override
+  void dispose() {
+    _quickText.dispose();
+    super.dispose();
+  }
+
+  void _setMode(bool manual) {
+    if (manual == _manual) return;
+    final vm = context.read<TransactionsViewModel>();
+    if (manual) {
+      final text = _quickText.text.trim();
+      _draft = text.isEmpty
+          ? null
+          : vm.firstOfflineDraft(text, displayNameResolver(context, vm.ledger)) ??
+              Transaction(id: '', type: EntryType.expense, amount: 0, walletId: vm.defaultWallet, date: widget.date ?? todayIso(), note: text, createdAt: '', updatedAt: 0);
+    }
+    _show(manual);
+    vm.setAddMode(manual ? 'manual' : 'quick');
+  }
+
+  /// Switch to Manual with a pre-filled draft (category shortcut, nothing parsed).
+  void _toManual(Transaction draft) {
+    _draft = draft;
+    _show(true);
+  }
+
+  void _show(bool manual) {
+    HapticFeedback.selectionClick();
+    setState(() {
+      _manual = manual;
+      _gen++;
+    });
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final l = context.l;
+    return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+      SheetTitle(l.qTitle),
+      _ModeSwitch(manual: _manual, onChanged: _setMode),
+      AnimatedSize(
+        duration: const Duration(milliseconds: 220),
+        curve: Curves.easeOutCubic,
+        alignment: Alignment.topCenter,
+        child: AnimatedSwitcher(
+          duration: const Duration(milliseconds: 140),
+          switchInCurve: Curves.easeOut,
+          switchOutCurve: Curves.easeIn,
+          layoutBuilder: (current, previous) => Stack(alignment: Alignment.topCenter, children: [...previous, ?current]),
+          child: _manual
+              ? _TxForm(key: ValueKey('manual$_gen'), host: widget.host, draft: _draft, date: widget.date, embedded: true)
+              : _QuickSheet(
+                  key: ValueKey('quick$_gen'),
+                  host: widget.host,
+                  voice: widget.voice && _gen == 0,
+                  date: widget.date,
+                  controller: _quickText,
+                  onManual: _toManual,
+                ),
+        ),
+      ),
+    ]);
+  }
 }
 
 /* ======================= Quick ======================= */
@@ -54,17 +137,23 @@ class _ModeSwitch extends StatelessWidget {
 }
 
 class _QuickSheet extends StatefulWidget {
-  const _QuickSheet({required this.host, required this.voice, this.date});
+  const _QuickSheet({super.key, required this.host, required this.voice, this.date, required this.controller, required this.onManual});
   final BuildContext host;
   final bool voice;
   final String? date;
+
+  /// Owned by the add sheet, so the text survives switching modes.
+  final TextEditingController controller;
+
+  /// Shows the Manual form in the same sheet with this draft.
+  final ValueChanged<Transaction> onManual;
 
   @override
   State<_QuickSheet> createState() => _QuickSheetState();
 }
 
 class _QuickSheetState extends State<_QuickSheet> {
-  final _ctrl = TextEditingController();
+  TextEditingController get _ctrl => widget.controller;
   final _focus = FocusNode();
   final _speech = SpeechService();
   bool _listening = false;
@@ -78,7 +167,6 @@ class _QuickSheetState extends State<_QuickSheet> {
   @override
   void dispose() {
     _speech.stop();
-    _ctrl.dispose();
     _focus.dispose();
     super.dispose();
   }
@@ -112,29 +200,14 @@ class _QuickSheetState extends State<_QuickSheet> {
     final host = widget.host;
     final drafts = await vm.parse(text, displayNameResolver(context, vm.ledger));
     if (!mounted || !host.mounted) return;
-    Navigator.of(context).pop();
     if (vm.quotaReached(drafts)) showToast(l.aiQuota);
     if (drafts.items.isEmpty) {
       showToast(l.qNoAmount, error: true);
-      await openTxForm(host, draft: Transaction(id: '', type: EntryType.expense, amount: 0, walletId: vm.defaultWallet, date: widget.date ?? todayIso(), note: text, createdAt: '', updatedAt: 0));
+      widget.onManual(Transaction(id: '', type: EntryType.expense, amount: 0, walletId: vm.defaultWallet, date: widget.date ?? todayIso(), note: text, createdAt: '', updatedAt: 0));
       return;
     }
-    await openPreview(host, drafts.items, drafts.source);
-  }
-
-  Future<void> _toManual() async {
-    final vm = context.read<TransactionsViewModel>();
-    final host = widget.host;
-    final text = _ctrl.text.trim();
-    Transaction? draft;
-    if (text.isNotEmpty) {
-      draft = vm.firstOfflineDraft(text, displayNameResolver(context, vm.ledger)) ??
-          Transaction(id: '', type: EntryType.expense, amount: 0, walletId: vm.defaultWallet, date: todayIso(), note: text, createdAt: '', updatedAt: 0);
-    }
     Navigator.of(context).pop();
-    await vm.setAddMode('manual');
-    if (!host.mounted) return;
-    await openTxForm(host, draft: draft, date: widget.date, quick: true);
+    await openPreview(host, drafts.items, drafts.source);
   }
 
   Future<void> _repeat(Transaction t) async {
@@ -152,8 +225,6 @@ class _QuickSheetState extends State<_QuickSheet> {
     final l = context.l, f = context.fmt, fin = context.fin;
     final freq = vm.frequent;
     return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-      SheetTitle(l.qTitle),
-      _ModeSwitch(manual: false, onChanged: (_) => _toManual()),
       Container(
         padding: const EdgeInsets.fromLTRB(14, 4, 6, 4),
         decoration: BoxDecoration(
@@ -217,13 +288,8 @@ class _QuickSheetState extends State<_QuickSheet> {
       FieldLabel(l.qByCat),
       CategoryGrid(
         categories: vm.topCategories,
-        onTap: (c) {
-          Navigator.of(context).pop();
-          openTxForm(widget.host,
-              date: widget.date,
-              quick: true,
-              draft: Transaction(id: '', type: EntryType.expense, amount: 0, categoryId: c.id, walletId: vm.defaultWallet, date: widget.date ?? todayIso(), createdAt: '', updatedAt: 0));
-        },
+        onTap: (c) => widget.onManual(
+            Transaction(id: '', type: EntryType.expense, amount: 0, categoryId: c.id, walletId: vm.defaultWallet, date: widget.date ?? todayIso(), createdAt: '', updatedAt: 0)),
       ),
     ]);
   }
@@ -353,25 +419,25 @@ class DraftCard extends StatelessWidget {
 /* ======================= Manual form ======================= */
 
 /// Add or edit a transaction (FR-001–FR-004). [draft] pre-fills a new one; [inboxId]
-/// removes the inbox item once saved; [quick] shows the Quick / Manual switch.
-Future<void> openTxForm(BuildContext host,
-    {Transaction? tx, Transaction? draft, String? date, bool quick = false, String? inboxId, VoidCallback? onSaved}) {
+/// removes the inbox item once saved.
+Future<void> openTxForm(BuildContext host, {Transaction? tx, Transaction? draft, String? date, String? inboxId, VoidCallback? onSaved}) {
   final vm = host.read<TransactionsViewModel>();
   if (vm.ledger.wallets.isEmpty) {
     showToast(host.l.txNeedWallet, error: true);
     return Future.value();
   }
-  return showAppSheet<void>(
-      host, (_) => _TxForm(host: host, tx: tx, draft: draft, date: date, quick: quick, inboxId: inboxId, onSaved: onSaved));
+  return showAppSheet<void>(host, (_) => _TxForm(host: host, tx: tx, draft: draft, date: date, inboxId: inboxId, onSaved: onSaved));
 }
 
 class _TxForm extends StatefulWidget {
-  const _TxForm({required this.host, this.tx, this.draft, this.date, required this.quick, this.inboxId, this.onSaved});
+  const _TxForm({super.key, required this.host, this.tx, this.draft, this.date, this.embedded = false, this.inboxId, this.onSaved});
   final BuildContext host;
   final Transaction? tx;
   final Transaction? draft;
   final String? date;
-  final bool quick;
+
+  /// Inside the add sheet, which shows the title and the mode switch.
+  final bool embedded;
   final String? inboxId;
   final VoidCallback? onSaved;
 
@@ -467,24 +533,14 @@ class _TxFormState extends State<_TxForm> {
       _categoryId = cats.firstOrNull?.id ?? '';
     }
     final tr = _type == EntryType.transfer;
-    final title = _isEdit ? l.txEdit : (widget.quick ? l.qTitle : ((widget.draft?.amount ?? 0) > 0 ? l.txReview : l.txNew));
+    final title = _isEdit ? l.txEdit : ((widget.draft?.amount ?? 0) > 0 ? l.txReview : l.txNew);
     final walletItems = [
       for (final w in vm.ledger.wallets) DropdownMenuItem(value: w.id, child: Text('${w.icon}  ${l.walletName(w)}')),
     ];
     final amountColor = switch (_type) { EntryType.income => fin.income, EntryType.transfer => fin.transfer, _ => fin.expense };
 
     return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-      SheetTitle(title),
-      if (widget.quick && !_isEdit)
-        _ModeSwitch(
-          manual: true,
-          onChanged: (_) async {
-            await vm.setAddMode('quick');
-            if (!context.mounted) return;
-            Navigator.of(context).pop();
-            await showAppSheet<void>(widget.host, (_) => _QuickSheet(host: widget.host, voice: false, date: widget.date));
-          },
-        ),
+      if (!widget.embedded) SheetTitle(title),
       Segmented<EntryType>(
         items: [(EntryType.expense, l.expense), (EntryType.income, l.income), (EntryType.transfer, l.transfer)],
         value: _type,

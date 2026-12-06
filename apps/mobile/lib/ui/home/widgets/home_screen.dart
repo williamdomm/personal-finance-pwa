@@ -32,7 +32,7 @@ class HomeScreen extends StatelessWidget {
     final h = DateTime.now().hour;
 
     return ListView(
-      padding: const EdgeInsets.fromLTRB(16, 8, 16, 120),
+      padding: const EdgeInsets.fromLTRB(16, 8, 16, 24),
       children: [
         PageHeader(
           title: h < 12 ? l.greetMorning : (h < 18 ? l.greetAfternoon : l.greetEvening),

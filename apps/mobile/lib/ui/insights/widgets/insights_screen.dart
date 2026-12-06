@@ -21,7 +21,7 @@ class InsightsScreen extends StatelessWidget {
     final vm = context.watch<ShellViewModel>();
     final l = context.l;
     return ListView(
-      padding: const EdgeInsets.fromLTRB(16, 8, 16, 120),
+      padding: const EdgeInsets.fromLTRB(16, 8, 16, 24),
       children: [
         PageHeader(title: l.titleInsights),
         const SizedBox(height: 8),

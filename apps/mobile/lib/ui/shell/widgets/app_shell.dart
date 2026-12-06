@@ -1,5 +1,4 @@
 import 'dart:async';
-import 'dart:ui' show ImageFilter;
 
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter/services.dart';
@@ -15,7 +14,7 @@ import '../view_models/shell_view_model.dart';
 /// Moves the app to the background instead of closing it (FR-093).
 const _appChannel = MethodChannel('io.github.williamdomm.personalfinance/app');
 
-/// Scaffold around the four tabs: floating bottom bar with a raised "+", the draggable
+/// Scaffold around the four tabs: docked bottom bar with a raised "+", the draggable
 /// bubble, and the back contract: close sheet → Home → minimise.
 class AppShell extends StatelessWidget {
   const AppShell({super.key, required this.shell});
@@ -39,7 +38,6 @@ class AppShell extends StatelessWidget {
         if (!didPop) _onBack();
       },
       child: Scaffold(
-        extendBody: true,
         body: LayoutBuilder(
           builder: (_, box) => Stack(children: [
             SafeArea(bottom: false, child: shell),
@@ -84,7 +82,7 @@ class _BottomBar extends StatelessWidget {
           onTap: () => onTap(i),
           radius: 40,
           child: Column(mainAxisSize: MainAxisSize.min, children: [
-            Icon(sel ? on : off, color: sel ? context.colors.primary : fin.muted, size: 28),
+            Icon(sel ? on : off, color: sel ? context.colors.primary : fin.muted, size: 26),
             const SizedBox(height: 4),
             Text(
               label,
@@ -98,76 +96,47 @@ class _BottomBar extends StatelessWidget {
     }
 
     final bottom = MediaQuery.paddingOf(context).bottom;
-    return Padding(
-      padding: EdgeInsets.fromLTRB(14, 0, 14, 8 + bottom),
-      child: SizedBox(
-        height: 80,
-        child: Row(children: [
-          Expanded(child: _Glass(dark: dark, radius: 40, child: Row(children: [for (var i = 0; i < 4; i++) tab(i)]))),
-          const SizedBox(width: 10),
-          Semantics(
-            button: true,
-            label: l.qTitle,
-            child: GestureDetector(
-              onTap: () {
-                HapticFeedback.lightImpact();
-                onAdd();
-              },
-              child: SizedBox(
-                width: 80,
-                child: _Glass(
-                  dark: dark,
-                  radius: 40,
-                  child: Center(
-                    child: Container(
-                      width: 52,
-                      height: 52,
-                      decoration: BoxDecoration(
-                        gradient: fin.hero,
-                        shape: BoxShape.circle,
-                        boxShadow: [BoxShadow(color: const Color(0xFF6D5DFC).withValues(alpha: .40), blurRadius: 14, offset: const Offset(0, 6))],
-                      ),
-                      child: const Icon(Icons.add_rounded, color: Colors.white, size: 30),
+    final bar = context.colors.surfaceContainerLowest;
+    // Docked bar: full width, solid, hairline on top, fills the gesture area; square "+" in the middle.
+    return DecoratedBox(
+      decoration: BoxDecoration(
+        color: bar,
+        border: Border(top: BorderSide(color: fin.line)),
+        boxShadow: [BoxShadow(color: Colors.black.withValues(alpha: dark ? .30 : .06), blurRadius: 16, offset: const Offset(0, -4))],
+      ),
+      child: Padding(
+        padding: EdgeInsets.only(bottom: bottom),
+        child: SizedBox(
+          height: 70,
+          child: Row(children: [
+            tab(0),
+            tab(1),
+            Semantics(
+              button: true,
+              label: l.qTitle,
+              child: GestureDetector(
+                onTap: () {
+                  HapticFeedback.lightImpact();
+                  onAdd();
+                },
+                child: Padding(
+                  padding: const EdgeInsets.symmetric(horizontal: 8),
+                  child: Container(
+                    width: 54,
+                    height: 54,
+                    decoration: BoxDecoration(
+                      gradient: fin.hero,
+                      borderRadius: BorderRadius.circular(17),
+                      boxShadow: [BoxShadow(color: const Color(0xFF6D5DFC).withValues(alpha: .40), blurRadius: 14, offset: const Offset(0, 6))],
                     ),
+                    child: const Icon(Icons.add_rounded, color: Colors.white, size: 30),
                   ),
                 ),
               ),
             ),
-          ),
-        ]),
-      ),
-    );
-  }
-}
-
-/// Frosted-glass surface for the bottom bar: blurs what scrolls underneath, with a light
-/// edge and a soft shadow so it stays readable over any content.
-class _Glass extends StatelessWidget {
-  const _Glass({required this.dark, required this.radius, required this.child});
-  final bool dark;
-  final double radius;
-  final Widget child;
-
-  @override
-  Widget build(BuildContext context) {
-    final r = BorderRadius.circular(radius);
-    return DecoratedBox(
-      decoration: BoxDecoration(
-        borderRadius: r,
-        boxShadow: [BoxShadow(color: Colors.black.withValues(alpha: dark ? .45 : .12), blurRadius: 30, offset: const Offset(0, 10))],
-      ),
-      child: ClipRRect(
-        borderRadius: r,
-        child: BackdropFilter(
-          filter: ImageFilter.blur(sigmaX: 22, sigmaY: 22),
-          child: Container(
-            decoration: BoxDecoration(
-              borderRadius: r,
-              color: dark ? const Color(0xFF22273A).withValues(alpha: .78) : Colors.white.withValues(alpha: .80),
-              border: Border.all(color: dark ? Colors.white.withValues(alpha: .10) : Colors.white.withValues(alpha: .9), width: 1.2),
-            ),
-            child: child,
-          ),
+            tab(2),
+            tab(3),
+          ]),
         ),
       ),
     );
@@ -180,7 +149,7 @@ class _Glass extends StatelessWidget {
 class _AddBubble extends StatefulWidget {
   const _AddBubble({required this.area, this.date});
 
-  /// The body (the whole screen: the bar floats above it).
+  /// The body above the bottom bar; the bubble stays inside it.
   final Size area;
   final String? date;
 
@@ -195,7 +164,7 @@ class _AddBubbleState extends State<_AddBubble> {
   Timer? _hold;
   bool _held = false;
 
-  ({double top, double bottom}) _bounds(Size s, EdgeInsets pad) => (top: pad.top + 90, bottom: s.height - pad.bottom - size - 110);
+  ({double top, double bottom}) _bounds(Size s, EdgeInsets pad) => (top: pad.top + 90, bottom: s.height - size - 24);
 
   @override
   void dispose() {
