@@ -1,5 +1,3 @@
-import 'dart:async';
-
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter/services.dart';
 import 'package:go_router/go_router.dart';
@@ -14,8 +12,8 @@ import '../view_models/shell_view_model.dart';
 /// Moves the app to the background instead of closing it (FR-093).
 const _appChannel = MethodChannel('io.github.williamdomm.personalfinance/app');
 
-/// Scaffold around the four tabs: docked bottom bar with a raised "+", the draggable
-/// bubble, and the back contract: close sheet → Home → minimise.
+/// Scaffold around the four tabs: docked bottom bar with a square "+" (hold for voice)
+/// and the back contract: close sheet → Home → minimise.
 class AppShell extends StatelessWidget {
   const AppShell({super.key, required this.shell});
   final StatefulNavigationShell shell;
@@ -38,12 +36,7 @@ class AppShell extends StatelessWidget {
         if (!didPop) _onBack();
       },
       child: Scaffold(
-        body: LayoutBuilder(
-          builder: (_, box) => Stack(children: [
-            SafeArea(bottom: false, child: shell),
-            if (vm.bubbleEnabled) _AddBubble(area: box.biggest, date: vm.addDate(onCalendar)),
-          ]),
-        ),
+        body: SafeArea(bottom: false, child: shell),
         bottomNavigationBar: _BottomBar(
           index: shell.currentIndex,
           onTap: (i) {
@@ -51,6 +44,7 @@ class AppShell extends StatelessWidget {
             shell.goBranch(i, initialLocation: i == shell.currentIndex);
           },
           onAdd: () => openAddSheet(context, date: vm.addDate(onCalendar)),
+          onVoice: () => openAddSheet(context, voice: true, date: vm.addDate(onCalendar)),
         ),
       ),
     );
@@ -58,10 +52,13 @@ class AppShell extends StatelessWidget {
 }
 
 class _BottomBar extends StatelessWidget {
-  const _BottomBar({required this.index, required this.onTap, required this.onAdd});
+  const _BottomBar({required this.index, required this.onTap, required this.onAdd, required this.onVoice});
   final int index;
   final ValueChanged<int> onTap;
+
+  /// Tap "+": add sheet. Hold "+": voice input straight away.
   final VoidCallback onAdd;
+  final VoidCallback onVoice;
 
   @override
   Widget build(BuildContext context) {
@@ -114,10 +111,15 @@ class _BottomBar extends StatelessWidget {
             Semantics(
               button: true,
               label: l.qTitle,
+              onLongPressHint: l.qVoice,
               child: GestureDetector(
                 onTap: () {
                   HapticFeedback.lightImpact();
                   onAdd();
+                },
+                onLongPress: () {
+                  HapticFeedback.mediumImpact();
+                  onVoice();
                 },
                 child: Padding(
                   padding: const EdgeInsets.symmetric(horizontal: 8),
@@ -137,112 +139,6 @@ class _BottomBar extends StatelessWidget {
             tab(2),
             tab(3),
           ]),
-        ),
-      ),
-    );
-  }
-}
-
-/// Floating "+" bubble (FR-092): drag anywhere, snaps to the nearest side 14 px from the
-/// edge (outside Android's back-swipe zone), dimmed to 40 % unless touched; tap = add,
-/// hold = voice. Position is remembered.
-class _AddBubble extends StatefulWidget {
-  const _AddBubble({required this.area, this.date});
-
-  /// The body above the bottom bar; the bubble stays inside it.
-  final Size area;
-  final String? date;
-
-  @override
-  State<_AddBubble> createState() => _AddBubbleState();
-}
-
-class _AddBubbleState extends State<_AddBubble> {
-  static const size = 56.0, edge = 14.0;
-  Offset? _drag;
-  bool _active = false;
-  Timer? _hold;
-  bool _held = false;
-
-  ({double top, double bottom}) _bounds(Size s, EdgeInsets pad) => (top: pad.top + 90, bottom: s.height - size - 24);
-
-  @override
-  void dispose() {
-    _hold?.cancel();
-    super.dispose();
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    final vm = context.read<ShellViewModel>();
-    final media = MediaQuery.of(context);
-    final s = widget.area;
-    final b = _bounds(s, media.padding);
-    final pos = vm.bubblePos;
-    final rest = Offset(pos.right ? s.width - size - edge : edge, (pos.y * s.height).clamp(b.top, b.bottom));
-    final o = _drag ?? rest;
-
-    return AnimatedPositioned(
-      duration: _drag == null ? const Duration(milliseconds: 260) : Duration.zero,
-      curve: Curves.easeOutBack,
-      left: o.dx,
-      top: o.dy,
-      child: GestureDetector(
-        onTapDown: (_) {
-          setState(() => _active = true);
-          _held = false;
-          _hold = Timer(const Duration(milliseconds: 450), () {
-            _held = true;
-            HapticFeedback.mediumImpact();
-            setState(() => _active = false);
-            openAddSheet(context, voice: true, date: widget.date);
-          });
-        },
-        onTapUp: (_) {
-          _hold?.cancel();
-          setState(() => _active = false);
-          if (!_held) openAddSheet(context, date: widget.date);
-        },
-        onTapCancel: () {
-          _hold?.cancel();
-          setState(() => _active = false);
-        },
-        onPanStart: (_) {
-          _hold?.cancel();
-          setState(() {
-            _active = true;
-            _drag = o;
-          });
-        },
-        onPanUpdate: (d) => setState(() => _drag = _drag! + d.delta),
-        onPanEnd: (_) {
-          final c = _drag!;
-          final right = c.dx + size / 2 > s.width / 2;
-          final y = c.dy.clamp(b.top, b.bottom) / s.height;
-          HapticFeedback.selectionClick();
-          vm.moveBubble(BubblePos(right, y));
-          setState(() {
-            _drag = null;
-            _active = false;
-          });
-        },
-        child: AnimatedOpacity(
-          duration: const Duration(milliseconds: 150),
-          opacity: _active ? 1 : .4,
-          child: AnimatedScale(
-            duration: const Duration(milliseconds: 150),
-            scale: _active ? 1.08 : 1,
-            child: Container(
-              width: size,
-              height: size,
-              decoration: BoxDecoration(
-                gradient: LinearGradient(colors: [context.colors.primary, context.colors.secondary]),
-                shape: BoxShape.circle,
-                boxShadow: [BoxShadow(color: context.colors.primary.withValues(alpha: .45), blurRadius: 18, offset: const Offset(0, 8))],
-              ),
-              child: const Icon(Icons.add_rounded, color: Colors.white, size: 30),
-            ),
-          ),
         ),
       ),
     );

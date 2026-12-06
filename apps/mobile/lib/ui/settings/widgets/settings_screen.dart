@@ -151,9 +151,6 @@ class _Preferences extends StatelessWidget {
         },
       ),
       Padding(padding: const EdgeInsets.only(top: 6), child: Text(l.setDefWalletHint, style: context.text.bodySmall)),
-      const SizedBox(height: 6),
-      _SwitchRow(title: l.setBubble, subtitle: l.setBubbleHint, value: vm.bubbleEnabled, onChanged: vm.setBubbleEnabled),
-      Align(alignment: Alignment.centerLeft, child: OutlinedButton(onPressed: vm.resetBubble, child: Text(l.setBubbleReset))),
     ]);
   }
 }
@@ -403,7 +400,8 @@ class _BankState extends State<_Bank> with WidgetsBindingObserver {
           _enabled == null ? l.setChecking : (_enabled! ? l.setNotifOn : l.setNotifOff),
           style: TextStyle(fontWeight: FontWeight.w700, color: _enabled == null ? fin.muted : (_enabled! ? fin.income : fin.expense)),
         ),
-        Padding(padding: const EdgeInsets.only(top: 6), child: Text(l.setBankHintNative, style: context.text.bodySmall)),
+        // How-to only while access is off; once it works there's nothing to explain.
+        if (_enabled != true) Padding(padding: const EdgeInsets.only(top: 6), child: Text(l.setBankHintNative, style: context.text.bodySmall)),
       ],
       const SizedBox(height: 14),
       Row(children: [

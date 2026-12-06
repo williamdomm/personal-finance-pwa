@@ -71,7 +71,7 @@ class Dependencies {
         ChangeNotifierProvider.value(value: auth),
         ChangeNotifierProvider.value(value: groups),
         ChangeNotifierProvider.value(value: sync),
-        ChangeNotifierProvider(create: (_) => ShellViewModel(ledger, settings, inbox)),
+        ChangeNotifierProvider(create: (_) => ShellViewModel(ledger, inbox)),
         ChangeNotifierProvider(create: (_) => TransactionsViewModel(ledger, settings, inbox, sync, cloudAi, ai)),
         ChangeNotifierProvider(create: (_) => SettingsViewModel(ledger, settings, sync, auth, ai, notifications)),
         ChangeNotifierProvider(create: (_) => InboxViewModel(inbox, ledger)),

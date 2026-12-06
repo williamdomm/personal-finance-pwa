@@ -28,39 +28,41 @@ class PageHeader extends StatelessWidget {
   Widget build(BuildContext context) {
     final vm = context.watch<ShellViewModel>();
     final l = context.l, f = context.fmt;
+    // One compact row: title on the left, month pill (‹ month ›) on the right.
     return Padding(
-      padding: const EdgeInsets.fromLTRB(4, 8, 0, 4),
-      child: Column(children: [
-        Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
-          Expanded(
-            child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-              if (subtitle != null) Text(subtitle!, style: TextStyle(color: context.fin.muted, fontWeight: FontWeight.w600)),
-              Text(title, style: context.text.headlineSmall?.copyWith(fontSize: 28)),
-            ]),
-          ),
-        ]),
+      padding: const EdgeInsets.fromLTRB(4, 6, 0, 8),
+      child: Row(children: [
+        Expanded(
+          child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+            if (subtitle != null) Text(subtitle!, style: TextStyle(color: context.fin.muted, fontWeight: FontWeight.w600)),
+            Text(title, maxLines: 1, overflow: TextOverflow.ellipsis, style: context.text.headlineSmall),
+          ]),
+        ),
         if (showMonth)
-          Padding(
-            padding: const EdgeInsets.only(top: 10),
-            child: Row(mainAxisAlignment: MainAxisAlignment.center, children: [
-              IconButton(tooltip: l.monthPrev, onPressed: () => vm.shiftMonthBy(-1), icon: const Icon(Icons.chevron_left_rounded)),
-              Material(
-                color: context.colors.surfaceContainerLowest,
-                shape: const StadiumBorder(),
-                child: InkWell(
-                  customBorder: const StadiumBorder(),
-                  onTap: () => _monthPicker(context),
-                  child: Padding(
-                    padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 9),
-                    child: Row(mainAxisSize: MainAxisSize.min, children: [
-                      Text(f.month(vm.month), style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 15)),
-                      const SizedBox(width: 4),
-                      const Icon(Icons.expand_more_rounded, size: 20),
-                    ]),
-                  ),
+          Material(
+            color: context.colors.surfaceContainerLowest,
+            shape: const StadiumBorder(),
+            child: Row(mainAxisSize: MainAxisSize.min, children: [
+              IconButton(
+                tooltip: l.monthPrev,
+                visualDensity: VisualDensity.compact,
+                onPressed: () => vm.shiftMonthBy(-1),
+                icon: const Icon(Icons.chevron_left_rounded, size: 22),
+              ),
+              InkWell(
+                borderRadius: BorderRadius.circular(kControlRadius),
+                onTap: () => _monthPicker(context),
+                child: Padding(
+                  padding: const EdgeInsets.symmetric(horizontal: 2, vertical: 8),
+                  child: Text(f.month(vm.month), style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 14)),
                 ),
               ),
-              IconButton(tooltip: l.monthNext, onPressed: () => vm.shiftMonthBy(1), icon: const Icon(Icons.chevron_right_rounded)),
+              IconButton(
+                tooltip: l.monthNext,
+                visualDensity: VisualDensity.compact,
+                onPressed: () => vm.shiftMonthBy(1),
+                icon: const Icon(Icons.chevron_right_rounded, size: 22),
+              ),
             ]),
           ),
       ]),

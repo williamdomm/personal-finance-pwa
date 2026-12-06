@@ -10,13 +10,13 @@ v2 maps these to a Material 3 `ThemeData` (`ColorScheme` for neutrals and primar
 | `card` | `#ffffff` | `#151823` | `surfaceContainerLowest` | Cards, sheets |
 | `card-2` | `#f7f7fb` | `#1b1f2d` | `surfaceContainer` | Inputs, segmented track, chips |
 | `text` | `#0f172a` | `#f1f5f9` | `onSurface` | Primary text |
-| `muted` | `#64748b` | `#94a3b8` | `onSurfaceVariant` | Secondary text, captions |
-| `line` | `#eceef4` | `#242a3a` | `outlineVariant` | Dividers, borders |
+| `muted` | `#5b6678` | `#94a3b8` | `onSurfaceVariant` | Secondary text, captions |
+| `line` | `#e6e9f0` | `#242a3a` | `outlineVariant` | Dividers, borders |
 | `pri` | `#6d5dfc` | `#8b7dff` | `primary` | Primary actions, selection |
 | `pri-2` | `#9b5cf6` | `#b18cff` | `secondary` | Gradient end, accents |
 | `pri-soft` | `#efecff` | `#262150` | `primaryContainer` | Selected segment background, badges |
-| `inc` / `inc-soft` | `#10b981` / `#e7f8f1` | `#34d399` / `#0f2c24` | `FinanceColors.income(+Soft)` | Income amounts, OK budget |
-| `exp` / `exp-soft` | `#f43f5e` / `#fdecef` | `#fb7185` / `#34161e` | `FinanceColors.expense(+Soft)` | Expense amounts, over budget |
+| `inc` / `inc-soft` | `#059669` / `#e7f8f1` | `#34d399` / `#0f2c24` | `FinanceColors.income(+Soft)` | Income amounts, OK budget |
+| `exp` / `exp-soft` | `#e11d48` / `#fdecef` | `#fb7185` / `#34161e` | `FinanceColors.expense(+Soft)` | Expense amounts, over budget |
 | `tr` | `#3b82f6` | `#3b82f6` | `FinanceColors.transfer` | Transfers |
 | `warn` | `#f59e0b` | `#f59e0b` | `FinanceColors.warning` | Budget ≥ 80 % |
 | `hero` | `135°: #5b4cf5 0%, #8b5cf6 55%, #d946ef 110%` | `135°: #4636d8, #7c3aed, #c026d3` | `FinanceColors.heroGradient` | Balance card, “+” button |
@@ -50,5 +50,5 @@ Font: **Plus Jakarta Sans** (SIL OFL), bundled with the Vietnamese subset. Numbe
 | Interaction | Value |
 |---|---|
 | Sheet open / close | ~250 ms ease-out; drag-to-dismiss past ~30 % or a fast flick |
-| Bubble | rest opacity 0.4, snap to side with 14 px inset, long-press 450 ms |
+| Add button | square + in the docked bar; tap = add sheet, hold = voice (the floating bubble was removed) |
 | Respect reduced motion | Disable non-essential animation when the OS asks |

@@ -65,8 +65,12 @@ class EmptyState extends StatelessWidget {
 
 /// Rounded tinted square with an emoji (category / wallet icon).
 class IconTile extends StatelessWidget {
-  const IconTile(this.emoji, {super.key, this.color, this.size = 44});
-  final String emoji;
+  const IconTile(String this.emoji, {super.key, this.color, this.size = 44}) : icon = null;
+
+  /// A Material icon instead of an emoji (UI chrome; emoji are for user categories / wallets).
+  const IconTile.icon(IconData this.icon, {super.key, this.color, this.size = 44}) : emoji = null;
+  final String? emoji;
+  final IconData? icon;
   final Color? color;
   final double size;
 
@@ -79,7 +83,9 @@ class IconTile extends StatelessWidget {
           color: (color ?? context.fin.muted).withValues(alpha: color == null ? .12 : .14),
           borderRadius: BorderRadius.circular(size * .32),
         ),
-        child: Text(emoji, style: TextStyle(fontSize: size * .5)),
+        child: icon != null
+            ? Icon(icon, size: size * .5, color: color ?? context.fin.muted)
+            : Text(emoji!, style: TextStyle(fontSize: size * .5)),
       );
 }
 
@@ -104,11 +110,14 @@ class MoneyBar extends StatelessWidget {
 
 /// One transaction row: icon, category, "date · wallet · note", signed amount (FR-050).
 class TxTile extends StatelessWidget {
-  const TxTile({super.key, required this.tx, required this.ledger, this.showDate = true, this.onTap});
+  const TxTile({super.key, required this.tx, required this.ledger, this.showDate = true, this.onTap, this.onDelete});
   final Transaction tx;
   final Ledger ledger;
   final bool showDate;
   final VoidCallback? onTap;
+
+  /// Swipe left to delete (the caller shows Undo).
+  final VoidCallback? onDelete;
 
   @override
   Widget build(BuildContext context) {
@@ -133,7 +142,7 @@ class TxTile extends StatelessWidget {
       amountColor = inc ? fin.income : context.colors.onSurface;
     }
     final sub = [if (showDate) f.date(tx.date), where, if (tx.note.isNotEmpty) tx.note].join(' · ');
-    return InkWell(
+    final tile = InkWell(
       onTap: onTap,
       borderRadius: BorderRadius.circular(14),
       child: Padding(
@@ -143,7 +152,7 @@ class TxTile extends StatelessWidget {
           const SizedBox(width: 12),
           Expanded(
             child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-              Text(name, style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 15), maxLines: 1, overflow: TextOverflow.ellipsis),
+              Text(name, style: const TextStyle(fontWeight: FontWeight.w600, fontSize: 15), maxLines: 1, overflow: TextOverflow.ellipsis),
               const SizedBox(height: 2),
               Text(sub, style: context.text.bodySmall, maxLines: 1, overflow: TextOverflow.ellipsis),
             ]),
@@ -153,6 +162,19 @@ class TxTile extends StatelessWidget {
               style: TextStyle(fontWeight: FontWeight.w700, color: amountColor, fontFeatures: const [FontFeature.tabularFigures()])),
         ]),
       ),
+    );
+    if (onDelete == null) return tile;
+    return Dismissible(
+      key: ValueKey('tx-${tx.id}'),
+      direction: DismissDirection.endToStart,
+      onDismissed: (_) => onDelete!(),
+      background: Container(
+        alignment: Alignment.centerRight,
+        padding: const EdgeInsets.only(right: 18),
+        decoration: BoxDecoration(color: fin.expenseSoft, borderRadius: BorderRadius.circular(14)),
+        child: Icon(Icons.delete_outline_rounded, color: fin.expense),
+      ),
+      child: tile,
     );
   }
 }
@@ -167,9 +189,10 @@ class Segmented<T> extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final fin = context.fin;
+    final dark = Theme.of(context).brightness == Brightness.dark;
     return Container(
       padding: const EdgeInsets.all(4),
-      decoration: BoxDecoration(color: fin.card2, borderRadius: BorderRadius.circular(kControlRadius)),
+      decoration: BoxDecoration(color: dark ? fin.card2 : fin.line, borderRadius: BorderRadius.circular(kControlRadius)),
       child: Row(children: [
         for (final (v, label) in items)
           Expanded(
@@ -187,12 +210,12 @@ class Segmented<T> extends StatelessWidget {
                 padding: const EdgeInsets.symmetric(vertical: 10),
                 alignment: Alignment.center,
                 decoration: BoxDecoration(
-                  color: v == value ? context.colors.surfaceContainerLowest : Colors.transparent,
+                  color: v == value ? (dark ? const Color(0xFF2C3247) : context.colors.surfaceContainerLowest) : Colors.transparent,
                   borderRadius: BorderRadius.circular(11),
                   boxShadow: v == value ? [BoxShadow(color: Colors.black.withValues(alpha: .06), blurRadius: 8, offset: const Offset(0, 2))] : null,
                 ),
                 child: Text(label,
-                    style: TextStyle(fontWeight: FontWeight.w700, color: v == value ? context.colors.onSurface : fin.muted)),
+                    style: TextStyle(fontWeight: FontWeight.w600, color: v == value ? context.colors.onSurface : fin.muted)),
               ),
             ),
           ),
@@ -232,19 +255,30 @@ class CategoryGrid extends StatelessWidget {
                     : null,
                 padding: const EdgeInsets.all(4),
                 child: Column(mainAxisAlignment: MainAxisAlignment.center, children: [
-                  Text(c.icon, style: const TextStyle(fontSize: 24)),
+                  Text(c.icon, style: const TextStyle(fontSize: 22)),
                   const SizedBox(height: 4),
-                  Text(l.categoryName(c),
-                      textAlign: TextAlign.center,
-                      maxLines: 2,
-                      overflow: TextOverflow.ellipsis,
-                      style: const TextStyle(fontSize: 11.5, fontWeight: FontWeight.w600, height: 1.15)),
+                  _CategoryLabel(l.categoryName(c)),
                 ]),
               ),
             ),
           ),
       ],
     );
+  }
+}
+
+/// Category name under its emoji: one long word scales down instead of breaking mid-word.
+class _CategoryLabel extends StatelessWidget {
+  const _CategoryLabel(this.text);
+  final String text;
+
+  @override
+  Widget build(BuildContext context) {
+    const style = TextStyle(fontSize: 11, fontWeight: FontWeight.w600, height: 1.15);
+    if (!text.trim().contains(' ')) {
+      return FittedBox(fit: BoxFit.scaleDown, child: Text(text, maxLines: 1, style: style));
+    }
+    return Text(text, textAlign: TextAlign.center, maxLines: 2, overflow: TextOverflow.ellipsis, style: style);
   }
 }
 

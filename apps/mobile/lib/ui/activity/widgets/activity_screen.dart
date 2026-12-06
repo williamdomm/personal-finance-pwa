@@ -5,6 +5,7 @@ import 'package:vn_finance_parser/vn_finance_parser.dart';
 import '../../../domain/models/ledger.dart';
 import '../../../domain/models/records.dart';
 import '../../../utils/dates.dart';
+import '../../add_transaction/view_models/transactions_view_model.dart';
 import '../../add_transaction/widgets/add_sheets.dart';
 import '../../core/l10n/l10n.dart';
 import '../../core/theme/app_theme.dart';
@@ -68,38 +69,48 @@ class _ActivityScreenState extends State<ActivityScreen> {
     }
     return [
       AppCard(
+        padding: const EdgeInsets.fromLTRB(14, 14, 14, 12),
         child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-          Row(children: [
-            Expanded(
-              child: DropdownButtonFormField<String>(
-                initialValue: _wallet,
-                isExpanded: true,
-                items: [
-                  DropdownMenuItem(value: '', child: Text(l.actAllWallets)),
-                  for (final w in ledger.wallets) DropdownMenuItem(value: w.id, child: Text(l.walletName(w), overflow: TextOverflow.ellipsis)),
-                ],
-                onChanged: (v) => setState(() => _wallet = v ?? ''),
-              ),
-            ),
-            const SizedBox(width: 8),
-            Expanded(
-              child: DropdownButtonFormField<EntryType?>(
-                initialValue: _type,
-                isExpanded: true,
-                items: [
-                  DropdownMenuItem(value: null, child: Text(l.actAllTypes)),
-                  DropdownMenuItem(value: EntryType.expense, child: Text(l.expenses)),
-                  DropdownMenuItem(value: EntryType.income, child: Text(l.income)),
-                  DropdownMenuItem(value: EntryType.transfer, child: Text(l.transfer)),
-                ],
-                onChanged: (v) => setState(() => _type = v),
-              ),
-            ),
-          ]),
-          const SizedBox(height: 8),
           TextField(
             onChanged: (v) => setState(() => _query = v),
-            decoration: InputDecoration(hintText: l.actSearch.replaceFirst('🔍 ', ''), prefixIcon: const Icon(Icons.search_rounded)),
+            decoration: InputDecoration(
+              hintText: l.actSearch.replaceFirst('🔍 ', ''),
+              prefixIcon: const Icon(Icons.search_rounded),
+              isDense: true,
+            ),
+          ),
+          const SizedBox(height: 10),
+          // One-tap filters: type, then wallet (tap the selected wallet again to clear it).
+          SingleChildScrollView(
+            scrollDirection: Axis.horizontal,
+            child: Row(children: [
+              for (final (v, label) in <(EntryType?, String)>[
+                (null, l.actAllTypes),
+                (EntryType.expense, l.expenses),
+                (EntryType.income, l.income),
+                (EntryType.transfer, l.transfer),
+              ])
+                Padding(
+                  padding: const EdgeInsets.only(right: 6),
+                  child: ChoiceChip(
+                    label: Text(label),
+                    selected: _type == v,
+                    showCheckmark: false,
+                    onSelected: (_) => setState(() => _type = v),
+                  ),
+                ),
+              Container(width: 1, height: 22, margin: const EdgeInsets.symmetric(horizontal: 6), color: fin.line),
+              for (final w in ledger.wallets)
+                Padding(
+                  padding: const EdgeInsets.only(right: 6),
+                  child: ChoiceChip(
+                    label: Text('${w.icon} ${l.walletName(w)}'),
+                    selected: _wallet == w.id,
+                    showCheckmark: false,
+                    onSelected: (_) => setState(() => _wallet = _wallet == w.id ? '' : w.id),
+                  ),
+                ),
+            ]),
           ),
           const SizedBox(height: 10),
           Text.rich(TextSpan(style: context.text.bodySmall, children: [
@@ -113,7 +124,7 @@ class _ActivityScreenState extends State<ActivityScreen> {
       if (list.isEmpty) Padding(padding: const EdgeInsets.only(top: 12), child: AppCard(child: EmptyState('🗓️', l.actEmptyMonth))),
       for (final e in groups.entries) ...[
         Padding(
-          padding: const EdgeInsets.fromLTRB(6, 16, 6, 6),
+          padding: const EdgeInsets.fromLTRB(6, 12, 6, 4),
           child: Row(children: [
             Expanded(child: Text(f.dayLong(e.key, todayLabel: l.today), style: TextStyle(fontWeight: FontWeight.w700, color: fin.muted))),
             ..._dayTotals(context, Totals.of(e.value)),
@@ -122,7 +133,7 @@ class _ActivityScreenState extends State<ActivityScreen> {
         AppCard(
           padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 2),
           child: Column(children: [
-            for (final t in e.value) TxTile(tx: t, ledger: ledger, showDate: false, onTap: () => openTxForm(context, tx: t)),
+            for (final t in e.value) TxTile(tx: t, ledger: ledger, showDate: false, onTap: () => openTxForm(context, tx: t), onDelete: () => deleteWithUndo(context.l, context.read<TransactionsViewModel>(), t)),
           ]),
         ),
       ],
@@ -246,7 +257,7 @@ class _ActivityScreenState extends State<ActivityScreen> {
               const TextSpan(text: ' · '),
               TextSpan(text: '${l.calOut} ${f.money(ds.expense)}', style: TextStyle(color: fin.expense)),
             ])),
-            for (final t in dayList) TxTile(tx: t, ledger: ledger, showDate: false, onTap: () => openTxForm(context, tx: t)),
+            for (final t in dayList) TxTile(tx: t, ledger: ledger, showDate: false, onTap: () => openTxForm(context, tx: t), onDelete: () => deleteWithUndo(context.l, context.read<TransactionsViewModel>(), t)),
           ],
         ]),
       ),

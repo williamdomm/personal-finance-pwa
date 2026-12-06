@@ -25,7 +25,7 @@ String Function(String id) displayNameResolver(BuildContext context, Ledger ledg
   };
 }
 
-/// Opens the add sheet in the last used mode (FR-010). [voice] starts dictation (bubble hold).
+/// Opens the add sheet in the last used mode (FR-010). [voice] starts dictation (hold the bar's "+").
 Future<void> openAddSheet(BuildContext host, {bool voice = false, String? date}) async {
   final vm = host.read<TransactionsViewModel>();
   await showAppSheet<void>(host, (_) => _AddSheet(host: host, voice: voice, date: date, manual: !voice && vm.addMode == 'manual'));
@@ -88,8 +88,7 @@ class _AddSheetState extends State<_AddSheet> {
   Widget build(BuildContext context) {
     final l = context.l;
     return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-      SheetTitle(l.qTitle),
-      _ModeSwitch(manual: _manual, onChanged: _setMode),
+      Semantics(header: true, label: l.qTitle, child: _ModeSwitch(manual: _manual, onChanged: _setMode)),
       AnimatedSize(
         duration: const Duration(milliseconds: 220),
         curve: Curves.easeOutCubic,
@@ -115,6 +114,13 @@ class _AddSheetState extends State<_AddSheet> {
   }
 }
 
+/// Deletes a transaction and offers Undo (swipe-to-delete and the form's Delete button).
+Future<void> deleteWithUndo(AppLocalizations l, TransactionsViewModel vm, Transaction t) async {
+  HapticFeedback.mediumImpact();
+  await vm.delete([t.id]);
+  showToast(l.txDeleted, actionLabel: l.undo, onAction: () => vm.restore(t));
+}
+
 /* ======================= Quick ======================= */
 
 class _ModeSwitch extends StatelessWidget {
@@ -128,7 +134,7 @@ class _ModeSwitch extends StatelessWidget {
     return Padding(
       padding: const EdgeInsets.only(bottom: 14),
       child: Segmented<bool>(
-        items: [(false, '⚡ ${l.qModeQuick}'), (true, '✏️ ${l.qModeManual}')],
+        items: [(false, l.qModeQuick), (true, l.qModeManual)],
         value: manual,
         onChanged: onChanged,
       ),
@@ -509,8 +515,14 @@ class _TxFormState extends State<_TxForm> {
       return;
     }
     Navigator.of(context).pop();
-    await vm.save(t, inboxId: widget.inboxId);
-    showToast(_isEdit ? l.txUpdated : l.txAdded);
+    final old = widget.tx;
+    final rec = await vm.save(t, inboxId: widget.inboxId);
+    if (widget.inboxId != null) {
+      showToast(l.txAdded);
+    } else {
+      showToast(_isEdit ? l.txUpdated : l.txAdded,
+          actionLabel: l.undo, onAction: () => old != null ? vm.restore(old) : vm.delete([rec.id]));
+    }
     widget.onSaved?.call();
   }
 
@@ -534,9 +546,6 @@ class _TxFormState extends State<_TxForm> {
     }
     final tr = _type == EntryType.transfer;
     final title = _isEdit ? l.txEdit : ((widget.draft?.amount ?? 0) > 0 ? l.txReview : l.txNew);
-    final walletItems = [
-      for (final w in vm.ledger.wallets) DropdownMenuItem(value: w.id, child: Text('${w.icon}  ${l.walletName(w)}')),
-    ];
     final amountColor = switch (_type) { EntryType.income => fin.income, EntryType.transfer => fin.transfer, _ => fin.expense };
 
     return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
@@ -561,21 +570,35 @@ class _TxFormState extends State<_TxForm> {
         if (cats.isEmpty) Text(l.txNoCats, style: context.text.bodySmall),
         CategoryGrid(categories: cats, selected: _categoryId, onTap: (c) => setState(() => _categoryId = c.id)),
       ],
+      // One tap instead of dropdowns / the date picker for the common choices.
       FieldLabel(tr ? l.txFrom : l.txWallet),
-      DropdownButtonFormField<String>(initialValue: _walletId, items: walletItems, onChanged: (v) => setState(() => _walletId = v!)),
+      _ChipRow<String>(
+        items: [for (final w in vm.ledger.wallets) (w.id, '${w.icon} ${l.walletName(w)}')],
+        value: _walletId,
+        onChanged: (v) => setState(() => _walletId = v),
+      ),
       if (tr) ...[
         FieldLabel(l.txTo),
-        DropdownButtonFormField<String>(initialValue: _toWalletId, items: walletItems, onChanged: (v) => setState(() => _toWalletId = v!)),
+        _ChipRow<String>(
+          items: [for (final w in vm.ledger.wallets) (w.id, '${w.icon} ${l.walletName(w)}')],
+          value: _toWalletId,
+          onChanged: (v) => setState(() => _toWalletId = v),
+        ),
       ],
       FieldLabel(l.txDate),
-      InkWell(
-        onTap: _pickDate,
-        borderRadius: BorderRadius.circular(kControlRadius),
-        child: InputDecorator(
-          decoration: const InputDecoration(suffixIcon: Icon(Icons.calendar_today_rounded, size: 18)),
-          child: Text('${f.weekdayLong(_date)}, ${f.date(_date)}/${_date.substring(0, 4)}'),
-        ),
-      ),
+      Builder(builder: (_) {
+        final today = todayIso(), yesterday = isoDay(DateTime.now().subtract(const Duration(days: 1)));
+        final other = _date != today && _date != yesterday;
+        return _ChipRow<String>(
+          items: [
+            (today, l.today),
+            (yesterday, l.yesterday),
+            ('', other ? '${f.weekdayLong(_date)}, ${f.date(_date)}' : '${l.txPickDate}…'),
+          ],
+          value: other ? '' : _date,
+          onChanged: (v) => v.isEmpty ? _pickDate() : setState(() => _date = v),
+        );
+      }),
       FieldLabel(l.txNote),
       TextField(controller: _note, maxLength: 500, decoration: InputDecoration(hintText: l.txOptional, counterText: '')),
       FormActions(
@@ -583,11 +606,32 @@ class _TxFormState extends State<_TxForm> {
         onDelete: _isEdit
             ? () async {
                 Navigator.of(context).pop();
-                await vm.delete([widget.tx!.id]);
-                showToast(l.txDeleted);
+                await deleteWithUndo(l, vm, widget.tx!);
               }
             : null,
       ),
     ]);
   }
+}
+
+/// A wrapping row of single-choice chips (wallets, dates).
+class _ChipRow<T> extends StatelessWidget {
+  const _ChipRow({required this.items, required this.value, required this.onChanged});
+  final List<(T, String)> items;
+  final T value;
+  final ValueChanged<T> onChanged;
+
+  @override
+  Widget build(BuildContext context) => Wrap(spacing: 8, runSpacing: 8, children: [
+        for (final (v, label) in items)
+          ChoiceChip(
+            label: Text(label),
+            selected: v == value,
+            showCheckmark: false,
+            onSelected: (_) {
+              HapticFeedback.selectionClick();
+              onChanged(v);
+            },
+          ),
+      ]);
 }

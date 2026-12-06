@@ -48,13 +48,6 @@ class SettingsViewModel extends DerivedViewModel {
   Future<void> setTheme(ThemePref v) => _settings.setTheme(v);
   String get defaultWallet => ledger.defaultWallet(_settings.defaultWallet);
   Future<void> setDefaultWallet(String id) => _settings.setDefaultWallet(id);
-  bool get bubbleEnabled => _settings.bubbleEnabled;
-  Future<void> setBubbleEnabled(bool v) => _settings.setBubbleEnabled(v);
-  Future<void> resetBubble() async {
-    await _settings.setBubblePos(null);
-    await _settings.setBubbleEnabled(true);
-  }
-
   /* ---------- Account (sync is automatic) ---------- */
   bool get signedIn => _auth.signedIn;
   String get accountEmail => _auth.email;
