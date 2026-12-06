@@ -4,7 +4,6 @@ import 'package:provider/provider.dart';
 import 'package:vn_finance_parser/vn_finance_parser.dart';
 
 import '../../../data/repositories/settings_repository.dart';
-import '../../../data/services/sync_api/sync_api_client.dart';
 import '../../core/l10n/l10n.dart';
 import '../../core/theme/app_theme.dart';
 import '../../core/widgets/common.dart';
@@ -302,67 +301,6 @@ class _SignOutSheet extends StatelessWidget {
   }
 }
 
-/// One-time import from the v1 Google Sheet (Apps Script URL + sync key).
-class _SheetImportSheet extends StatefulWidget {
-  const _SheetImportSheet();
-
-  @override
-  State<_SheetImportSheet> createState() => _SheetImportSheetState();
-}
-
-class _SheetImportSheetState extends State<_SheetImportSheet> {
-  late final _url = TextEditingController(text: context.read<SettingsViewModel>().sheetUrl);
-  late final _key = TextEditingController(text: context.read<SettingsViewModel>().sheetKey);
-  bool _busy = false;
-
-  @override
-  void dispose() {
-    _url.dispose();
-    _key.dispose();
-    super.dispose();
-  }
-
-  Future<void> _import() async {
-    final vm = context.read<SettingsViewModel>();
-    final l = context.l;
-    final url = _url.text.trim(), key = _key.text.trim();
-    if (!SyncApiClient.isValidUrl(url)) return showToast(l.setBadUrl, error: true);
-    if (key.isEmpty) return showToast(l.setNeedKey, error: true);
-    if (!vm.online) return showToast(l.setNeedOnline, error: true);
-    setState(() => _busy = true);
-    try {
-      final n = await vm.importFromSheet(url, key);
-      if (mounted) Navigator.of(context).pop();
-      showToast(l.impDone(n));
-    } catch (e) {
-      showToast(l.impFail(syncErrorText(l, e)), error: true);
-    } finally {
-      if (mounted) setState(() => _busy = false);
-    }
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    final l = context.l;
-    return Padding(
-      padding: EdgeInsets.fromLTRB(16, 0, 16, 24 + MediaQuery.viewInsetsOf(context).bottom),
-      child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-        SheetTitle(l.sheetImport),
-        Text(l.sheetImportHint, style: context.text.bodySmall),
-        FieldLabel(l.setUrl),
-        TextField(controller: _url, autocorrect: false, keyboardType: TextInputType.url, decoration: const InputDecoration(hintText: 'https://script.google.com/macros/s/…/exec')),
-        FieldLabel(l.setKey),
-        TextField(controller: _key, autocorrect: false, decoration: InputDecoration(hintText: l.setKeyPh)),
-        const SizedBox(height: 16),
-        FilledButton(
-          onPressed: _busy ? null : _import,
-          child: _busy ? const SizedBox(width: 18, height: 18, child: CircularProgressIndicator(strokeWidth: 2)) : Text(l.sheetImportBtn),
-        ),
-      ]),
-    );
-  }
-}
-
 class _Ai extends StatefulWidget {
   const _Ai();
 
@@ -579,12 +517,6 @@ class _Backup extends StatelessWidget {
           ),
         ),
       ]),
-      const SizedBox(height: 8),
-      OutlinedButton.icon(
-        onPressed: () => showAppSheet<void>(context, (_) => const _SheetImportSheet()),
-        icon: const Icon(Icons.table_chart_outlined),
-        label: Text(l.sheetImport),
-      ),
     ]);
   }
 }

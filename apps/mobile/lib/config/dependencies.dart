@@ -18,7 +18,6 @@ import '../data/services/ai/on_device_ai_service.dart';
 import '../data/services/database/app_database.dart';
 import '../data/services/groups/groups_service.dart';
 import '../data/services/notifications/bank_notification_service.dart';
-import '../data/services/sync_api/sync_api_client.dart';
 import '../ui/add_transaction/view_models/transactions_view_model.dart';
 import '../ui/inbox/view_models/inbox_view_model.dart';
 import '../ui/settings/view_models/settings_view_model.dart';
@@ -27,10 +26,9 @@ import 'firebase_options.dart';
 
 /// Services → repositories → view models, created once at startup.
 class Dependencies {
-  Dependencies._(this.db, this.api, this.ai, this.cloudAi, this.notifications, this.ledger, this.settings, this.auth, this.sync, this.inbox, this.groups);
+  Dependencies._(this.db, this.ai, this.cloudAi, this.notifications, this.ledger, this.settings, this.auth, this.sync, this.inbox, this.groups);
 
   final AppDatabase db;
-  final SyncApiClient api;
   final OnDeviceAiService ai;
   final CloudAiService cloudAi;
   final BankNotificationService notifications;
@@ -48,7 +46,6 @@ class Dependencies {
     final firestore = FirebaseFirestore.instance..settings = const Settings(persistenceEnabled: false);
     final auth = AuthRepository(FirebaseAuth.instance, GoogleSignIn.instance);
     final db = AppDatabase();
-    final api = SyncApiClient();
     final ai = OnDeviceAiService();
     final cloudAi = CloudAiService();
     final notifications = BankNotificationService();
@@ -56,10 +53,10 @@ class Dependencies {
     await settings.load();
     final ledger = LedgerRepository(db);
     await ledger.load();
-    final sync = SyncRepository(db, api, ledger, settings, auth, firestore);
+    final sync = SyncRepository(db, ledger, auth, firestore);
     final inbox = InboxRepository(db, ledger, settings, notifications);
     final groups = GroupsRepository(GroupsService(firestore), auth);
-    return Dependencies._(db, api, ai, cloudAi, notifications, ledger, settings, auth, sync, inbox, groups);
+    return Dependencies._(db, ai, cloudAi, notifications, ledger, settings, auth, sync, inbox, groups);
   }
 
   /// Starts background work (sync, notification queue) after the first frame.

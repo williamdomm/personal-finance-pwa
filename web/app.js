@@ -233,91 +233,17 @@ function ensureSeed() {
   S.seeded = true;
 }
 
-/* ================= Sync with Google Sheets ================= */
+/* ================= Storage ================= */
+// The web app is the live demo: everything stays in this browser (no sync server).
 function pendingCount() { return TABLES.reduce((n, t) => n + S[t].filter(r => r._dirty).length, 0); }
-function syncReady() { return !!(S.sync.url && S.sync.key); }
+function syncReady() { return false; }
 
 function setSyncUI() {
-  const b = $('syncBtn'); const n = pendingCount(); let txt, cls = '';
-  if (!syncReady()) txt = L('sync.local');
-  else if (syncing) { txt = L('sync.busy'); cls = 'busy'; }
-  else if (!navigator.onLine) { txt = n ? L('sync.offlineN', {n}) : L('sync.offline'); cls = n ? 'warn' : ''; }
-  else if (S.sync.lastError) { txt = L('sync.error'); cls = 'err'; }
-  else if (n) { txt = L('sync.pending', {n}); cls = 'warn'; }
-  else { txt = L('sync.ok'); cls = 'ok'; }
-  b.innerHTML = `<i class="dot"></i>${esc(txt)}`; b.className = 'sync ' + cls;
-  const info = $('syncInfo'); if (info) info.innerHTML = syncInfoHtml();
+  const b = $('syncBtn');
+  b.innerHTML = `<i class="dot"></i>${esc(L('sync.local'))}`; b.className = 'sync';
 }
-function syncInfoHtml() {
-  if (!syncReady()) return L('sync.notConnected');
-  return L('sync.info', {when: timeAgo(S.sync.lastSync), n: pendingCount()}) + (S.sync.lastError ? `<div class="alert">${esc(S.sync.lastError)}</div>` : '');
-}
-function scheduleSync(delay = 3000) {
-  clearTimeout(syncTimer);
-  if (syncReady() && navigator.onLine) syncTimer = setTimeout(() => sync(false), delay);
-}
-
-async function api(body, url = S.sync.url) {
-  const ctrl = new AbortController(); const to = setTimeout(() => ctrl.abort(), 45000);
-  try {
-    const res = await fetch(url, {
-      method: 'POST', redirect: 'follow', signal: ctrl.signal,
-      headers: {'Content-Type': 'text/plain;charset=utf-8'}, // avoids a CORS preflight
-      body: JSON.stringify(body)
-    });
-    const text = await res.text();
-    let data;
-    try { data = JSON.parse(text); } catch (e) { throw new Error(L('sync.badData')); }
-    if (!data.ok) throw new Error(data.error || L('sync.unknown'));
-    return data;
-  } catch (e) {
-    if (e.name === 'AbortError') throw new Error(L('sync.timeout'));
-    if (e instanceof TypeError) throw new Error(L('sync.unreachable'));
-    throw e;
-  } finally { clearTimeout(to); }
-}
-
-async function sync(manual) {
-  if (!syncReady()) { if (manual) toast(L('sync.notSetUp'), 'err'); return; }
-  if (!navigator.onLine) { if (manual) toast(L('sync.offlineLater'), 'err'); setSyncUI(); return; }
-  if (syncing) return;
-  syncing = true; setSyncUI();
-  try {
-    const changes = {}, sent = {};
-    TABLES.forEach(t => {
-      changes[t] = S[t].filter(r => r._dirty).map(r => { const o = {...r}; delete o._dirty; return o; });
-      sent[t] = new Map(changes[t].map(r => [r.id, r.updatedAt]));
-    });
-    const data = await api({key: S.sync.key, action: 'sync', since: S.sync.serverTs, changes});
-    TABLES.forEach(t => S[t].forEach(r => { if (r._dirty && sent[t].get(r.id) === r.updatedAt) delete r._dirty; }));
-    let received = 0;
-    TABLES.forEach(t => {
-      const idx = new Map(S[t].map((r, i) => [r.id, i]));
-      (data.changes[t] || []).forEach(inc => {
-        delete inc.syncedAt;
-        const i = idx.get(inc.id);
-        if (i === undefined) { idx.set(inc.id, S[t].length); S[t].push(inc); received++; return; }
-        const loc = S[t][i];
-        if (loc._dirty && +loc.updatedAt > +inc.updatedAt) return; // local copy is newer → keep it, push next time
-        if (+loc.updatedAt !== +inc.updatedAt) received++;
-        S[t][i] = inc;
-      });
-    });
-    S.sync.serverTs = data.serverTs;
-    S.sync.lastSync = Date.now();
-    S.sync.lastError = '';
-    await persist();
-    if (received && $('modal').classList.contains('hidden') && !(document.activeElement && document.activeElement.tagName === 'INPUT')) render();
-    if (manual) toast(received ? L('sync.doneN', {n: received}) : L('sync.done'));
-  } catch (e) {
-    S.sync.lastError = e.message;
-    persist();
-    if (manual) toast(L('sync.errorX', {e: e.message}), 'err');
-  } finally {
-    syncing = false; setSyncUI();
-    if (pendingCount() && !S.sync.lastError) scheduleSync(1500);
-  }
-}
+function scheduleSync() { /* nothing to sync in the demo */ }
+async function sync() { /* nothing to sync in the demo */ }
 
 /* ================= Icons ================= */
 const ICON = {
@@ -654,20 +580,9 @@ function renderSettings(v) {
     <button class="btn sm" id="bubbleReset" style="margin-top:8px">${L('set.bubbleReset')}</button>
   </div>
   <div class="card">
-    <h3>${L('set.sync')}</h3>
-    <div class="muted" id="syncInfo">${syncInfoHtml()}</div>
-    <label class="f">${L('set.url')}</label>
-    <input id="sUrl" placeholder="https://script.google.com/macros/s/…/exec" value="${esc(S.sync.url)}" autocomplete="off">
-    <label class="f">${L('set.key')}</label>
-    <input id="sKey" placeholder="${L('set.keyPh')}" value="${esc(S.sync.key)}" autocomplete="off">
-    <div class="hint">${L('set.syncHint')}</div>
-    <div class="actions"><button class="btn" id="sSave">${L('set.connect')}</button><button class="btn pri" id="sNow">${L('set.syncNow')}</button></div>
-  </div>
-  <div class="card">
     <h3>${L('set.ai')}</h3>
     <label class="switch-row"><span>${L('set.aiOn')}</span><input type="checkbox" id="aiOn" ${S.prefs.ai !== false ? 'checked' : ''}></label>
     <div class="ai-row"><span>${L('set.aiNano')}</span><span id="aiNano" class="muted">…</span></div>
-    <div class="ai-row"><span>${L('set.aiCloud')}</span><span id="aiCloud" class="muted">…</span></div>
     <button class="btn block hidden" id="nanoDl" style="margin-top:8px">${L('set.aiDl')}</button>
     <div class="hint">${L('set.aiHint')}</div>
   </div>
@@ -706,8 +621,6 @@ function renderSettings(v) {
   $('defWallet').onchange = e => { S.prefs.defaultWallet = e.target.value; persist(); toast(L('set.walletSaved')); };
   $('bubbleOn').onchange = e => { S.prefs.bubble = e.target.checked; persist(); placeBubble(); };
   $('bubbleReset').onclick = () => { S.prefs.bubblePos = null; S.prefs.bubble = true; persist(); placeBubble(); render(); };
-  $('sSave').onclick = saveSyncSettings;
-  $('sNow').onclick = () => sync(true);
   $('aiOn').onchange = e => { S.prefs.ai = e.target.checked; persist(); };
   $('openInbox').onclick = openInbox;
   $('addWallet').onclick = () => openWalletForm(null);
@@ -728,27 +641,6 @@ function renderSettings(v) {
   }
 }
 
-async function saveSyncSettings() {
-  const url = $('sUrl').value.trim(), key = $('sKey').value.trim();
-  if (!url && !key) {
-    S.sync = {url: '', key: '', serverTs: 0, lastSync: 0, lastError: ''};
-    await persist(); setSyncUI(); toast(L('set.disconnected')); return;
-  }
-  if (!/^https:\/\/script\.google(usercontent)?\.com\//.test(url)) return toast(L('set.badUrl'), 'err');
-  if (!key) return toast(L('set.needKey'), 'err');
-  if (!navigator.onLine) return toast(L('set.needOnline'), 'err');
-  $('loading').classList.remove('hidden');
-  try {
-    await api({key, action: 'ping'}, url);
-    if (url !== S.sync.url) { S.sync.serverTs = 0; TABLES.forEach(t => S[t].forEach(r => r._dirty = 1)); }
-    S.sync.url = url; S.sync.key = key; S.sync.lastError = '';
-    await persist();
-    toast(L('set.connected'));
-    await sync(true);
-    render();
-  } catch (e) { toast(e.message, 'err'); }
-  finally { $('loading').classList.add('hidden'); }
-}
 
 function exportData() {
   const data = {app: 'personal-finance', version: 1, exportedAt: new Date().toISOString()};
@@ -887,7 +779,7 @@ async function pullNative() {
 }
 async function notifStatus() { if (!BankN) return null; try { return (await BankN.isEnabled()).enabled; } catch (e) { return null; } }
 async function refreshAiStatus() {
-  const nano = $('aiNano'), cloud = $('aiCloud'), dl = $('nanoDl');
+  const nano = $('aiNano'), dl = $('nanoDl');
   if (!nano) return;
   if (!LocalAI) nano.textContent = L('ai.androidOnly');
   else {
@@ -897,14 +789,6 @@ async function refreshAiStatus() {
     nano.innerHTML = {available: `<b class="inc">${L('ai.ready')}</b>`, downloadable: L('ai.notDl'), downloading: L('ai.dling'), unavailable: L('ai.unsupported')}[st];
     dl.classList.toggle('hidden', st !== 'downloadable');
     dl.onclick = async () => { try { await LocalAI.download(); toast(L('ai.dlStarted')); setTimeout(refreshAiStatus, 4000); } catch (e) { toast(e.message, 'err'); } };
-  }
-  if (!syncReady()) cloud.textContent = L('ai.needSync');
-  else if (!navigator.onLine) cloud.textContent = L('ai.offline');
-  else {
-    try {
-      const r = await api({key: S.sync.key, action: 'aiStatus'});
-      if ($('aiCloud')) cloud.innerHTML = r.configured ? `<b class="inc">${L('ai.ready')}</b> · ${esc(r.model)}` : L('ai.needKey');
-    } catch (e) { if ($('aiCloud')) cloud.textContent = L('ai.updateGs'); }
   }
 }
 
@@ -963,7 +847,7 @@ function mapAiItems(obj) {
     };
   }).filter(i => i.amount > 0);
 }
-/** Try on-device Gemini Nano first, then online Gemini (through your Apps Script). */
+/** On-device Gemini Nano (Android app); the offline parser handles everything else. */
 async function aiParse(text) {
   const prompt = aiPrompt(text);
   if (LocalAI) {
@@ -973,13 +857,6 @@ async function aiParse(text) {
         if (items.length) return {items, source: 'nano'};
       }
     } catch (e) { /* fall through to online */ }
-  }
-  if (syncReady() && navigator.onLine) {
-    try {
-      const r = await api({key: S.sync.key, action: 'ai', prompt});
-      const items = mapAiItems(r.result);
-      if (items.length) return {items, source: 'cloud'};
-    } catch (e) { toast(e.message, 'err'); }
   }
   return null;
 }

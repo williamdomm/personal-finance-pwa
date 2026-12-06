@@ -11,7 +11,7 @@ class SyncResponse {
 }
 
 /// A place the ledger syncs to. Push dirty rows, pull rows changed since [since].
-/// Implementations: the user's Apps Script + Google Sheet, or Firestore under the user's account.
+/// Implemented by [FirestoreBackend] (the signed-in user's data in Firestore).
 abstract interface class SyncBackend {
   /// Short id used to keep a separate cursor per backend.
   String get id;

@@ -6,11 +6,9 @@ import 'package:flutter/widgets.dart';
 
 import '../services/database/app_database.dart';
 import '../services/firestore/firestore_backend.dart';
-import '../services/sync_api/sync_api_client.dart';
-import '../services/sync_api/sync_backend.dart';
+import '../services/firestore/sync_backend.dart';
 import 'auth_repository.dart';
 import 'ledger_repository.dart';
-import 'settings_repository.dart';
 
 /// Signals that a sync was asked for while the device is offline.
 class SyncOfflineException implements Exception {
@@ -24,13 +22,11 @@ class SyncOfflineException implements Exception {
 /// already holds (last write wins). Sync runs at launch, 3 s after a change, on resume, when
 /// the network comes back, and on demand; one at a time.
 class SyncRepository extends ChangeNotifier with WidgetsBindingObserver {
-  SyncRepository(this._db, this._api, this._ledger, this._settings, this._auth, this._firestore, [Connectivity? connectivity])
+  SyncRepository(this._db, this._ledger, this._auth, this._firestore, [Connectivity? connectivity])
       : _connectivity = connectivity ?? Connectivity();
 
   final AppDatabase _db;
-  final SyncApiClient _api;
   final LedgerRepository _ledger;
-  final SettingsRepository _settings;
   final AuthRepository _auth;
   final FirebaseFirestore _firestore;
   final Connectivity _connectivity;
@@ -164,18 +160,6 @@ class SyncRepository extends ChangeNotifier with WidgetsBindingObserver {
     await _db.setMeta('lastSync', '0');
     await _db.setMeta('lastError', '');
     notifyListeners();
-  }
-
-  /// One-time import from a v1 Google Sheet (Apps Script): reads every row and merges it into
-  /// the device (newer wins); when signed in the imported rows are then synced to the account.
-  /// Returns how many rows were imported.
-  Future<int> importFromSheet(String url, String key) async {
-    final res = await _api.sync(url, key, 0, const {});
-    final changes = (res['changes'] as Map?)?.cast<String, Object?>() ?? const {};
-    final n = await _ledger.importBackup({'app': 'personal-finance', ...changes});
-    await _settings.setSync(url, key);
-    schedule(const Duration(milliseconds: 500));
-    return n;
   }
 
   @override

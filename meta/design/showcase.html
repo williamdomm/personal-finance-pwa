@@ -168,7 +168,7 @@ const VIEWS = [
     {id: 'budgets', ic: '🎯', name: 'Insights · Budgets', run: "closeModal(); insView='budgets'; go('insights')",
       note: ['Budgets', 'A monthly limit per category. Bars turn amber at 80 % and red when over budget; the Home screen shows the same alerts.'], tags: ['FR-061']},
     {id: 'settings', ic: '⚙️', name: 'Settings', run: "closeModal(); go('settings')",
-      note: ['Settings', 'Language, theme, default wallet, floating button, Google Sheets sync, AI quick add, bank notifications, wallets, categories and backup.'], tags: ['FR-080–097']},
+      note: ['Settings', 'Language, theme, default wallet, floating button, AI quick add, bank notifications, wallets, categories and backup.'], tags: ['FR-080–097']},
   ]},
   {group: 'Sheets', items: [
     {id: 'quick', ic: '⚡', name: 'Quick add', run: "go('home'); S.prefs.quickMode='quick'; openQuickSheet()",
