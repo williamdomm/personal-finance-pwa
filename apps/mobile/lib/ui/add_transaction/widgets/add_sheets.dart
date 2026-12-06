@@ -206,6 +206,7 @@ class _QuickSheetState extends State<_QuickSheet> {
     final host = widget.host;
     final drafts = await vm.parse(text, displayNameResolver(context, vm.ledger));
     if (!mounted || !host.mounted) return;
+    final f = context.fmt;
     if (vm.quotaReached(drafts)) showToast(l.aiQuota);
     if (drafts.items.isEmpty) {
       showToast(l.qNoAmount, error: true);
@@ -213,6 +214,15 @@ class _QuickSheetState extends State<_QuickSheet> {
       return;
     }
     Navigator.of(context).pop();
+    // One clear item ("phở 45k"): save straight away with Undo; otherwise review first.
+    final one = drafts.items.length == 1 ? drafts.items.single : null;
+    if (drafts.confident && one != null && (one.isTransfer || one.categoryId.isNotEmpty)) {
+      final ids = await vm.saveAll([one]);
+      final what = one.isTransfer ? l.transfer : l.categoryName(vm.ledger.category(one.categoryId));
+      showToast(l.qAddedOne('$what ${f.short(one.amount)}'),
+          actionLabel: l.undo, onAction: () => vm.delete(ids));
+      return;
+    }
     await openPreview(host, drafts.items, drafts.source);
   }
 
@@ -383,10 +393,13 @@ class _PreviewSheetState extends State<_PreviewSheet> {
 
 /// A draft transaction (preview or bank inbox) with action buttons.
 class DraftCard extends StatelessWidget {
-  const DraftCard({super.key, required this.draft, required this.ledger, required this.actions});
+  const DraftCard({super.key, required this.draft, required this.ledger, required this.actions, this.top});
   final Transaction draft;
   final Ledger ledger;
   final List<Widget> actions;
+
+  /// Optional row under the summary (the inbox's one-tap category chips).
+  final Widget? top;
 
   @override
   Widget build(BuildContext context) {
@@ -416,6 +429,7 @@ class DraftCard extends StatelessWidget {
           ),
           Text('$sign${f.money(draft.amount)}', style: TextStyle(fontWeight: FontWeight.w800, color: color)),
         ]),
+        if (top != null) Padding(padding: const EdgeInsets.only(top: 8), child: top),
         Row(mainAxisAlignment: MainAxisAlignment.end, children: [for (final a in actions) Padding(padding: const EdgeInsets.only(left: 6), child: a)]),
       ]),
     );

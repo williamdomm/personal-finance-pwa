@@ -178,7 +178,7 @@
   "bDeleted": "Đã xóa ngân sách",
   "demoHint": "Bản demo với dữ liệu mẫu – mọi thứ chỉ nằm trong trình duyệt này",
   "ibTitle": "Hộp thư ngân hàng",
-  "ibHint": "Giao dịch phát hiện từ ngân hàng. Kiểm tra danh mục rồi bấm Thêm.",
+  "ibHint": "Chạm một danh mục để thêm, hoặc vuốt phải để thêm, vuốt trái để bỏ qua.",
   "ibAddAll": "Thêm tất cả",
   "ibPaste": "Dán tin nhắn ngân hàng",
   "ibRead": "Đọc tin nhắn",
@@ -305,5 +305,15 @@
   "syncing": "Đang đồng bộ…",
   "syncAutoRetry": "App sẽ tự thử lại – bạn không cần làm gì.",
   "yesterday": "Hôm qua",
-  "txPickDate": "Ngày khác"
+  "txPickDate": "Ngày khác",
+  "ibSkipped": "Đã bỏ qua",
+  "greetMorning": "Chào buổi sáng",
+  "greetAfternoon": "Chào buổi chiều",
+  "greetEvening": "Chào buổi tối",
+  "homeBudget": "Ngân sách tháng này",
+  "homeBudgetLeft": "Còn {x} · {d} ngày nữa",
+  "homeBudgetOver": "Vượt {x}",
+  "homeBudgetSet": "Đặt ngân sách tháng",
+  "setCategories": "Danh mục",
+  "syncedAgo": "Đã đồng bộ {when}"
 }

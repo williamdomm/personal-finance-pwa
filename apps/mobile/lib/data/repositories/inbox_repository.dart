@@ -121,16 +121,17 @@ class InboxRepository extends ChangeNotifier with WidgetsBindingObserver {
     return ledger.defaultWallet(_settings.defaultWallet);
   }
 
-  /// Saves the item as a transaction (optionally with changes) and removes it.
-  Future<void> confirm(String id, {Transaction? edited}) async {
+  /// Saves the item as a transaction (optionally with changes or another [categoryId]) and
+  /// removes it. Returns the saved transaction's id, or null if the item is gone.
+  Future<String?> confirm(String id, {Transaction? edited, String? categoryId}) async {
     final it = _items.where((i) => i.id == id).firstOrNull;
-    if (it == null) return;
-    await _ledger.saveTransaction(edited ??
+    if (it == null) return null;
+    final saved = await _ledger.saveTransaction(edited ??
         Transaction(
           id: '',
           type: it.type,
           amount: it.amount,
-          categoryId: it.categoryId,
+          categoryId: categoryId ?? it.categoryId,
           walletId: it.walletId,
           date: it.date,
           note: it.note,
@@ -138,14 +139,24 @@ class InboxRepository extends ChangeNotifier with WidgetsBindingObserver {
           updatedAt: 0,
         ));
     await dismiss(id);
+    return saved.id;
   }
 
-  Future<int> confirmAll() async {
-    final ids = _items.map((i) => i.id).toList();
-    for (final id in ids) {
-      await confirm(id);
+  /// Confirms everything; returns (item, saved transaction id) pairs for Undo.
+  Future<List<(InboxItem, String)>> confirmAll() async {
+    final out = <(InboxItem, String)>[];
+    for (final it in List.of(_items)) {
+      final tx = await confirm(it.id);
+      if (tx != null) out.add((it, tx));
     }
-    return ids.length;
+    return out;
+  }
+
+  /// Undo for confirm / skip: puts the item back in the inbox (and forgets it was seen).
+  Future<void> restore(InboxItem item) async {
+    await (_db.delete(_db.seenIds)..where((s) => s.id.equals(item.id))).go();
+    await _db.into(_db.inboxItems).insertOnConflictUpdate(_row(item));
+    await _reload();
   }
 
   /// Removes without saving; the id is remembered so it is never offered again.

@@ -64,10 +64,10 @@ class _BottomBar extends StatelessWidget {
   Widget build(BuildContext context) {
     final l = context.l, fin = context.fin;
     final items = [
-      (Icons.home_rounded, Icons.home_outlined, l.navHome),
+      (Icons.space_dashboard_rounded, Icons.space_dashboard_outlined, l.navHome),
       (Icons.receipt_long_rounded, Icons.receipt_long_outlined, l.navActivity),
-      (Icons.pie_chart_rounded, Icons.pie_chart_outline_rounded, l.navInsights),
-      (Icons.tune_rounded, Icons.tune_rounded, l.navSettings),
+      (Icons.insights_rounded, Icons.insights_rounded, l.navInsights),
+      (Icons.settings_rounded, Icons.settings_outlined, l.navSettings),
     ];
     final dark = Theme.of(context).brightness == Brightness.dark;
     final text = context.colors.onSurface;
@@ -79,8 +79,23 @@ class _BottomBar extends StatelessWidget {
           onTap: () => onTap(i),
           radius: 40,
           child: Column(mainAxisSize: MainAxisSize.min, children: [
-            Icon(sel ? on : off, color: sel ? context.colors.primary : fin.muted, size: 26),
-            const SizedBox(height: 4),
+            // Selected tab: filled icon on a tinted pill that grows in.
+            AnimatedContainer(
+              duration: const Duration(milliseconds: 220),
+              curve: Curves.easeOutCubic,
+              width: sel ? 58 : 40,
+              height: 32,
+              decoration: BoxDecoration(
+                color: sel ? context.colors.primaryContainer : Colors.transparent,
+                borderRadius: BorderRadius.circular(16),
+              ),
+              child: AnimatedScale(
+                duration: const Duration(milliseconds: 220),
+                scale: sel ? 1.06 : 1,
+                child: Icon(sel ? on : off, color: sel ? context.colors.primary : fin.muted, size: 24),
+              ),
+            ),
+            const SizedBox(height: 3),
             Text(
               label,
               maxLines: 1,

@@ -34,7 +34,10 @@ class HomeScreen extends StatelessWidget {
     return ListView(
       padding: const EdgeInsets.fromLTRB(16, 8, 16, 24),
       children: [
-        PageHeader(title: l.navHome),
+        PageHeader(
+          title: switch (DateTime.now().hour) { < 12 => l.greetMorning, < 18 => l.greetAfternoon, _ => l.greetEvening },
+          subtitle: '${f.weekdayLong(todayIso())}, ${f.date(todayIso())}',
+        ),
         if (vm.inboxCount > 0) ...[
           AppCard(
             onTap: () => openInbox(context),
@@ -61,6 +64,7 @@ class HomeScreen extends StatelessWidget {
           Expanded(child: _MonthTile(income: false, value: now.expense, previous: prev.expense)),
         ]),
         const SizedBox(height: 12),
+        _BudgetCard(usage: ledger.budgetUsage(vm.month), month: vm.month, hasSpending: now.expense > 0),
         AppCard(
           onTap: () => context.push(Routes.groups),
           padding: const EdgeInsets.all(14),
@@ -233,6 +237,68 @@ class _MonthTile extends StatelessWidget {
           ),
         ],
       ]),
+    );
+  }
+}
+
+/// Whole-month budget at a glance (sum of all category budgets); tap → Insights › Budgets.
+/// Without budgets: a one-line prompt, shown only once there is spending to budget.
+class _BudgetCard extends StatelessWidget {
+  const _BudgetCard({required this.usage, required this.month, required this.hasSpending});
+  final List<BudgetUsage> usage;
+  final String month;
+  final bool hasSpending;
+
+  @override
+  Widget build(BuildContext context) {
+    final l = context.l, f = context.fmt, fin = context.fin;
+    void open() {
+      context.read<ShellViewModel>().setInsightsView(InsightsView.budgets);
+      context.go('/insights');
+    }
+
+    if (usage.isEmpty) {
+      if (!hasSpending) return const SizedBox.shrink();
+      return Padding(
+        padding: const EdgeInsets.only(bottom: 12),
+        child: AppCard(
+          onTap: open,
+          padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
+          child: Row(children: [
+            Icon(Icons.savings_outlined, color: context.colors.primary, size: 22),
+            const SizedBox(width: 10),
+            Expanded(child: Text(l.homeBudgetSet, style: const TextStyle(fontWeight: FontWeight.w600))),
+            Icon(Icons.chevron_right_rounded, color: fin.muted),
+          ]),
+        ),
+      );
+    }
+    final limit = usage.fold(0, (s, u) => s + u.budget.limit);
+    final spent = usage.fold(0, (s, u) => s + u.spent);
+    final now = DateTime.now();
+    final y = int.parse(month.substring(0, 4)), m = int.parse(month.substring(5, 7));
+    final daysLeft = (y == now.year && m == now.month) ? DateTime(y, m + 1, 0).day - now.day + 1 : 0;
+    final over = spent > limit;
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 12),
+      child: AppCard(
+        onTap: open,
+        padding: const EdgeInsets.all(14),
+        child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+          Row(children: [
+            Expanded(child: Text(l.homeBudget, style: TextStyle(color: fin.muted, fontWeight: FontWeight.w600))),
+            Text('${f.short(spent)} / ${f.short(limit)}',
+                style: const TextStyle(fontWeight: FontWeight.w700, fontFeatures: [FontFeature.tabularFigures()])),
+          ]),
+          const SizedBox(height: 8),
+          MoneyBar(value: spent, max: limit),
+          const SizedBox(height: 6),
+          Text(
+            over ? l.homeBudgetOver(f.short(spent - limit)) : l.homeBudgetLeft(f.short(limit - spent), daysLeft),
+            style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.w600, color: over ? fin.expense : fin.muted),
+          ),
+        ]),
+      ),
     );
   }
 }

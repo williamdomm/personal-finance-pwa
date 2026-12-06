@@ -130,6 +130,7 @@ class _PersonalFinanceAppState extends State<PersonalFinanceApp> with WidgetsBin
           localeResolutionCallback: (locale, supported) =>
               locale?.languageCode == 'vi' ? const Locale('vi') : const Locale('en'),
           routerConfig: _router,
+          builder: (context, child) => ToastHost(child: child ?? const SizedBox.shrink()),
         );
       }),
     );

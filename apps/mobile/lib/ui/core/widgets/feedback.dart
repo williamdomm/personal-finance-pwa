@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter/services.dart';
 
@@ -9,24 +11,118 @@ import '../theme/app_theme.dart';
 final messengerKey = GlobalKey<ScaffoldMessengerState>();
 
 /// Short message at the bottom; optional action such as Undo (FR-005).
+/// Drawn by [ToastHost] above every route (also above open bottom sheets).
 void showToast(String message, {bool error = false, String? actionLabel, VoidCallback? onAction}) {
-  final m = messengerKey.currentState;
-  if (m == null) return;
   if (error) HapticFeedback.mediumImpact();
-  m
-    ..hideCurrentSnackBar()
-    ..showSnackBar(SnackBar(
-      content: Text(message),
-      duration: Duration(milliseconds: actionLabel != null ? 5000 : 2600),
-      backgroundColor: error ? const Color(0xFFE11D48) : null,
-      action: actionLabel == null ? null : SnackBarAction(label: actionLabel, onPressed: onAction ?? () {}),
-    ));
+  _toast.value = _ToastData(message, error, actionLabel, onAction);
+}
+
+class _ToastData {
+  _ToastData(this.message, this.error, this.actionLabel, this.onAction);
+  final String message;
+  final bool error;
+  final String? actionLabel;
+  final VoidCallback? onAction;
+}
+
+final _toast = ValueNotifier<_ToastData?>(null);
+
+/// Wraps the app's navigator (MaterialApp.builder) and shows the current toast on top.
+class ToastHost extends StatefulWidget {
+  const ToastHost({super.key, required this.child});
+  final Widget child;
+
+  @override
+  State<ToastHost> createState() => _ToastHostState();
+}
+
+class _ToastHostState extends State<ToastHost> {
+  Timer? _timer;
+
+  @override
+  void initState() {
+    super.initState();
+    _toast.addListener(_changed);
+  }
+
+  @override
+  void dispose() {
+    _toast.removeListener(_changed);
+    _timer?.cancel();
+    super.dispose();
+  }
+
+  void _changed() {
+    _timer?.cancel();
+    final t = _toast.value;
+    if (t != null) {
+      _timer = Timer(Duration(milliseconds: t.actionLabel != null ? 5000 : 2600), () {
+        if (_toast.value == t) _toast.value = null;
+      });
+    }
+    setState(() {});
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final t = _toast.value;
+    final media = MediaQuery.of(context);
+    final dark = Theme.of(context).brightness == Brightness.dark;
+    return Stack(children: [
+      widget.child,
+      Positioned(
+        left: 16,
+        right: 16,
+        bottom: media.viewInsets.bottom + media.padding.bottom + 84,
+        child: AnimatedSwitcher(
+          duration: const Duration(milliseconds: 180),
+          transitionBuilder: (c, a) => FadeTransition(
+            opacity: a,
+            child: SlideTransition(position: Tween(begin: const Offset(0, .3), end: Offset.zero).animate(a), child: c),
+          ),
+          child: t == null
+              ? const SizedBox.shrink()
+              : Material(
+                  key: ObjectKey(t),
+                  elevation: 6,
+                  borderRadius: BorderRadius.circular(14),
+                  color: t.error ? context.fin.expense : (dark ? const Color(0xFFE8EAF2) : const Color(0xFF1E2230)),
+                  child: Padding(
+                    padding: EdgeInsets.fromLTRB(16, 6, t.actionLabel == null ? 16 : 4, 6),
+                    child: ConstrainedBox(
+                      constraints: const BoxConstraints(minHeight: 40),
+                      child: Row(children: [
+                        Expanded(
+                          child: Text(t.message,
+                              style: TextStyle(
+                                  color: t.error ? Colors.white : (dark ? const Color(0xFF0F172A) : Colors.white),
+                                  fontWeight: FontWeight.w600)),
+                        ),
+                        if (t.actionLabel != null)
+                          TextButton(
+                            onPressed: () {
+                              _toast.value = null;
+                              t.onAction?.call();
+                            },
+                            child: Text(t.actionLabel!,
+                                style: TextStyle(fontWeight: FontWeight.w800, color: dark ? const Color(0xFF5B4CF5) : const Color(0xFFB8AEFF))),
+                          ),
+                      ]),
+                    ),
+                  ),
+                ),
+        ),
+      ),
+    ]);
+  }
 }
 
 /// Bottom sheet that closes by drag-down, backdrop tap or system back (FR-094),
 /// grows with its content and moves above the keyboard.
 Future<T?> showAppSheet<T>(BuildContext context, WidgetBuilder builder) => showModalBottomSheet<T>(
       context: context,
+      // Above the bottom bar even when opened from inside a tab's navigator.
+      useRootNavigator: true,
       isScrollControlled: true,
       useSafeArea: true,
       showDragHandle: true,
