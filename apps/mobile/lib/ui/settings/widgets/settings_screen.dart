@@ -28,7 +28,7 @@ class SettingsScreen extends StatelessWidget {
   Widget build(BuildContext context) {
     final l = context.l;
     return ListView(
-      padding: const EdgeInsets.fromLTRB(16, 8, 16, 32),
+      padding: const EdgeInsets.fromLTRB(16, 8, 16, 120),
       children: [
         PageHeader(title: l.titleSettings, showMonth: false),
         const SizedBox(height: 12),

@@ -14,7 +14,7 @@ import '../view_models/shell_view_model.dart';
 /// Moves the app to the background instead of closing it (FR-093).
 const _appChannel = MethodChannel('io.github.williamdomm.personalfinance/app');
 
-/// Scaffold around the four tabs: docked bottom bar with a raised "+", the draggable
+/// Scaffold around the four tabs: floating bottom bar with a raised "+", the draggable
 /// bubble, and the back contract: close sheet → Home → minimise.
 class AppShell extends StatelessWidget {
   const AppShell({super.key, required this.shell});
@@ -38,6 +38,7 @@ class AppShell extends StatelessWidget {
         if (!didPop) _onBack();
       },
       child: Scaffold(
+        extendBody: true,
         body: LayoutBuilder(
           builder: (_, box) => Stack(children: [
             SafeArea(bottom: false, child: shell),
@@ -81,30 +82,48 @@ class _BottomBar extends StatelessWidget {
           onTap: () => onTap(i),
           radius: 36,
           child: Column(mainAxisSize: MainAxisSize.min, children: [
-            Icon(sel ? on : off, color: c, size: 24),
-            const SizedBox(height: 2),
-            Text(label, maxLines: 1, overflow: TextOverflow.ellipsis, style: TextStyle(fontSize: 11.5, fontWeight: FontWeight.w700, color: c)),
+            Icon(sel ? on : off, color: c, size: 27),
+            const SizedBox(height: 4),
+            Text(label, maxLines: 1, overflow: TextOverflow.ellipsis, style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.w700, color: c)),
           ]),
         ),
       );
     }
 
     final bottom = MediaQuery.paddingOf(context).bottom;
-    // Docked bar like the system apps on Samsung / Pixel: full width, solid, a hairline on top,
-    // and it fills the gesture-navigation area so no content shows underneath.
+    final dark = Theme.of(context).brightness == Brightness.dark;
+    final bg = context.colors.surface;
+    // Floating pill that stands out from the cards: a lighter surface than any card in dark mode,
+    // a visible border and a deep shadow; a fade behind it hides content scrolling underneath.
+    final pill = dark ? const Color(0xFF262B3D) : Colors.white;
     return DecoratedBox(
       decoration: BoxDecoration(
-        color: context.colors.surfaceContainerLowest,
-        border: Border(top: BorderSide(color: fin.line)),
+        gradient: LinearGradient(
+          begin: Alignment.topCenter,
+          end: Alignment.bottomCenter,
+          colors: [bg.withValues(alpha: 0), bg.withValues(alpha: .94), bg],
+          stops: const [0, .35, .62],
+        ),
       ),
       child: Padding(
-        padding: EdgeInsets.only(bottom: bottom),
+        padding: EdgeInsets.fromLTRB(16, 22, 16, 10 + bottom),
         child: SizedBox(
-          height: 64,
+          height: 78,
           child: Stack(clipBehavior: Clip.none, alignment: Alignment.center, children: [
-            Row(children: [tab(0), tab(1), const SizedBox(width: 76), tab(2), tab(3)]),
+            Container(
+              decoration: BoxDecoration(
+                color: pill,
+                borderRadius: BorderRadius.circular(30),
+                border: Border.all(width: 1.2, color: dark ? const Color(0xFF3A4260) : const Color(0xFFE1E4EE)),
+                boxShadow: [
+                  BoxShadow(color: Colors.black.withValues(alpha: dark ? .55 : .14), blurRadius: 28, offset: const Offset(0, 10)),
+                  if (dark) BoxShadow(color: const Color(0xFF6D5DFC).withValues(alpha: .10), blurRadius: 18, spreadRadius: 1),
+                ],
+              ),
+              child: Row(children: [tab(0), tab(1), const SizedBox(width: 80), tab(2), tab(3)]),
+            ),
             Positioned(
-              top: -18,
+              top: -14,
               child: Semantics(
                 button: true,
                 label: l.qTitle,
@@ -114,15 +133,15 @@ class _BottomBar extends StatelessWidget {
                     onAdd();
                   },
                   child: Container(
-                    width: 58,
-                    height: 58,
+                    width: 64,
+                    height: 64,
                     decoration: BoxDecoration(
                       gradient: fin.hero,
-                      shape: BoxShape.circle,
-                      border: Border.all(color: context.colors.surfaceContainerLowest, width: 4),
-                      boxShadow: [BoxShadow(color: const Color(0xFF6D5DFC).withValues(alpha: .40), blurRadius: 16, offset: const Offset(0, 6))],
+                      borderRadius: BorderRadius.circular(22),
+                      border: Border.all(color: pill, width: 3),
+                      boxShadow: [BoxShadow(color: const Color(0xFF6D5DFC).withValues(alpha: .45), blurRadius: 20, offset: const Offset(0, 8))],
                     ),
-                    child: const Icon(Icons.add_rounded, color: Colors.white, size: 30),
+                    child: const Icon(Icons.add_rounded, color: Colors.white, size: 32),
                   ),
                 ),
               ),
@@ -140,7 +159,7 @@ class _BottomBar extends StatelessWidget {
 class _AddBubble extends StatefulWidget {
   const _AddBubble({required this.area, this.date});
 
-  /// The body above the bottom bar; the bubble stays inside it.
+  /// The body (the whole screen: the bar floats above it).
   final Size area;
   final String? date;
 
@@ -155,7 +174,7 @@ class _AddBubbleState extends State<_AddBubble> {
   Timer? _hold;
   bool _held = false;
 
-  ({double top, double bottom}) _bounds(Size s, EdgeInsets pad) => (top: pad.top + 90, bottom: s.height - size - 24);
+  ({double top, double bottom}) _bounds(Size s, EdgeInsets pad) => (top: pad.top + 90, bottom: s.height - pad.bottom - size - 110);
 
   @override
   void dispose() {
