@@ -46,5 +46,35 @@
     S.demoSeeded = true;
   }
 
-  root.PFDemo = {active, dbName: active ? 'personal-finance-demo' : 'personal-finance', seed};
+  /** Sample groups with made-up friends (the real app keeps groups in Firestore). Splits follow groups.js rules. */
+  function seedGroups(S) {
+    const pad = n => String(n).padStart(2, '0');
+    const day = n => { const d = new Date(); d.setDate(d.getDate() - n); return d.getFullYear() + '-' + pad(d.getMonth() + 1) + '-' + pad(d.getDate()); };
+    const eq = (amount, people) => { const b = Math.floor(amount / people.length), r = amount % people.length;
+      return Object.fromEntries(people.map((u, i) => [u, b + (i < r ? 1 : 0)])); };
+    const all = ['me', 'u_minh', 'u_lan', 'u_huy'];
+    S.groups = [{
+      id: 'g_dalat', name: 'Đà Lạt 3N2Đ', icon: '🏕️', inviteCode: 'K7P2QX', ownerUid: 'me',
+      members: [{uid: 'me', name: 'You'}, {uid: 'u_minh', name: 'Minh'}, {uid: 'u_lan', name: 'Lan'}, {uid: 'u_huy', name: 'Huy'}],
+      expenses: [
+        {id: 'e1', title: 'Homestay', amount: 2400000, paidBy: 'me', split: eq(2400000, all), mode: 'equal', date: day(9)},
+        {id: 'e2', title: 'Lẩu gà lá é', amount: 1200000, paidBy: 'u_minh', split: eq(1200000, all), mode: 'equal', date: day(9)},
+        {id: 'e3', title: 'Xăng + gửi xe', amount: 480000, paidBy: 'u_huy', split: {me: 240000, u_huy: 240000}, mode: 'equal', date: day(8)},
+        {id: 'e4', title: 'Cà phê Túi Mơ To', amount: 260000, paidBy: 'u_lan', split: {me: 70000, u_minh: 60000, u_lan: 65000, u_huy: 65000}, mode: 'exact', date: day(8)},
+        {id: 'e5', title: 'Vé tham quan', amount: 600000, paidBy: 'me', split: {me: 300000, u_lan: 150000, u_minh: 150000}, mode: 'shares', date: day(7)}
+      ],
+      settlements: [{id: 's1', from: 'u_huy', to: 'me', amount: 300000, date: day(5)}]
+    }, {
+      id: 'g_room', name: 'Phòng trọ 302', icon: '🏠', inviteCode: 'M4TR9B', ownerUid: 'u_lan',
+      members: [{uid: 'u_lan', name: 'Lan'}, {uid: 'me', name: 'You'}],
+      expenses: [
+        {id: 'e6', title: 'Điện nước', amount: 1250000, paidBy: 'me', split: eq(1250000, ['me', 'u_lan']), mode: 'equal', date: day(3)},
+        {id: 'e7', title: 'Internet', amount: 250000, paidBy: 'u_lan', split: eq(250000, ['me', 'u_lan']), mode: 'equal', date: day(4)}
+      ],
+      settlements: []
+    }];
+    S.groupsSeeded = true;
+  }
+
+  root.PFDemo = {active, dbName: active ? 'personal-finance-demo' : 'personal-finance', seed, seedGroups};
 })(typeof window !== 'undefined' ? window : globalThis);

@@ -33,6 +33,7 @@ let S = {
   transactions: [], wallets: [], categories: [], budgets: [], seeded: false,
   sync: {url: '', key: '', serverTs: 0, lastSync: 0, lastError: ''},
   prefs: {...DEFAULT_PREFS},
+  groups: [],     // groups & split bills (demo: this browser only, see groups.js)
   inbox: [],      // transactions detected from bank messages, waiting for confirmation (this device only)
   inboxSeen: []   // ids already handled, so the same message is never offered twice
 };
@@ -238,10 +239,7 @@ function ensureSeed() {
 function pendingCount() { return TABLES.reduce((n, t) => n + S[t].filter(r => r._dirty).length, 0); }
 function syncReady() { return false; }
 
-function setSyncUI() {
-  const b = $('syncBtn');
-  b.innerHTML = `<i class="dot"></i>${esc(L('sync.local'))}`; b.className = 'sync';
-}
+function setSyncUI() { /* no sync status in the demo (v2 has no pill either) */ }
 function scheduleSync() { /* nothing to sync in the demo */ }
 async function sync() { /* nothing to sync in the demo */ }
 
@@ -272,13 +270,17 @@ function render() {
     b.innerHTML = svg(b.dataset.tab) + L('nav.' + b.dataset.tab);
   });
   const h = new Date().getHours();
-  $('hdTitle').textContent = tab === 'home' ? L(h < 12 ? 'greet.morning' : h < 18 ? 'greet.afternoon' : 'greet.evening') : L('title.' + tab);
-  $('hdSub').textContent = tab === 'home' ? D().wdLong[new Date().getDay()] + ', ' + fmtDate(today()) : '';
-  $('monthBar').classList.toggle('hidden', tab === 'settings');
+  const inGroups = tab === 'groups' || tab === 'group';
+  const g = tab === 'group' && grp();
+  $('hdTitle').textContent = tab === 'home' ? L(h < 12 ? 'greet.morning' : h < 18 ? 'greet.afternoon' : 'greet.evening') : g ? g.name : L('title.' + tab);
+  $('hdSub').textContent = tab === 'home' ? D().wdLong[new Date().getDay()] + ', ' + fmtDate(today()) : g ? L('title.groups') : '';
+  $('hdBack').classList.toggle('hidden', !inGroups);
+  $('hdBack').setAttribute('aria-label', L('back'));
+  $('monthBar').classList.toggle('hidden', tab === 'settings' || inGroups);
   $('monthLabel').textContent = monthName(curMonth);
   $('prevM').setAttribute('aria-label', L('month.prev')); $('nextM').setAttribute('aria-label', L('month.next'));
   Object.values(charts).forEach(c => c.destroy()); charts = {};
-  ({home: renderHome, activity: renderActivity, insights: renderInsights, settings: renderSettings})[tab]($('view'));
+  ({home: renderHome, activity: renderActivity, insights: renderInsights, settings: renderSettings, groups: renderGroups, group: renderGroup})[tab]($('view'));
   setSyncUI();
 }
 
@@ -346,6 +348,8 @@ function renderHome(v) {
     <div class="tile in"><div class="tico">${svg('arrowIn')}</div><div class="muted">${L('income')}</div><div class="v">${fmtShort(inc)}</div>${delta(pctChange(inc, prev.inc))}</div>
     <div class="tile out"><div class="tico">${svg('arrowOut')}</div><div class="muted">${L('expenses')}</div><div class="v">${fmtShort(exp)}</div>${delta(pctChange(exp, prev.exp))}</div>
   </div>
+  <button class="card grp-row grp-home" data-goto="groups"><span class="ico">👥</span>
+    <span class="mid"><b>${L('title.groups')}</b><small>${L('grp.homeHint')}</small></span><span class="chev">›</span></button>
   ${alerts ? `<div class="card" style="padding:4px 12px 12px">${alerts}</div>` : ''}
   ${top.length ? `<div class="sec"><h3>${L('home.top')}</h3><button class="link" data-goto="insights:reports">${L('home.seeReport')}</button></div>
   <div class="card spend">${top.map(([id, a]) => { const c = catOf(id);
@@ -560,6 +564,12 @@ function renderSettings(v) {
   const opt = (val, cur, label) => `<option value="${val}" ${val === cur ? 'selected' : ''}>${label}</option>`;
   v.innerHTML = `
   <div class="card">
+    <h3>${L('acc.title')}</h3>
+    <div class="row" style="justify-content:flex-start;gap:10px"><span style="font-size:20px">👤</span><b>${L('acc.guest')}</b></div>
+    <div class="hint">${L('acc.guestHint')}</div>
+    <button class="btn pri block" id="signIn" style="margin-top:12px">${L('acc.signIn')}</button>
+  </div>
+  <div class="card">
     <h3>${L('set.appearance')}</h3>
     <label class="f" style="margin-top:0">${L('set.language')}</label>
     <div class="seg" id="langSeg">${[['vi', '🇻🇳 Tiếng Việt'], ['en', '🇬🇧 English']].map(([k, l]) => `<button type="button" data-lang="${k}" class="${lang() === k ? 'on' : ''}">${l}</button>`).join('')}</div>
@@ -615,6 +625,7 @@ function renderSettings(v) {
     </div>
   </div>`;
 
+  $('signIn').onclick = () => toast(L('acc.demo'));
   $('langSeg').onclick = e => { const b = e.target.closest('[data-lang]'); if (b) { S.prefs.lang = b.dataset.lang; persist(); render(); placeBubble(); } };
   $('themeTgl').onclick = () => { S.prefs.theme = effectiveTheme() === 'dark' ? 'light' : 'dark'; persist(); applyTheme(); render(); };
   $('themeAuto').onchange = e => { S.prefs.theme = e.target.checked ? 'auto' : effectiveTheme(); persist(); applyTheme(); render(); };
@@ -1110,6 +1121,7 @@ function initSheetDrag() {
 /** Android back gesture / back button: close the open sheet, then go back to Home. false = nothing left to close. */
 function handleBack() {
   if (modalOpen()) { closeModal(); return true; }
+  if (tab === 'group') { go('groups'); return true; }
   if (tab !== 'home') { go('home'); return true; }
   return false;
 }
@@ -1273,7 +1285,7 @@ $('monthLabel').onclick = openMonthPicker;
 $('fab').onclick = () => openQuickSheet();
 initSheetDrag();
 $('fab').innerHTML = svg('plus');
-$('syncBtn').onclick = () => syncReady() ? sync(true) : go('settings');
+$('hdBack').onclick = () => go(tab === 'group' ? 'groups' : 'home');
 $('modal').addEventListener('click', e => {
   if (e.target.id === 'modal') return closeModal();
   const eb = e.target.closest('.emojis button');
@@ -1327,6 +1339,8 @@ setTimeout(hideBoot, 4000);                      // never get stuck on the launc
   } catch (e) { toast(e.message, 'err'); }
   ensureSeed();
   if (window.PFDemo && PFDemo.active && !S.demoSeeded) PFDemo.seed({S, upsert, stamp});
+  if (!Array.isArray(S.groups)) S.groups = [];
+  if (window.PFDemo && PFDemo.active && !S.groupsSeeded) PFDemo.seedGroups(S);
   if (window.PFDemo && PFDemo.active && new Date().getDate() < 8) curMonth = shiftMonth(curMonth, -1);   // early in the month: show a full month
   applyTheme();
   persist();
