@@ -134,7 +134,7 @@ tr:last-child td { border-bottom: 0; }
 .demo-seg span.on { background: var(--card); color: var(--text); box-shadow: var(--shadow); }
 .demo-bar { height: 8px; border-radius: 99px; background: var(--card-2); overflow: hidden; }
 .demo-bar i { display: block; height: 100%; border-radius: inherit; }
-.demo-bubble { width: 56px; height: 56px; border-radius: 50%; background: linear-gradient(135deg, var(--pri), var(--pri-2)); color: #fff; display: grid; place-items: center; font-size: 1.6rem; font-weight: 300; box-shadow: 0 10px 30px rgba(109,93,252,.45); }
+.demo-bubble { width: 52px; height: 52px; border-radius: 17px; background: linear-gradient(135deg, var(--pri), var(--pri-2)); color: #fff; display: grid; place-items: center; font-size: 1.6rem; font-weight: 300; box-shadow: 0 10px 30px rgba(109,93,252,.45); }
 .comp { display: flex; flex-direction: column; gap: .75rem; }
 .comp .spec { color: var(--muted); font-size: .82rem; }
 .statepills { display: flex; flex-wrap: wrap; gap: .5rem; }
@@ -162,12 +162,12 @@ footer .wrap { display: flex; flex-wrap: wrap; justify-content: space-between; g
 <header class="hero">
   <div class="wrap">
     <div>
-      <div class="eyebrow">Product design spec · v1 baseline</div>
+      <div class="eyebrow">Product design spec · v2 (Flutter)</div>
       <h1>Sapling</h1>
       <p>Offline-first money tracking for Vietnam. Bank notifications become transactions, “phở 45k tiền mặt” becomes a record, and the data stays on your phone – with optional Google sign-in for sync and split bills.</p>
       <div class="meta">
-        <span class="pill">Android · PWA (v1)</span>
-        <span class="pill">Android + iOS in Flutter (v2)</span>
+        <span class="pill">Android · Flutter (v2)</span>
+        <span class="pill">iOS later · web demo</span>
         <span class="pill">VND · Tiếng Việt / English</span>
       </div>
       <div class="cta">
@@ -201,8 +201,8 @@ footer .wrap { display: flex; flex-wrap: wrap; justify-content: space-between; g
       <h2>Design principles</h2>
       <div class="grid g2">
         <div class="card principle"><h3>Capture beats categorise</h3><p>The fastest path always wins: bank inbox, one sentence, one tap to repeat. Every form field has a sensible default (wallet = Bank, date = today, category guessed).</p><span class="ref">FR-004 · FR-011 · FR-016 · FR-022</span></div>
-        <div class="card principle"><h3>Offline is the normal state</h3><p>Nothing waits for the network. Sync is a small status pill, never a spinner in the way. Errors say the data is safe on the device.</p><span class="ref">NFR-001 · NFR-002 · FR-082</span></div>
-        <div class="card principle"><h3>Feels native on Samsung</h3><p>Back gesture closes what is open first, sheets drag down, the floating button stays out of the edge-swipe zone. Test with gestures, not clicks.</p><span class="ref">NFR-040 · FR-092–FR-094</span></div>
+        <div class="card principle"><h3>Offline is the normal state</h3><p>Nothing waits for the network. Sync runs by itself (on change, on resume, every 5 minutes) with backoff on errors; no Sync button, never a spinner in the way. Errors say the data is safe on the device.</p><span class="ref">NFR-001 · NFR-002 · FR-082</span></div>
+        <div class="card principle"><h3>Feels native on Samsung</h3><p>Back gesture closes what is open first, sheets drag down, rows swipe to delete, the add button sits in the bar. Toasts you can undo appear low (thumb reach), plain notices high. Test with gestures, not clicks.</p><span class="ref">NFR-040 · FR-092–FR-094</span></div>
         <div class="card principle"><h3>Numbers first, chrome second</h3><p>Amounts are the largest text on every screen, with tabular figures. Colour carries meaning only: green income, rose expense, blue transfer, amber warning.</p><span class="ref">FR-041 · FR-061</span></div>
       </div>
     </section>
@@ -210,22 +210,22 @@ footer .wrap { display: flex; flex-wrap: wrap; justify-content: space-between; g
     <section id="navigation">
       <div class="eyebrow">02 · Information architecture</div>
       <h2>Navigation</h2>
-      <p class="lead">A floating bottom bar with four tabs and a raised “+” in the centre. A month switcher under the title drives Home, Activity and Insights together.</p>
+      <p class="lead">A fixed bottom bar (full width, hairline top border) with four tabs and a square gradient “+” in the centre. The selected tab sits on a tinted pill with a bolder icon (Hugeicons, stroke rounded). A month pill next to the title drives Home, Activity and Insights together; Recurring, Debts, Savings and Groups open from Home shortcut tiles and push above the tabs.</p>
       <div class="navmap">
-        <div class="tab"><b>Home</b><ul><li>Inbox banner</li><li>Total balance + wallets</li><li>Income / expense tiles</li><li>Budget alerts</li><li>Top spending, recent</li></ul></div>
+        <div class="tab"><b>Home</b><ul><li>Inbox banner</li><li>Total balance (black card) + wallets</li><li>Income / expense tiles</li><li>Budget card</li><li>Shortcuts: Groups, Recurring, Debts, Savings</li><li>Top spending, recent</li></ul></div>
         <div class="tab"><b>Activity</b><ul><li>List · filters · search</li><li>Calendar · day detail</li></ul></div>
         <div class="tab center"><b>+ Add</b><ul><li>Quick (sentence, voice, repeat chips, category shortcuts)</li><li>Manual form</li></ul></div>
         <div class="tab"><b>Insights</b><ul><li>Reports (doughnut, 6-month bars)</li><li>Budgets</li></ul></div>
-        <div class="tab"><b>Settings</b><ul><li>Appearance, preferences</li><li>Sync, AI, bank notifications</li><li>Wallets, categories, backup</li></ul></div>
+        <div class="tab"><b>Settings</b><ul><li>Account, appearance, app lock</li><li>AI, bank notifications</li><li>Wallets, categories, backup</li></ul></div>
       </div>
     </section>
 
     <section id="screens">
-      <div class="eyebrow">03 · Current product (v1, December 2026)</div>
+      <div class="eyebrow">03 · Current product (v2, December 2026)</div>
       <h2>Screens</h2>
-      <p class="lead">Captured from the running app with demo data (<code>scripts/screenshots.mjs</code>). These are the parity target for the Flutter rewrite.</p>
+      <p class="lead">Captured from the web demo, which mirrors the Flutter app’s screens, with sample data (<code>scripts/screenshots.mjs</code>).</p>
       <div class="screens">
-        <figure><img src="screens/overview.webp" alt="Home" loading="lazy"><figcaption><b>Home</b><span>Greeting, total balance hero with wallet chips, month tiles with change vs. last month, budget alert, top spending.</span></figcaption></figure>
+        <figure><img src="screens/overview.webp" alt="Home" loading="lazy"><figcaption><b>Home</b><span>Greeting, total balance on a black card with wallet chips, month tiles with change vs. last month, shortcut tiles, budget alert, top spending.</span></figcaption></figure>
         <figure><img src="screens/quick-add.webp" alt="Quick add sheet" loading="lazy"><figcaption><b>Add · Quick</b><span>One input for plain language or voice, repeat chips with amounts, category shortcuts.</span></figcaption></figure>
         <figure><img src="screens/add-transaction.webp" alt="Manual transaction form" loading="lazy"><figcaption><b>Add · Manual</b><span>Type segment, large amount, category grid, wallet, date, note.</span></figcaption></figure>
         <figure><img src="screens/transactions.webp" alt="Activity list" loading="lazy"><figcaption><b>Activity · List</b><span>Wallet / type filters, search, month totals, groups by day with daily net.</span></figcaption></figure>
@@ -236,6 +236,10 @@ footer .wrap { display: flex; flex-wrap: wrap; justify-content: space-between; g
         <figure><img src="screens/groups.webp" alt="Groups" loading="lazy"><figcaption><b>Groups</b><span>Create or join with a 6-character code; each row shows what you are owed (green) or owe (rose).</span></figcaption></figure>
         <figure><img src="screens/group.webp" alt="Group detail" loading="lazy"><figcaption><b>Group detail</b><span>Balance hero with member avatars, suggested payments with “Paid”, expenses with your share, payments.</span></figcaption></figure>
         <figure><img src="screens/split-expense.webp" alt="Split an expense" loading="lazy"><figcaption><b>Split an expense</b><span>Payer, participants, equally / by shares / exact amounts with a live preview per person.</span></figcaption></figure>
+        <figure><img src="screens/recurring.webp" alt="Recurring" loading="lazy"><figcaption><b>Recurring</b><span>Weekly / monthly / yearly rules with the next date and monthly cost; due ones are added or wait in the inbox.</span></figcaption></figure>
+        <figure><img src="screens/debts.webp" alt="Debts" loading="lazy"><figcaption><b>Debts</b><span>Owed to me / I owe totals, open and settled, partial payments as a bar, overdue in rose.</span></figcaption></figure>
+        <figure><img src="screens/goals.webp" alt="Savings goals" loading="lazy"><figcaption><b>Savings goals</b><span>Each goal is a potted plant that grows with the progress; per-month amount to reach the target date.</span></figcaption></figure>
+        <figure><img src="screens/goal.webp" alt="Goal detail" loading="lazy"><figcaption><b>Goal detail</b><span>Large plant, one-tap deposits (+100k … +2M) that animate the growth, Undo on the toast.</span></figcaption></figure>
         <figure><img src="screens/dark.webp" alt="Dark theme" loading="lazy"><figcaption><b>Dark theme</b><span>Automatic from 18:00 to 06:00, or fixed with the sun / moon switch.</span></figcaption></figure>
       </div>
     </section>
@@ -269,10 +273,32 @@ footer .wrap { display: flex; flex-wrap: wrap; justify-content: space-between; g
         <h3>Sync</h3>
         <div class="flow">
           <div class="step"><b>Every change</b>saved locally, flagged dirty</div><span class="arrow">→</span>
-          <div class="step"><b>When online</b>push dirty rows, pull rows changed since cursor</div><span class="arrow">→</span>
+          <div class="step"><b>Automatically</b>after a change, on resume, every 5 min; retry 10 s → 5 min</div><span class="arrow">→</span>
+          <div class="step"><b>Per table</b>push dirty rows, pull rows changed since the cursor; one failing table never blocks the rest</div><span class="arrow">→</span>
           <div class="step"><b>Merge</b>last write wins by updatedAt; soft deletes</div><span class="arrow">→</span>
-          <div class="step"><b>Status pill</b>Local only · Synced · Pending n · Error</div>
+          <div class="step"><b>Account row</b>“Synced 2 min ago” or the error</div>
         </div>
+      </div>
+      <div class="card flowcard">
+        <h3>Recurring transaction</h3>
+        <div class="flow">
+          <div class="step"><b>Create</b>from Recurring, or “Repeat” in the manual form</div><span class="arrow">→</span>
+          <div class="step"><b>Due</b>checked at start and on resume</div><span class="arrow">→</span>
+          <div class="step"><b>Auto on</b>added as a transaction</div><span class="arrow">→</span>
+          <div class="step"><b>Auto off</b>draft in the inbox, one tap to confirm</div>
+        </div>
+        <p class="note">Each occurrence has a stable id (<code>r{id}_{yyyymmdd}</code>), so it is never created twice, even on two phones. <span class="ref">FR-110</span></p>
+      </div>
+      <div class="card flowcard">
+        <h3>A goal grows</h3>
+        <div class="flow">
+          <div class="step"><b>0 %</b>seed in the pot</div><span class="arrow">→</span>
+          <div class="step"><b>2–12 %</b>sprout</div><span class="arrow">→</span>
+          <div class="step"><b>12–45 %</b>stem and leaves grow</div><span class="arrow">→</span>
+          <div class="step"><b>45 %+</b>bud, then bloom (trees: blossom or fruit)</div><span class="arrow">→</span>
+          <div class="step"><b>100 %</b>full plant with sparkles</div>
+        </div>
+        <p class="note">Ten species (sunflower, tulip, rose, daisy, lavender, lotus, cherry, apple, bonsai, cactus), picked from the goal id so a goal keeps its plant on every device. <span class="ref">FR-112</span></p>
       </div>
     </section>
 
@@ -284,9 +310,11 @@ footer .wrap { display: flex; flex-wrap: wrap; justify-content: space-between; g
         <tbody>
           <tr><td>System back / edge swipe</td><td>Close the open sheet or dialog → otherwise go to Home → otherwise minimise the app. Never exits by accident.</td><td class="ref">FR-093</td></tr>
           <tr><td>Drag sheet down</td><td>Sheet follows the finger; released past ~30 % or with a fast flick it closes, otherwise snaps back. Backdrop tap also closes.</td><td class="ref">FR-094</td></tr>
-          <tr><td>Tap “+” bubble</td><td>Open the add sheet in the last used mode (Quick / Manual).</td><td class="ref">FR-010</td></tr>
-          <tr><td>Hold “+” bubble (450 ms)</td><td>Haptic tick, open quick add and start voice input.</td><td class="ref">FR-015</td></tr>
-          <tr><td>Drag “+” bubble</td><td>Moves freely; on release snaps to the nearest side, 14 px from the edge (outside the back-swipe zone); position remembered. Dimmed to 40 % at rest.</td><td class="ref">FR-092</td></tr>
+          <tr><td>Tap “+” in the bar</td><td>Open the add sheet in the last used mode. Quick / Manual switch in place, without reloading the sheet; typed text carries over.</td><td class="ref">FR-010</td></tr>
+          <tr><td>Hold “+” (450 ms)</td><td>Haptic tick, open quick add and start voice input.</td><td class="ref">FR-015</td></tr>
+          <tr><td>Swipe a transaction left</td><td>Delete it; toast with Undo at the bottom.</td><td class="ref">FR-005</td></tr>
+          <tr><td>Swipe an inbox draft</td><td>Right adds it, left skips it; a category chip confirms in one tap.</td><td class="ref">FR-024</td></tr>
+          <tr><td>Swipe a toast</td><td>Sideways or towards its edge dismisses it.</td><td class="ref">FR-092</td></tr>
           <tr><td>Tap a calendar day</td><td>Select it and list its transactions; adding from here uses that date.</td><td class="ref">FR-052</td></tr>
           <tr><td>Tap a repeat chip</td><td>Add the same transaction for today, toast with Undo.</td><td class="ref">FR-016</td></tr>
         </tbody>
@@ -301,7 +329,7 @@ footer .wrap { display: flex; flex-wrap: wrap; justify-content: space-between; g
           <h3>Balance hero</h3>
           <div class="demo-hero"><small>Total balance</small><div class="big num">97,186,000 ₫</div>
             <div class="demo-chips"><div>💵 Cash<br><b class="num">3,390,000 ₫</b></div><div>🏦 Bank<br><b class="num">92,520,000 ₫</b></div></div></div>
-          <p class="spec">Gradient <code>--hero</code>, radius 22, white text, wallet chips scroll horizontally.</p>
+          <p class="spec">Light theme: black card (#0B0D12 → #2B2F42); dark theme: the purple <code>--hero</code> gradient. Radius 22, white text, wallet chips scroll horizontally.</p>
         </div>
         <div class="card comp">
           <h3>Transaction row</h3>
@@ -323,19 +351,36 @@ footer .wrap { display: flex; flex-wrap: wrap; justify-content: space-between; g
           <p class="spec">Green under 80 %, amber 80–99 %, rose at or over 100 %.</p>
         </div>
         <div class="card comp">
-          <h3>Floating add bubble</h3>
-          <div style="display:flex;gap:1rem;align-items:center"><div class="demo-bubble" aria-hidden="true">+</div><div class="demo-bubble" style="opacity:.4" aria-hidden="true">+</div></div>
-          <p class="spec">56 px, primary gradient; 40 % opacity at rest, full while pressed or dragged.</p>
+          <h3>Add button</h3>
+          <div style="display:flex;gap:1rem;align-items:center"><div class="demo-bubble" aria-hidden="true">+</div></div>
+          <p class="spec">Square, 52 px, radius 17, primary gradient, centred in the bottom bar. Tap = add, hold = voice.</p>
         </div>
         <div class="card comp">
-          <h3>Sync pill</h3>
+          <h3>Toasts</h3>
           <div class="statepills">
-            <span class="pill"><i class="dot" style="background:var(--muted)"></i>Local only</span>
-            <span class="pill"><i class="dot" style="background:var(--inc)"></i>Synced</span>
-            <span class="pill"><i class="dot" style="background:var(--warn)"></i>Pending 3</span>
-            <span class="pill"><i class="dot" style="background:var(--exp)"></i>Sync error</span>
+            <span class="pill">Settings saved</span>
+            <span class="pill">Deleted · <b style="color:var(--pri)">Undo</b></span>
           </div>
-          <p class="spec">Always top right; tap to sync now or open sync settings.</p>
+          <p class="spec">Stadium pills drawn above every screen and sheet. Without an action: at the top, 2 s. With Undo: at the bottom above the bar, 5 s.</p>
+        </div>
+        <div class="card comp">
+          <h3>Money flow amounts</h3>
+          <div class="statepills">
+            <span class="pill" style="color:var(--inc)">↙ +31M</span>
+            <span class="pill" style="color:var(--exp)">↗ −15.8M</span>
+            <span class="pill">⤴ Net +15.2M</span>
+          </div>
+          <p class="spec">Income, expense and net carry an arrow everywhere they are summed (Activity, Insights, day totals), so colour is not the only cue.</p>
+        </div>
+        <div class="card comp">
+          <h3>Shortcut tiles</h3>
+          <div class="statepills"><span class="pill">👥 Groups</span><span class="pill">🔁 Recurring</span><span class="pill">🤝 Debts</span><span class="pill">🌱 Savings</span></div>
+          <p class="spec">Four equal tiles on Home, icon on a tinted square, name and one live figure (count, net debt, total saved).</p>
+        </div>
+        <div class="card comp">
+          <h3>Goal plant</h3>
+          <img src="screens/goals.webp" alt="" style="width:100%;max-width:220px;border-radius:14px;display:block" loading="lazy">
+          <p class="spec">Drawn in code (CustomPainter in the app, canvas in the demo), 64 px in lists and 190 px in the detail sheet; grows with an easeOutBack animation (900 ms).</p>
         </div>
       </div>
     </section>
@@ -347,15 +392,16 @@ footer .wrap { display: flex; flex-wrap: wrap; justify-content: space-between; g
       <div class="swatches">
         <div class="sw"><div class="chip"><i style="background:#6d5dfc"></i><i style="background:#8b7dff"></i></div><div class="lbl"><b>Primary</b><span>#6d5dfc | #8b7dff</span></div></div>
         <div class="sw"><div class="chip"><i style="background:#9b5cf6"></i><i style="background:#b18cff"></i></div><div class="lbl"><b>Primary 2</b><span>#9b5cf6 | #b18cff</span></div></div>
-        <div class="sw"><div class="chip"><i style="background:#10b981"></i><i style="background:#34d399"></i></div><div class="lbl"><b>Income</b><span>#10b981 | #34d399</span></div></div>
-        <div class="sw"><div class="chip"><i style="background:#f43f5e"></i><i style="background:#fb7185"></i></div><div class="lbl"><b>Expense</b><span>#f43f5e | #fb7185</span></div></div>
+        <div class="sw"><div class="chip"><i style="background:#059669"></i><i style="background:#34d399"></i></div><div class="lbl"><b>Income</b><span>#059669 | #34d399</span></div></div>
+        <div class="sw"><div class="chip"><i style="background:#e11d48"></i><i style="background:#fb7185"></i></div><div class="lbl"><b>Expense</b><span>#e11d48 | #fb7185</span></div></div>
         <div class="sw"><div class="chip"><i style="background:#3b82f6"></i><i style="background:#3b82f6"></i></div><div class="lbl"><b>Transfer</b><span>#3b82f6</span></div></div>
         <div class="sw"><div class="chip"><i style="background:#f59e0b"></i><i style="background:#f59e0b"></i></div><div class="lbl"><b>Warning</b><span>#f59e0b</span></div></div>
         <div class="sw"><div class="chip"><i style="background:#f4f5fa"></i><i style="background:#0b0d14"></i></div><div class="lbl"><b>Background</b><span>#f4f5fa | #0b0d14</span></div></div>
         <div class="sw"><div class="chip"><i style="background:#ffffff"></i><i style="background:#151823"></i></div><div class="lbl"><b>Card</b><span>#ffffff | #151823</span></div></div>
         <div class="sw"><div class="chip"><i style="background:#0f172a"></i><i style="background:#f1f5f9"></i></div><div class="lbl"><b>Text</b><span>#0f172a | #f1f5f9</span></div></div>
-        <div class="sw"><div class="chip"><i style="background:#64748b"></i><i style="background:#94a3b8"></i></div><div class="lbl"><b>Muted</b><span>#64748b | #94a3b8</span></div></div>
-        <div class="sw"><div class="chip"><i style="background:linear-gradient(135deg,#5b4cf5,#8b5cf6 55%,#d946ef 110%)"></i><i style="background:linear-gradient(135deg,#4636d8,#7c3aed 55%,#c026d3 110%)"></i></div><div class="lbl"><b>Hero gradient</b><span>135°, 3 stops</span></div></div>
+        <div class="sw"><div class="chip"><i style="background:#5b6678"></i><i style="background:#94a3b8"></i></div><div class="lbl"><b>Muted</b><span>#5b6678 | #94a3b8</span></div></div>
+        <div class="sw"><div class="chip"><i style="background:linear-gradient(135deg,#5b4cf5,#8b5cf6 55%,#d946ef 110%)"></i><i style="background:linear-gradient(135deg,#4636d8,#7c3aed 55%,#c026d3 110%)"></i></div><div class="lbl"><b>Hero gradient</b><span>135°, 3 stops (dark theme card, “+”)</span></div></div>
+        <div class="sw"><div class="chip"><i style="background:linear-gradient(135deg,#0b0d12,#1d2130 55%,#2b2f42)"></i><i style="background:linear-gradient(135deg,#4636d8,#7c3aed 55%,#c026d3 110%)"></i></div><div class="lbl"><b>Balance card</b><span>black | purple</span></div></div>
       </div>
       <div class="grid g2">
         <div class="card"><h3 style="margin-bottom:.8rem">Type · Plus Jakarta Sans</h3>
@@ -373,10 +419,11 @@ footer .wrap { display: flex; flex-wrap: wrap; justify-content: space-between; g
             <tbody>
               <tr><td>Card radius</td><td class="mono">22</td></tr>
               <tr><td>Control radius</td><td class="mono">14 (segments 11)</td></tr>
-              <tr><td>Bottom bar height</td><td class="mono">68, floating, 16 inset</td></tr>
+              <tr><td>Bottom bar</td><td class="mono">68, docked, hairline top border</td></tr>
               <tr><td>Shadow</td><td class="mono">0 1 2 / 4 %, 0 8 24 / 6 %</td></tr>
               <tr><td>Sheet open / close</td><td class="mono">~250 ms ease-out</td></tr>
-              <tr><td>Bubble rest opacity</td><td class="mono">0.4</td></tr>
+              <tr><td>Toast</td><td class="mono">2 s plain (top) · 5 s with Undo (bottom)</td></tr>
+              <tr><td>Plant growth</td><td class="mono">900 ms easeOutBack</td></tr>
             </tbody>
           </table></div>
         </div>
@@ -387,25 +434,26 @@ footer .wrap { display: flex; flex-wrap: wrap; justify-content: space-between; g
       <div class="eyebrow">08 · Empty, error and language rules</div>
       <h2>States &amp; copy</h2>
       <div class="grid g3">
-        <div class="card principle"><h3>Empty</h3><p>Illustration emoji plus one line that says what will appear and how to add the first item.</p></div>
+        <div class="card principle"><h3>Empty</h3><p>Illustration emoji plus one line that says what will appear and how to add the first item (savings goals: a 🌱 seedling). Decorative emoji are kept out of buttons and labels.</p></div>
         <div class="card principle"><h3>Errors</h3><p>Say what happened and that data is safe: “Sync disconnected – your data is still on this device”. No apologies.</p></div>
         <div class="card principle"><h3>Language</h3><p>Every string exists in vi and en. Seed categories store English names and are shown localised. Amounts use the locale’s grouping.</p></div>
       </div>
     </section>
 
     <section id="v2">
-      <div class="eyebrow">09 · Flutter rewrite</div>
-      <h2>Notes for v2</h2>
+      <div class="eyebrow">09 · Where v2 stands</div>
+      <h2>v2 status</h2>
       <div class="grid g2">
-        <div class="card principle"><h3>Keep</h3><p>Every screen, flow and gesture above; tokens map 1:1 to a Material 3 <code>ThemeData</code> + <code>ThemeExtension</code> for income / expense / transfer / hero.</p></div>
-        <div class="card principle"><h3>Improve</h3><p>120 Hz scrolling and sheet drags, real haptics, platform back on iOS (swipe from left edge), biometrics lock, home-screen widget later.</p></div>
+        <div class="card principle"><h3>Built</h3><p>Every screen, flow and gesture above in Flutter; tokens map to <code>ThemeData</code> + the <code>FinanceColors</code> extension. Plus app lock (fingerprint / face), recurring, debts, savings goals, groups and automatic sync.</p></div>
+        <div class="card principle"><h3>Brand</h3><p>Name <b>Sapling</b>; icon “Money sprout” (a coin sprouting two leaves). The growing-plant idea carries into savings goals.</p></div>
+        <div class="card principle"><h3>Next</h3><p>Shared funds for groups, a home-screen widget, iOS (platform back, share-sheet inbox).</p></div>
         <div class="card principle"><h3>iOS differences</h3><p>No notification capture (OS limit): inbox is fed by share, paste and a Shortcuts automation for bank SMS. On-device AI via Apple Foundation Models where available.</p></div>
-        <div class="card principle"><h3>Web</h3><p>The v1 web app is kept only as the live demo on GitHub Pages; no new features land there.</p></div>
+        <div class="card principle"><h3>Web</h3><p>The v1 web app is kept as the live demo on GitHub Pages. It mirrors the v2 screens with sample data (no account, no sync).</p></div>
       </div>
     </section>
   </main>
 </div>
 
 <footer>
-  <div class="wrap"><span>Sapling · design spec generated from v1 (commit 16a65f4)</span><span>Source: <code>meta/design/product-design.html</code></span></div>
+  <div class="wrap"><span>Sapling · design spec, v2 (December 2026)</span><span>Source: <code>meta/design/product-design.html</code></span></div>
 </footer>

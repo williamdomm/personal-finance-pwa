@@ -41,7 +41,7 @@ Font: **Plus Jakarta Sans** (SIL OFL), bundled with the Vietnamese subset. Numbe
 |---|---|
 | `r` card radius | 22 |
 | Control radius | 14 (inner segment 11), chips pill |
-| Bottom bar | height 68, floating, 16 inset, center “+” raised |
+| Bottom bar | height 68, docked full width, hairline top border, square “+” (52 px, radius 17) in the centre |
 | Shadow | `0 1 2 rgba(15,23,42,.04)`, `0 8 24 rgba(15,23,42,.06)`; large: `0 10 40 rgba(15,23,42,.14)`; dark: `0 1 2 rgba(0,0,0,.3)` |
 | Screen padding | 16 |
 | Touch target | ≥ 48 dp (v2, NFR-043) |
