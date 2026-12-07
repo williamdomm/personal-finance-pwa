@@ -10,8 +10,8 @@ The Android app (v2) is written in **Flutter** (iOS later) with a **Firebase** b
 
 ### ▶ Try it
 
-- **[Live demo](https://williamdomm.github.io/personal-finance-pwa/)** – the app running in a phone frame with sample data; pick any screen or sheet from the list, switch light / dark and Vietnamese / English. On a phone it opens full screen. Nothing leaves your browser.
-- **[Android APK](https://github.com/williamdomm/personal-finance-pwa/releases/latest/download/personal-finance.apk)** – latest release.
+- **[Live demo](https://williamdomm.github.io/sapling-finance/)** – the app running in a phone frame with sample data; pick any screen or sheet from the list, switch light / dark and Vietnamese / English. On a phone it opens full screen. Nothing leaves your browser.
+- **[Android APK](https://github.com/williamdomm/sapling-finance/releases/latest/download/personal-finance.apk)** – latest release.
 
 <p align="center">
   <img src="meta/design/screens/overview.webp" width="200" alt="Home">
@@ -168,7 +168,7 @@ Quick add first tries the offline parser. If the sentence is long or unclear, it
 
 ## Design
 
-[`meta/design/`](meta/design/) holds the design spec ([product-design.html](meta/design/product-design.html)), the [design tokens](meta/design/design-tokens.md) and the screenshots. The [live demo](https://williamdomm.github.io/personal-finance-pwa/) is built from [showcase.html](meta/design/showcase.html).
+[`meta/design/`](meta/design/) holds the design spec ([product-design.html](meta/design/product-design.html)), the [design tokens](meta/design/design-tokens.md) and the screenshots. The [live demo](https://williamdomm.github.io/sapling-finance/) is built from [showcase.html](meta/design/showcase.html).
 
 ## Project structure
 
@@ -193,7 +193,7 @@ docs/SETUP.md            Installation guide for end users
 ## Android app
 
 - Every merge into `main` that touches the app builds the APK with GitHub Actions (`.github/workflows/android.yml`) and publishes it as a release.
-- **Download:** https://github.com/williamdomm/personal-finance-pwa/releases/latest/download/personal-finance.apk – see [docs/SETUP.md](docs/SETUP.md) (incl. the Play Protect workaround).
+- **Download:** https://github.com/williamdomm/sapling-finance/releases/latest/download/personal-finance.apk – see [docs/SETUP.md](docs/SETUP.md) (incl. the Play Protect workaround).
 - After installing: **Settings → Bank notifications → Enable access**, and turn on *Sapling*. Notifications that look like account movements show up in the **Bank inbox**.
 - iPhone doesn't allow any app to read other apps' notifications; iOS support comes later.
 
@@ -239,7 +239,7 @@ The Firebase client config (`apps/mobile/lib/config/firebase_options.dart`, `app
 
 ## Web demo (v1)
 
-The original web app in `web/` (dependency-free PWA, IndexedDB, cache-first service worker) now only serves the [live demo](https://williamdomm.github.io/personal-finance-pwa/). It shows the same screens as the app (black balance card, shortcut tiles, recurring transactions, debts, savings goals with growing plants, groups with sample friends) but is local-only: no account, no sync, no online AI. `.github/workflows/pages.yml` runs `scripts/build-site.sh` on merges to `main` and stamps the service worker's `VERSION` with the commit hash. Demo mode (`web/demo.js`) turns on under `/demo/` or with `?demo`, uses its own IndexedDB database and seeds about three months of sample data.
+The original web app in `web/` (dependency-free PWA, IndexedDB, cache-first service worker) now only serves the [live demo](https://williamdomm.github.io/sapling-finance/). It shows the same screens as the app (black balance card, shortcut tiles, recurring transactions, debts, savings goals with growing plants, groups with sample friends) but is local-only: no account, no sync, no online AI. `.github/workflows/pages.yml` runs `scripts/build-site.sh` on merges to `main` and stamps the service worker's `VERSION` with the commit hash. Demo mode (`web/demo.js`) turns on under `/demo/` or with `?demo`, uses its own IndexedDB database and seeds about three months of sample data.
 
 ```bash
 npm test                                   # web parser tests

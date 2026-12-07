@@ -10,7 +10,7 @@
 const TABLES = ['transactions', 'wallets', 'categories', 'budgets'];
 const EMOJIS = '🍜 ☕ 🍺 🛒 🛵 🚗 ⛽ 🏠 💡 📱 🌐 🛍️ 👕 💄 🎮 🎬 ✈️ 💊 🏋️ 📚 👪 👶 🐶 🎁 💼 📈 🏦 💰 💵 💳 🐷 🔧 ❤️ 📦'.split(' ');
 const CURRENCY = '₫';
-const APK_URL = 'https://github.com/williamdomm/personal-finance-pwa/releases/latest/download/personal-finance.apk';
+const APK_URL = 'https://github.com/williamdomm/sapling-finance/releases/latest/download/personal-finance.apk';
 const DATE_TXT = {
   en: {wd: ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'], wdLong: ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'],
     calWd: ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'], months: ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec']},

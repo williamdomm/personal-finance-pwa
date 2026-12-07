@@ -18,7 +18,7 @@ Install the Android app, optionally sign in with Google, and (if you want) let i
 
 ## Step 1. Install the Android app
 
-1. On your Android phone, open https://github.com/williamdomm/personal-finance-pwa/releases/latest and download **personal-finance.apk**.
+1. On your Android phone, open https://github.com/williamdomm/sapling-finance/releases/latest and download **personal-finance.apk**.
 2. Open the file and allow installing from this source (Android warns about apps outside Google Play; that's expected).
    - **"Blocked by Play Protect"**: in some countries (e.g. Vietnam, Thailand, India, Singapore) Google blocks downloaded apps that ask for notification access, because scam apps abuse it to read one-time passwords. Either install from a computer with `adb install personal-finance.apk` (USB debugging on; `brew install --cask android-platform-tools` on macOS), or turn off **Play Store → Profile → Play Protect → ⚙ → Scan apps with Play Protect**, install, and **turn it back on**.
 
