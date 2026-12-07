@@ -838,17 +838,17 @@
       }
     }
   },
-  "plantSunflower": "Sunflower",
-  "plantTulip": "Tulip",
-  "plantRose": "Rose",
-  "plantDaisy": "Daisy",
-  "plantLavender": "Lavender",
-  "plantLotus": "Lotus",
-  "plantCherry": "Cherry blossom",
-  "plantApple": "Apple tree",
-  "plantBonsai": "Bonsai pine",
-  "plantCactus": "Cactus",
-  "goalGrows": "Your {plant} grows as you save",
+  "plantSunflower": "sunflower",
+  "plantTulip": "tulip",
+  "plantRose": "rose",
+  "plantDaisy": "daisy",
+  "plantLavender": "lavender",
+  "plantLotus": "lotus",
+  "plantCherry": "cherry blossom",
+  "plantApple": "apple tree",
+  "plantBonsai": "bonsai pine",
+  "plantCactus": "cactus",
+  "goalGrows": "This {plant} grows as you save",
   "@goalGrows": {
     "placeholders": {
       "plant": {

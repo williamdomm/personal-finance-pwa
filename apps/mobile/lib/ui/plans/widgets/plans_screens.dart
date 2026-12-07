@@ -574,7 +574,7 @@ class GoalsScreen extends StatelessWidget {
       onAdd: () => openGoalForm(context),
       children: [
         if (vm.goals.isEmpty)
-          AppCard(child: EmptyState('🎯', l.goalEmpty))
+          AppCard(child: EmptyState('🌱', l.goalEmpty))
         else ...[
           Padding(
             padding: const EdgeInsets.fromLTRB(4, 0, 4, 10),
@@ -600,13 +600,13 @@ class GoalsScreen extends StatelessWidget {
                   ]),
                   const SizedBox(height: 10),
                   MoneyBar(value: g.saved, max: g.target, color: g.reached ? fin.income : context.colors.primary),
-                  const SizedBox(height: 6),
-                  Text(
-                    g.reached
-                        ? '🎉 ${l.goalReached}'
-                        : (g.deadline.isEmpty ? '' : l.goalPerMonth(f.short(g.perMonth(vm.today)), f.month(g.deadline.substring(0, 7)))),
-                    style: context.text.bodySmall,
-                  ),
+                  if (g.reached || g.deadline.isNotEmpty) ...[
+                    const SizedBox(height: 6),
+                    Text(
+                      g.reached ? '🎉 ${l.goalReached}' : l.goalPerMonth(f.short(g.perMonth(vm.today)), f.month(g.deadline.substring(0, 7))),
+                      style: context.text.bodySmall,
+                    ),
+                  ],
                 ]),
               ),
             ),
