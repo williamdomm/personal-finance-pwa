@@ -39,7 +39,7 @@ class InboxRepository extends ChangeNotifier with WidgetsBindingObserver {
   List<InboxItem> get items => _items;
 
   /// Called with the number of new items after a pull from the notification queue.
-  void Function(int count)? onNewItems;
+  void Function(int count, {bool recurring})? onNewItems;
 
   Future<void> start() async {
     await _reload();
@@ -115,7 +115,7 @@ class InboxRepository extends ChangeNotifier with WidgetsBindingObserver {
       }
       if (drafts > 0) {
         await _reload();
-        onNewItems?.call(drafts);
+        onNewItems?.call(drafts, recurring: true);
       }
     } finally {
       _runningRecurring = false;

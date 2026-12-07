@@ -675,7 +675,7 @@ class _GoalDetailState extends State<_GoalDetail> {
       FieldLabel(l.goalDeposit),
       Wrap(spacing: 8, runSpacing: 8, children: [
         for (final v in const [100000, 500000, 1000000, 2000000])
-          ActionChip(label: Text('+${f.short(v)}'), onPressed: () => add(v)),
+          ActionChip(label: Text('+${v >= 1000000 ? '${v ~/ 1000000}${Localizations.localeOf(context).languageCode == 'vi' ? 'tr' : 'M'}' : '${v ~/ 1000}k'}'), onPressed: () => add(v)),
       ]),
       const SizedBox(height: 10),
       _AmountField(_amount),

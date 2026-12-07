@@ -311,7 +311,8 @@ class Goal implements PlanRecord {
     if (deadline.isEmpty || reached) return 0;
     final a = DateTime.parse(today), b = DateTime.parse(deadline);
     final months = (b.year - a.year) * 12 + b.month - a.month + (b.day >= a.day ? 0 : -1);
-    return months <= 0 ? left : (left / months).ceil();
+    final per = months <= 0 ? left : (left / months).ceil();
+    return (per / 1000).ceil() * 1000; // a round amount to put aside
   }
 
   Goal copyWith({

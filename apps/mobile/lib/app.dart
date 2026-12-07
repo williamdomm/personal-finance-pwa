@@ -37,7 +37,7 @@ class _PersonalFinanceAppState extends State<PersonalFinanceApp> with WidgetsBin
     super.initState();
     WidgetsBinding.instance.addObserver(this);
     _scheduleThemeTick();
-    widget.deps.inbox.onNewItems = (n) => showToast(_l?.ibNewN(n) ?? '');
+    widget.deps.inbox.onNewItems = (n, {recurring = false}) => showToast((recurring ? _l?.recDueN(n) : _l?.ibNewN(n)) ?? '');
     _listenForShares();
   }
 
