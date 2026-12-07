@@ -34,9 +34,9 @@ Open **Settings → Account → Sign in with Google** and pick your account.
 
 ## Step 3 (optional). Capture bank notifications automatically
 
-1. Open **Settings → Bank notifications → Enable access**, then turn on **Finance** in the list.
-   - **Android 13+:** if the switch is greyed out ("Restricted setting"), go to **Settings → Apps → Finance → ⋮ (top-right) → Allow restricted settings**, confirm, then try again. Android does this for every app installed from a file.
-2. Some phones (Xiaomi, Oppo, Vivo, Samsung…) stop background apps to save battery. If notifications stop being captured, set **Battery → No restrictions** for Finance (and on Xiaomi also enable **Autostart**).
+1. Open **Settings → Bank notifications → Enable access**, then turn on **Sapling** in the list.
+   - **Android 13+:** if the switch is greyed out ("Restricted setting"), go to **Settings → Apps → Sapling → ⋮ (top-right) → Allow restricted settings**, confirm, then try again. Android does this for every app installed from a file.
+2. Some phones (Xiaomi, Oppo, Vivo, Samsung…) stop background apps to save battery. If notifications stop being captured, set **Battery → No restrictions** for Sapling (and on Xiaomi also enable **Autostart**).
 
 New bank notifications appear on the Home screen as **"N new transactions"**. Tap **Review**, check the category and tap **Add** (or **Add all**). Promotions and OTP messages are ignored.
 

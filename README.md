@@ -1,8 +1,10 @@
-# 💰 Personal Finance
+<p align="center"><img src="apps/mobile/assets/icon/src/icon-rounded.svg" width="96" alt="Sapling"></p>
+
+# 🌱 Sapling
 
 ![Offline first](https://img.shields.io/badge/offline-first-0f766e) ![Flutter](https://img.shields.io/badge/app-Flutter-02569B) ![Firebase](https://img.shields.io/badge/backend-Firebase-FFCA28)
 
-A mobile personal-finance app that **works 100% offline, no account needed**. Sign in with Google when you want a cloud backup and sync across your devices.
+**Sapling** is a mobile personal-finance app that **works 100% offline, no account needed**. Your savings goals grow like plants, from seed to bloom. Sign in with Google when you want a cloud backup and sync across your devices.
 
 The Android app (v2) is written in **Flutter** (iOS later) with a **Firebase** backend. The original web app (v1) lives on as the live demo.
 
@@ -187,7 +189,7 @@ docs/SETUP.md            Installation guide for end users
 
 - Every merge into `main` that touches the app builds the APK with GitHub Actions (`.github/workflows/android.yml`) and publishes it as a release.
 - **Download:** https://github.com/williamdomm/personal-finance-pwa/releases/latest/download/personal-finance.apk – see [docs/SETUP.md](docs/SETUP.md) (incl. the Play Protect workaround).
-- After installing: **Settings → Bank notifications → Enable access**, and turn on *Finance*. Notifications that look like account movements show up in the **Bank inbox**.
+- After installing: **Settings → Bank notifications → Enable access**, and turn on *Sapling*. Notifications that look like account movements show up in the **Bank inbox**.
 - iPhone doesn't allow any app to read other apps' notifications; iOS support comes later.
 
 The APK is signed with a key committed to the repo (`apps/mobile/android/app/sideload.keystore`) so updates install over the previous version. Use a private key stored in GitHub Secrets before publishing to Google Play.

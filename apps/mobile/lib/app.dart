@@ -113,7 +113,7 @@ class _PersonalFinanceAppState extends State<PersonalFinanceApp> with WidgetsBin
           systemNavigationBarIconBrightness: dark ? Brightness.light : Brightness.dark,
         ));
         return MaterialApp.router(
-          onGenerateTitle: (ctx) => 'Finance',
+          onGenerateTitle: (ctx) => 'Sapling',
           debugShowCheckedModeBanner: false,
           scaffoldMessengerKey: messengerKey,
           theme: buildTheme(Brightness.light),
