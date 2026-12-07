@@ -400,5 +400,16 @@
   "lockOn": "Đã bật khóa app",
   "lockOff": "Đã tắt khóa app",
   "lockLocked": "Personal Finance đang khóa",
-  "recDueN": "{n} giao dịch định kỳ đến hạn – xác nhận trong hộp thư"
+  "recDueN": "{n} giao dịch định kỳ đến hạn – xác nhận trong hộp thư",
+  "plantSunflower": "hướng dương",
+  "plantTulip": "tulip",
+  "plantRose": "hoa hồng",
+  "plantDaisy": "cúc",
+  "plantLavender": "oải hương",
+  "plantLotus": "sen",
+  "plantCherry": "anh đào",
+  "plantApple": "táo",
+  "plantBonsai": "tùng bonsai",
+  "plantCactus": "xương rồng",
+  "goalGrows": "Cây {plant} lớn dần khi bạn để dành"
 }

@@ -141,9 +141,9 @@ class _BalanceHero extends StatelessWidget {
     return Container(
       padding: const EdgeInsets.fromLTRB(20, 20, 0, 20),
       decoration: BoxDecoration(
-        gradient: context.fin.hero,
+        gradient: context.fin.balanceCard,
         borderRadius: BorderRadius.circular(kRadius + 4),
-        boxShadow: [BoxShadow(color: context.colors.primary.withValues(alpha: .18), blurRadius: 20, offset: const Offset(0, 8))],
+        boxShadow: [BoxShadow(color: Colors.black.withValues(alpha: .22), blurRadius: 20, offset: const Offset(0, 8))],
       ),
       child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
         Text(l.homeBalance, style: const TextStyle(color: Colors.white70, fontWeight: FontWeight.w600)),

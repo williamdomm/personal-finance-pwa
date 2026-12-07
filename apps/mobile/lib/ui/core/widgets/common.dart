@@ -1,5 +1,6 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter/services.dart';
+import 'package:hugeicons/hugeicons.dart';
 import 'package:vn_finance_parser/vn_finance_parser.dart';
 
 import '../../../domain/models/ledger.dart';
@@ -179,10 +180,44 @@ class TxTile extends StatelessWidget {
   }
 }
 
+enum MoneyFlow { income, expense, net }
+
+/// An amount with its direction arrow: ↙ income (green), ↗ expense (rose), trend for net.
+class FlowAmount extends StatelessWidget {
+  const FlowAmount(this.flow, this.text, {super.key, this.value = 0, this.size = 13, this.bold = true});
+  final MoneyFlow flow;
+  final String text;
+
+  /// Only for [MoneyFlow.net]: picks the trend arrow and colour.
+  final int value;
+  final double size;
+  final bool bold;
+
+  @override
+  Widget build(BuildContext context) {
+    final fin = context.fin;
+    final (icon, color) = switch (flow) {
+      MoneyFlow.income => (Icons.south_west_rounded, fin.income),
+      MoneyFlow.expense => (Icons.north_east_rounded, fin.expense),
+      MoneyFlow.net => value < 0 ? (Icons.trending_down_rounded, fin.expense) : (Icons.trending_up_rounded, fin.income),
+    };
+    return Row(mainAxisSize: MainAxisSize.min, children: [
+      Icon(icon, size: size + 2, color: color),
+      const SizedBox(width: 3),
+      Text(text,
+          style: TextStyle(
+              color: color, fontSize: size, fontWeight: bold ? FontWeight.w700 : FontWeight.w600, fontFeatures: const [FontFeature.tabularFigures()])),
+    ]);
+  }
+}
+
 /// Pill segmented control (Quick / Manual, List / Calendar, …).
 class Segmented<T> extends StatelessWidget {
-  const Segmented({super.key, required this.items, required this.value, required this.onChanged});
+  const Segmented({super.key, required this.items, required this.value, required this.onChanged, this.icons});
   final List<(T, String)> items;
+
+  /// Optional Hugeicons shown before each label (same order as [items]).
+  final List<List<List<dynamic>>>? icons;
   final T value;
   final ValueChanged<T> onChanged;
 
@@ -194,7 +229,7 @@ class Segmented<T> extends StatelessWidget {
       padding: const EdgeInsets.all(4),
       decoration: BoxDecoration(color: dark ? fin.card2 : fin.line, borderRadius: BorderRadius.circular(kControlRadius)),
       child: Row(children: [
-        for (final (v, label) in items)
+        for (final (i, (v, label)) in items.indexed)
           Expanded(
             child: GestureDetector(
               behavior: HitTestBehavior.opaque,
@@ -214,8 +249,18 @@ class Segmented<T> extends StatelessWidget {
                   borderRadius: BorderRadius.circular(11),
                   boxShadow: v == value ? [BoxShadow(color: Colors.black.withValues(alpha: .06), blurRadius: 8, offset: const Offset(0, 2))] : null,
                 ),
-                child: Text(label,
-                    style: TextStyle(fontWeight: FontWeight.w600, color: v == value ? context.colors.onSurface : fin.muted)),
+                child: Row(mainAxisSize: MainAxisSize.min, children: [
+                  if (icons != null) ...[
+                    HugeIcon(icon: icons![i], size: 18, strokeWidth: v == value ? 2 : 1.6, color: v == value ? context.colors.primary : fin.muted),
+                    const SizedBox(width: 6),
+                  ],
+                  Flexible(
+                    child: Text(label,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: TextStyle(fontWeight: FontWeight.w600, color: v == value ? context.colors.onSurface : fin.muted)),
+                  ),
+                ]),
               ),
             ),
           ),

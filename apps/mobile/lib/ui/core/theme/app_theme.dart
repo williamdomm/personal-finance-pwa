@@ -13,6 +13,7 @@ class FinanceColors extends ThemeExtension<FinanceColors> {
     required this.transfer,
     required this.warning,
     required this.hero,
+    required this.balanceCard,
     required this.card2,
     required this.muted,
     required this.line,
@@ -20,6 +21,9 @@ class FinanceColors extends ThemeExtension<FinanceColors> {
 
   final Color income, incomeSoft, expense, expenseSoft, transfer, warning, card2, muted, line;
   final Gradient hero;
+
+  /// The Home balance card: a black card in light mode, the brand gradient in dark mode.
+  final Gradient balanceCard;
 
   static const light = FinanceColors(
     income: Color(0xFF059669),
@@ -37,6 +41,12 @@ class FinanceColors extends ThemeExtension<FinanceColors> {
       colors: [Color(0xFF5B4CF5), Color(0xFF8B5CF6), Color(0xFFD946EF)],
       stops: [0, .55, 1.1],
     ),
+    balanceCard: LinearGradient(
+      begin: Alignment.topLeft,
+      end: Alignment.bottomRight,
+      colors: [Color(0xFF0B0D12), Color(0xFF1D2130), Color(0xFF2B2F42)],
+      stops: [0, .6, 1],
+    ),
   );
 
   static const dark = FinanceColors(
@@ -50,6 +60,12 @@ class FinanceColors extends ThemeExtension<FinanceColors> {
     muted: Color(0xFF94A3B8),
     line: Color(0xFF242A3A),
     hero: LinearGradient(
+      begin: Alignment.topLeft,
+      end: Alignment.bottomRight,
+      colors: [Color(0xFF4636D8), Color(0xFF7C3AED), Color(0xFFC026D3)],
+      stops: [0, .55, 1.1],
+    ),
+    balanceCard: LinearGradient(
       begin: Alignment.topLeft,
       end: Alignment.bottomRight,
       colors: [Color(0xFF4636D8), Color(0xFF7C3AED), Color(0xFFC026D3)],

@@ -81,8 +81,11 @@ flutter_native_splash:
     icon_background_color: "#F4F5FA"
     icon_background_color_dark: "#0B0D14"
 
+# App icon: "Money sprout" (meta/design/logo-concepts/9-sprout.svg; sources in assets/icon/src)
 flutter_launcher_icons:
   android: true
   ios: true
   image_path: assets/icon/icon.png
+  adaptive_icon_background: assets/icon/adaptive_bg.png
+  adaptive_icon_foreground: assets/icon/adaptive_fg.png
   remove_alpha_ios: true

@@ -837,5 +837,23 @@
         "type": "int"
       }
     }
+  },
+  "plantSunflower": "sunflower",
+  "plantTulip": "tulip",
+  "plantRose": "rose",
+  "plantDaisy": "daisy",
+  "plantLavender": "lavender",
+  "plantLotus": "lotus",
+  "plantCherry": "cherry blossom",
+  "plantApple": "apple tree",
+  "plantBonsai": "bonsai pine",
+  "plantCactus": "cactus",
+  "goalGrows": "This {plant} grows as you save",
+  "@goalGrows": {
+    "placeholders": {
+      "plant": {
+        "type": "String"
+      }
+    }
   }
 }

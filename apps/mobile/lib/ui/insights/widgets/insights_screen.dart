@@ -1,4 +1,5 @@
 import 'package:fl_chart/fl_chart.dart';
+import 'package:hugeicons/hugeicons.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
 import 'package:vn_finance_parser/vn_finance_parser.dart';
@@ -27,6 +28,7 @@ class InsightsScreen extends StatelessWidget {
         const SizedBox(height: 8),
         Segmented<InsightsView>(
           items: [(InsightsView.reports, l.insReports), (InsightsView.budgets, l.insBudgets)],
+          icons: const [HugeIcons.strokeRoundedPieChart01, HugeIcons.strokeRoundedTarget02],
           value: vm.insightsView,
           onChanged: vm.setInsightsView,
         ),
@@ -51,6 +53,7 @@ class InsightsScreen extends StatelessWidget {
         child: Column(children: [
           Segmented<EntryType>(
             items: [(EntryType.expense, l.expenses), (EntryType.income, l.income)],
+            icons: const [HugeIcons.strokeRoundedArrowUpRight01, HugeIcons.strokeRoundedArrowDownLeft01],
             value: vm.reportType,
             onChanged: vm.setReportType,
           ),
@@ -157,12 +160,11 @@ class InsightsScreen extends StatelessWidget {
               padding: const EdgeInsets.symmetric(vertical: 5),
               child: Row(children: [
                 Expanded(child: Text(f.month(m), style: const TextStyle(fontWeight: FontWeight.w600))),
-                Text(sums[i].income > 0 ? '+${f.short(sums[i].income)}' : f.short(0), style: TextStyle(color: fin.income, fontSize: 13)),
-                Text(' · ', style: TextStyle(color: fin.muted)),
-                Text(sums[i].expense > 0 ? '−${f.short(sums[i].expense)}' : f.short(0), style: TextStyle(color: fin.expense, fontSize: 13)),
-                Text(' · ', style: TextStyle(color: fin.muted)),
-                Text(f.short(sums[i].net),
-                    style: TextStyle(fontWeight: FontWeight.w800, fontSize: 13, color: sums[i].net < 0 ? fin.expense : fin.income)),
+                FlowAmount(MoneyFlow.income, f.short(sums[i].income), bold: false),
+                const SizedBox(width: 10),
+                FlowAmount(MoneyFlow.expense, f.short(sums[i].expense), bold: false),
+                const SizedBox(width: 10),
+                FlowAmount(MoneyFlow.net, f.short(sums[i].net.abs()), value: sums[i].net),
               ]),
             ),
         ]),
