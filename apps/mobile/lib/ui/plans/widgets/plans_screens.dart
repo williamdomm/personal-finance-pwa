@@ -11,6 +11,7 @@ import '../../core/theme/app_theme.dart';
 import '../../core/widgets/common.dart';
 import '../../core/widgets/feedback.dart';
 import '../view_models/plans_view_model.dart';
+import 'goal_plant.dart';
 
 /* ============================== Shared bits ============================== */
 
@@ -586,11 +587,11 @@ class GoalsScreen extends StatelessWidget {
                 onTap: () => openGoalDetail(context, g),
                 child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                   Row(children: [
-                    IconTile(g.icon, color: context.colors.primary),
+                    GoalPlant(species: plantOf(g.id), progress: g.target == 0 ? 0 : g.saved / g.target, size: 64),
                     const SizedBox(width: 12),
                     Expanded(
                       child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                        Text(g.name, style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 15)),
+                        Text('${g.icon} ${g.name}', style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 15)),
                         Text(l.goalSavedOf(f.short(g.saved), f.short(g.target)), style: context.text.bodySmall),
                       ]),
                     ),
@@ -650,7 +651,12 @@ class _GoalDetailState extends State<_GoalDetail> {
           actionLabel: l.undo, onAction: () => vm.restore(before));
     }
 
+    final species = plantOf(g.id);
     return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+      // The goal's plant, larger as the goal fills up (FR-112).
+      Center(child: GoalPlant(species: species, progress: g.target == 0 ? 0 : g.saved / g.target, size: 190)),
+      Center(child: Text(l.goalGrows(plantName(l, species)), style: context.text.bodySmall)),
+      const SizedBox(height: 12),
       Row(children: [
         Text(g.icon, style: const TextStyle(fontSize: 28)),
         const SizedBox(width: 10),
@@ -788,3 +794,16 @@ class _GoalFormState extends State<_GoalForm> {
     ]);
   }
 }
+
+String plantName(AppLocalizations l, PlantSpecies s) => switch (s) {
+      PlantSpecies.sunflower => l.plantSunflower,
+      PlantSpecies.tulip => l.plantTulip,
+      PlantSpecies.rose => l.plantRose,
+      PlantSpecies.daisy => l.plantDaisy,
+      PlantSpecies.lavender => l.plantLavender,
+      PlantSpecies.lotus => l.plantLotus,
+      PlantSpecies.cherry => l.plantCherry,
+      PlantSpecies.apple => l.plantApple,
+      PlantSpecies.bonsai => l.plantBonsai,
+      PlantSpecies.cactus => l.plantCactus,
+    };
