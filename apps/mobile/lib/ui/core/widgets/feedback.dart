@@ -67,69 +67,75 @@ class _ToastHostState extends State<ToastHost> {
   Widget build(BuildContext context) {
     final t = _toast.value;
     final media = MediaQuery.of(context);
-    final dark = Theme.of(context).brightness == Brightness.dark;
+    // With Undo: at the bottom, within thumb reach. Plain messages: at the top, out of the way.
+    final atTop = t != null && t.actionLabel == null;
+    Widget slot(_ToastData? shown, {required bool top}) => AnimatedSwitcher(
+          duration: const Duration(milliseconds: 180),
+          transitionBuilder: (c, a) => FadeTransition(
+            opacity: a,
+            child: SlideTransition(position: Tween(begin: Offset(0, top ? -.4 : .3), end: Offset.zero).animate(a), child: c),
+          ),
+          child: shown == null ? const SizedBox.shrink() : _pill(context, shown, top: top),
+        );
     return Stack(children: [
       widget.child,
+      Positioned(left: 16, right: 16, top: media.padding.top + 10, child: slot(atTop ? t : null, top: true)),
       Positioned(
         left: 16,
         right: 16,
         bottom: media.viewInsets.bottom + media.padding.bottom + 84,
-        child: AnimatedSwitcher(
-          duration: const Duration(milliseconds: 180),
-          transitionBuilder: (c, a) => FadeTransition(
-            opacity: a,
-            child: SlideTransition(position: Tween(begin: const Offset(0, .3), end: Offset.zero).animate(a), child: c),
-          ),
-          child: t == null
-              ? const SizedBox.shrink()
-              // Compact pill; swipe it sideways or down to dismiss at once.
-              : Dismissible(
-                  key: ObjectKey(t),
-                  direction: DismissDirection.horizontal,
-                  onDismissed: (_) => _toast.value = null,
-                  child: Dismissible(
-                    key: ValueKey(t.hashCode),
-                    direction: DismissDirection.down,
-                    onDismissed: (_) => _toast.value = null,
-                    child: Center(
-                      child: Material(
-                        elevation: 4,
-                        shape: const StadiumBorder(),
-                        color: t.error ? context.fin.expense : (dark ? const Color(0xFFE8EAF2) : const Color(0xFF1E2230)),
-                        child: Padding(
-                          padding: EdgeInsets.fromLTRB(18, 2, t.actionLabel == null ? 18 : 6, 2),
-                          child: ConstrainedBox(
-                            constraints: const BoxConstraints(minHeight: 40),
-                            child: Row(mainAxisSize: MainAxisSize.min, children: [
-                              Flexible(
-                                child: Text(t.message,
-                                    maxLines: 2,
-                                    overflow: TextOverflow.ellipsis,
-                                    style: TextStyle(
-                                        fontSize: 14,
-                                        color: t.error ? Colors.white : (dark ? const Color(0xFF0F172A) : Colors.white),
-                                        fontWeight: FontWeight.w600)),
-                              ),
-                              if (t.actionLabel != null)
-                                TextButton(
-                                  style: TextButton.styleFrom(visualDensity: VisualDensity.compact),
-                                  onPressed: () {
-                                    _toast.value = null;
-                                    t.onAction?.call();
-                                  },
-                                  child: Text(t.actionLabel!,
-                                      style: TextStyle(fontWeight: FontWeight.w800, color: dark ? const Color(0xFF5B4CF5) : const Color(0xFFB8AEFF))),
-                                ),
-                            ]),
-                          ),
-                        ),
-                      ),
-                    ),
-                  ),
-                ),
-        ),
+        child: slot(atTop ? null : t, top: false),
       ),
     ]);
+  }
+
+  /// Compact pill; swipe it sideways (or towards its edge) to dismiss at once.
+  Widget _pill(BuildContext context, _ToastData t, {required bool top}) {
+    final dark = Theme.of(context).brightness == Brightness.dark;
+    return Dismissible(
+      key: ObjectKey(t),
+      direction: DismissDirection.horizontal,
+      onDismissed: (_) => _toast.value = null,
+      child: Dismissible(
+        key: ValueKey(t.hashCode),
+        direction: top ? DismissDirection.up : DismissDirection.down,
+        onDismissed: (_) => _toast.value = null,
+        child: Center(
+          child: Material(
+            elevation: 4,
+            shape: const StadiumBorder(),
+            color: t.error ? context.fin.expense : (dark ? const Color(0xFFE8EAF2) : const Color(0xFF1E2230)),
+            child: Padding(
+              padding: EdgeInsets.fromLTRB(18, 2, t.actionLabel == null ? 18 : 6, 2),
+              child: ConstrainedBox(
+                constraints: const BoxConstraints(minHeight: 40),
+                child: Row(mainAxisSize: MainAxisSize.min, children: [
+                  Flexible(
+                    child: Text(t.message,
+                        maxLines: 2,
+                        overflow: TextOverflow.ellipsis,
+                        style: TextStyle(
+                            fontSize: 14,
+                            color: t.error ? Colors.white : (dark ? const Color(0xFF0F172A) : Colors.white),
+                            fontWeight: FontWeight.w600)),
+                  ),
+                  if (t.actionLabel != null)
+                    TextButton(
+                      style: TextButton.styleFrom(visualDensity: VisualDensity.compact),
+                      onPressed: () {
+                        _toast.value = null;
+                        t.onAction?.call();
+                      },
+                      child: Text(t.actionLabel!,
+                          style: TextStyle(fontWeight: FontWeight.w800, color: dark ? const Color(0xFF5B4CF5) : const Color(0xFFB8AEFF))),
+                    ),
+                ]),
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
   }
 }
 
