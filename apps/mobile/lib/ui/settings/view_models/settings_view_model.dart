@@ -13,6 +13,7 @@ import '../../../data/repositories/settings_repository.dart';
 import '../../../data/repositories/sync_repository.dart';
 import '../../../data/services/ai/cloud_ai_service.dart';
 import '../../../data/services/ai/on_device_ai_service.dart';
+import '../../../data/services/device_auth/device_auth_service.dart';
 import '../../../data/services/notifications/bank_notification_service.dart';
 import '../../../domain/models/ledger.dart';
 import '../../../domain/models/records.dart';
@@ -29,7 +30,7 @@ enum CategoryError { name, duplicate, inUse }
 /// Settings screen: appearance, preferences, sync, AI, bank notifications, wallets,
 /// categories, budgets and backup (FR-030–FR-033, FR-061, FR-080–FR-084, FR-090–FR-092).
 class SettingsViewModel extends DerivedViewModel {
-  SettingsViewModel(this._ledger, this._settings, this._sync, this._auth, this._ai, this._notifications)
+  SettingsViewModel(this._ledger, this._settings, this._sync, this._auth, this._ai, this._notifications, this._deviceAuth)
       : super([_ledger, _settings, _sync, _auth]);
 
   final LedgerRepository _ledger;
@@ -38,6 +39,7 @@ class SettingsViewModel extends DerivedViewModel {
   final AuthRepository _auth;
   final OnDeviceAiService _ai;
   final BankNotificationService _notifications;
+  final DeviceAuthService _deviceAuth;
 
   Ledger get ledger => _ledger.ledger;
 
@@ -48,6 +50,18 @@ class SettingsViewModel extends DerivedViewModel {
   Future<void> setTheme(ThemePref v) => _settings.setTheme(v);
   String get defaultWallet => ledger.defaultWallet(_settings.defaultWallet);
   Future<void> setDefaultWallet(String id) => _settings.setDefaultWallet(id);
+  /* ---------- App lock (FR-098) ---------- */
+  bool get appLock => _settings.appLock;
+
+  /// Turns the lock on / off after the fingerprint / face / PIN prompt.
+  /// Returns null when done, or why not: 'unsupported' | 'cancelled'.
+  Future<String?> setAppLock(bool on, String reason) async {
+    if (on && !await _deviceAuth.available()) return 'unsupported';
+    if (!await _deviceAuth.authenticate(reason)) return 'cancelled';
+    await _settings.setAppLock(on);
+    return null;
+  }
+
   /* ---------- Account (sync is automatic) ---------- */
   bool get signedIn => _auth.signedIn;
   String get accountEmail => _auth.email;

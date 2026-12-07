@@ -38,6 +38,7 @@ class SettingsScreen extends StatelessWidget {
         AppCard(
           padding: const EdgeInsets.symmetric(vertical: 4),
           child: Column(children: [
+            const _LockRow(),
             _NavRow(Icons.account_balance_wallet_outlined, l.setWallets, (_) => const _Wallets()),
             _NavRow(Icons.category_outlined, l.setCategories, (_) => const Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
                   _Categories(type: EntryType.expense),
@@ -52,6 +53,58 @@ class SettingsScreen extends StatelessWidget {
         ),
       ].map((w) => Padding(padding: const EdgeInsets.only(bottom: 12), child: w)).toList(),
     );
+  }
+}
+
+/// App lock on / off (FR-098); both directions need the fingerprint / face / PIN.
+class _LockRow extends StatefulWidget {
+  const _LockRow();
+
+  @override
+  State<_LockRow> createState() => _LockRowState();
+}
+
+class _LockRowState extends State<_LockRow> {
+  bool _busy = false;
+
+  Future<void> _toggle(bool on) async {
+    final vm = context.read<SettingsViewModel>();
+    final l = context.l;
+    if (_busy) return;
+    setState(() => _busy = true);
+    try {
+      final err = await vm.setAppLock(on, l.lockReason);
+      if (err == 'unsupported') return showToast(l.lockUnsupported, error: true);
+      if (err == null) showToast(on ? l.lockOn : l.lockOff);
+    } finally {
+      if (mounted) setState(() => _busy = false);
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final on = context.select<SettingsViewModel, bool>((s) => s.appLock);
+    final l = context.l, fin = context.fin;
+    return Column(children: [
+      InkWell(
+        onTap: () => _toggle(!on),
+        child: Padding(
+          padding: const EdgeInsets.fromLTRB(16, 8, 8, 8),
+          child: Row(children: [
+            Icon(Icons.fingerprint_rounded, color: context.colors.primary, size: 22),
+            const SizedBox(width: 14),
+            Expanded(
+              child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                Text(l.lockTitle, style: const TextStyle(fontWeight: FontWeight.w600, fontSize: 15)),
+                Text(l.lockSub, style: context.text.bodySmall),
+              ]),
+            ),
+            Switch(value: on, onChanged: _busy ? null : _toggle),
+          ]),
+        ),
+      ),
+      Divider(height: 1, indent: 52, color: fin.line),
+    ]);
   }
 }
 

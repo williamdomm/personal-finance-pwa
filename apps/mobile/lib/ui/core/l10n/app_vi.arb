@@ -391,5 +391,13 @@
   "goalNeedTarget": "Nhập số tiền cần",
   "plansNeedAmount": "Nhập số tiền",
   "plansGroups": "Nhóm",
-  "plansGroupsHint": "Chia tiền"
+  "plansGroupsHint": "Chia tiền",
+  "lockTitle": "Khóa app",
+  "lockSub": "Vân tay, khuôn mặt hoặc mã PIN của máy khi mở app",
+  "lockReason": "Mở khóa Personal Finance",
+  "lockUnlock": "Mở khóa",
+  "lockUnsupported": "Hãy đặt khóa màn hình cho điện thoại trước",
+  "lockOn": "Đã bật khóa app",
+  "lockOff": "Đã tắt khóa app",
+  "lockLocked": "Personal Finance đang khóa"
 }

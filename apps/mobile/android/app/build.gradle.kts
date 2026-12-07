@@ -61,3 +61,8 @@ kotlin {
 flutter {
     source = "../.."
 }
+
+dependencies {
+    // local_auth (app lock) needs an AppCompat launch theme to avoid crashes on Android 8.
+    implementation("androidx.appcompat:appcompat:1.7.1")
+}

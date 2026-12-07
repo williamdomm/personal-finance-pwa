@@ -31,6 +31,10 @@ class SettingsRepository extends ChangeNotifier {
   String? get defaultWallet => _prefs.getString('defaultWallet');
   Future<void> setDefaultWallet(String id) => _set('defaultWallet', id);
 
+  /// Ask for fingerprint / face (or the phone's PIN) when the app opens (FR-098).
+  bool get appLock => _prefs.getBool('appLock') ?? false;
+  Future<void> setAppLock(bool v) => _setBool('appLock', v);
+
   bool get aiEnabled => _prefs.getBool('ai') ?? true;
   Future<void> setAiEnabled(bool v) => _setBool('ai', v);
 

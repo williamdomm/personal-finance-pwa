@@ -56,6 +56,7 @@ The Android app (v2) is written in **Flutter** (iOS later) with a **Firebase** b
   - Voice input with the phone's speech recognizer
 - **One add button**: the square + in the bottom bar; tap to add, hold to speak. Undo after every save, edit or delete; swipe a transaction left to delete
 - **Native-feeling gestures**: edge-swipe back closes the open sheet, then returns Home, then leaves the app; drag sheets down to close them
+- **App lock** (optional): fingerprint, face or the phone's PIN when opening the app
 - **English / Vietnamese** interface (default follows the phone's language)
 - **Light / dark theme**: sun / moon switch, plus “switch automatically by time” (dark 6 pm–6 am, on by default)
 - **Default wallet** setting (Bank by default)

@@ -821,5 +821,13 @@
     }
   },
   "plansGroups": "Groups",
-  "plansGroupsHint": "Split bills"
+  "plansGroupsHint": "Split bills",
+  "lockTitle": "App lock",
+  "lockSub": "Fingerprint, face or the phone's PIN when opening the app",
+  "lockReason": "Unlock Personal Finance",
+  "lockUnlock": "Unlock",
+  "lockUnsupported": "Set a screen lock on the phone first",
+  "lockOn": "App lock on",
+  "lockOff": "App lock off",
+  "lockLocked": "Personal Finance is locked"
 }
