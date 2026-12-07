@@ -62,11 +62,12 @@ jobs:
           (cd packages/vn_finance_parser && dart test)
           (cd apps/mobile && flutter test)
 
-      # versionCode starts at 1000 so v2 installs over v1 (whose codes are the old run numbers).
+      # versionCode = 2000 + run: above v1 (old run numbers) and above the 10xx local test builds
+      # installed on the owner's phone, so every CI release installs over them.
       - name: Build APK
         working-directory: apps/mobile
         run: |
-          flutter build apk --release --build-number=$((1000 + ${{ github.run_number }})) --build-name=2.0.${{ github.run_number }}
+          flutter build apk --release --build-number=$((2000 + ${{ github.run_number }})) --build-name=2.0.${{ github.run_number }}
           cp build/app/outputs/flutter-apk/app-release.apk ../../personal-finance.apk
 
       - uses: actions/upload-artifact@v4
