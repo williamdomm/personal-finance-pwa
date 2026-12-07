@@ -76,5 +76,29 @@
     S.groupsSeeded = true;
   }
 
-  root.PFDemo = {active, dbName: active ? 'personal-finance-demo' : 'personal-finance', seed, seedGroups};
+  /** Sample recurring transactions, debts and savings goals (plans.js). */
+  function seedPlans(S) {
+    const pad = n => String(n).padStart(2, '0');
+    const day = n => { const d = new Date(); d.setDate(d.getDate() + n); return d.getFullYear() + '-' + pad(d.getMonth() + 1) + '-' + pad(d.getDate()); };
+    S.recurring = [
+      {id: 'rc_rent', type: 'expense', amount: 4500000, categoryId: 'c_housing', walletId: 'w_bank', note: 'Tiền nhà', freq: 'monthly', startDate: day(-55), auto: true},
+      {id: 'rc_net', type: 'expense', amount: 250000, categoryId: 'c_bills', walletId: 'w_bank', note: 'Internet FPT', freq: 'monthly', startDate: day(-40), auto: false},
+      {id: 'rc_spotify', type: 'expense', amount: 59000, categoryId: 'c_entertainment', walletId: 'w_bank', note: 'Spotify', freq: 'monthly', startDate: day(-20), auto: true},
+      {id: 'rc_salary', type: 'income', amount: 25000000, categoryId: 'c_salary', walletId: 'w_bank', note: 'Lương', freq: 'monthly', startDate: day(-62), auto: true}
+    ];
+    S.debts = [
+      {id: 'd_minh', person: 'Minh', kind: 'lent', amount: 2000000, date: day(-20), dueDate: day(10), note: '', payments: [{date: day(-6), amount: 800000}]},
+      {id: 'd_lan', person: 'Lan', kind: 'lent', amount: 500000, date: day(-30), dueDate: day(-3), note: '', payments: []},
+      {id: 'd_chi', person: 'Chị Hà', kind: 'borrowed', amount: 3000000, date: day(-45), dueDate: day(25), note: '', payments: [{date: day(-15), amount: 1000000}]},
+      {id: 'd_huy', person: 'Huy', kind: 'lent', amount: 300000, date: day(-60), dueDate: '', note: '', payments: [{date: day(-50), amount: 300000}]}
+    ];
+    S.goals = [
+      {id: 'g_bike', name: 'Xe máy mới', icon: '🏍️', target: 30000000, deadline: day(200), deposits: [{date: day(-60), amount: 8000000}, {date: day(-30), amount: 5000000}]},
+      {id: 'g_trip', name: 'Du lịch Nhật', icon: '✈️', target: 40000000, deadline: day(320), deposits: [{date: day(-20), amount: 6000000}]},
+      {id: 'g_fund', name: 'Quỹ khẩn cấp', icon: '🎯', target: 15000000, deadline: '', deposits: [{date: day(-90), amount: 10000000}, {date: day(-10), amount: 5000000}]}
+    ];
+    S.plansSeeded = true;
+  }
+
+  root.PFDemo = {active, dbName: active ? 'personal-finance-demo' : 'personal-finance', seed, seedGroups, seedPlans};
 })(typeof window !== 'undefined' ? window : globalThis);

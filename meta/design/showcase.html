@@ -139,7 +139,7 @@ a { color: var(--pri-2); }
       <p>The app runs in your browser with about three months of sample data, stored only in this browser. Tap, swipe and drag inside the phone like on a real device.</p>
       <ul>
         <li>Drag sheets down or tap outside to close them.</li>
-        <li>Drag the faded “+” bubble; it snaps to the nearest edge.</li>
+        <li>Tap “+” to add; hold it to add by voice.</li>
         <li>Quick add understands “phở 45k tiền mặt hôm qua”.</li>
       </ul>
     </div>
@@ -158,7 +158,7 @@ a { color: var(--pri-2); }
 const VIEWS = [
   {group: 'Screens', items: [
     {id: 'home', ic: '🏠', name: 'Home', run: "closeModal(); go('home')",
-      note: ['Home', 'Total balance with wallet chips, income and expenses vs. last month, budget alerts, top spending and recent transactions. The banner shows bank messages waiting in the inbox.'], tags: ['FR-040–045']},
+      note: ['Home', 'A greeting, the total balance on a black card with wallet chips, income and expenses vs. last month, shortcuts to groups, recurring, debts and savings, budget alerts, top spending and recent transactions. The banner shows bank messages waiting in the inbox.'], tags: ['FR-040–045']},
     {id: 'list', ic: '🧾', name: 'Activity · List', run: "closeModal(); actView='list'; go('activity')",
       note: ['Activity list', 'The month’s transactions grouped by day, with wallet and type filters and search. Tap a row to edit it.'], tags: ['FR-050']},
     {id: 'calendar', ic: '📅', name: 'Activity · Calendar', run: "closeModal(); actView='calendar'; go('activity')",
@@ -171,8 +171,14 @@ const VIEWS = [
       note: ['Groups & split bills', 'Create a group or join one with a 6-character invite code; each group shows what you are owed or owe. In the app groups are shared live through Firebase and need Google sign-in; the demo uses sample friends.'], tags: ['FR-100']},
     {id: 'group', ic: '🧮', name: 'Group detail', run: "closeModal(); curGroupId='g_dalat'; go('group')",
       note: ['Group detail', 'Balance for you, a suggested settle-up plan with the fewest payments (tap Paid to record one), the group’s expenses with your share, and past payments.'], tags: ['FR-100', 'FR-101']},
+    {id: 'recurring', ic: '🔁', name: 'Recurring', run: "closeModal(); go('recurring')",
+      note: ['Recurring transactions', 'Rent, salary, subscriptions: weekly, monthly or yearly. When one is due the app adds it, or puts a draft in the inbox to confirm. Shows what recurring expenses cost per month.'], tags: ['FR-110']},
+    {id: 'debts', ic: '🤝', name: 'Debts', run: "closeModal(); go('debts')",
+      note: ['Debts', 'Money you lent or borrowed, per person, with due dates, partial payments and overdue warnings. Debts do not change wallet balances.'], tags: ['FR-111']},
+    {id: 'goals', ic: '🌱', name: 'Savings goals', run: "closeModal(); go('goals')",
+      note: ['Savings goals', 'Each goal grows a potted plant – one of ten species – from a seed to full bloom as you get closer to the target. Shows how much to save per month to reach it by the target date.'], tags: ['FR-112']},
     {id: 'settings', ic: '⚙️', name: 'Settings', run: "closeModal(); go('settings')",
-      note: ['Settings', 'Account (guest mode or Google sign-in with sync), language, theme, default wallet, floating button, AI quick add, bank notifications, wallets, categories and backup.'], tags: ['FR-080–097']},
+      note: ['Settings', 'Account (guest mode or Google sign-in with sync), language, theme, app lock, default wallet, AI quick add, bank notifications, wallets, categories and backup.'], tags: ['FR-080–097']},
   ]},
   {group: 'Sheets', items: [
     {id: 'quick', ic: '⚡', name: 'Quick add', run: "go('home'); S.prefs.quickMode='quick'; openQuickSheet()",
@@ -185,6 +191,10 @@ const VIEWS = [
       note: ['Split an expense', 'Who paid, who shares it and how: equally, by shares or exact amounts, with a live preview of each person’s part. The server applies the same rules, so it always adds up.'], tags: ['FR-101']},
     {id: 'invite', ic: '👋', name: 'Invite to group', run: "curGroupId='g_dalat'; go('group'); openInvite(grp())",
       note: ['Invite', 'Share or copy the group’s invite code; friends enter it under Join with code.'], tags: ['FR-100']},
+    {id: 'goal', ic: '🌻', name: 'Goal detail', run: "closeModal(); go('goals'); openGoalDetail('g_bike')",
+      note: ['Goal detail', 'The plant in full size. Add money with one tap (+100k … +2M) and watch it grow; Undo takes it back.'], tags: ['FR-112']},
+    {id: 'debt', ic: '💸', name: 'Debt detail', run: "closeModal(); go('debts'); openDebtDetail('d_minh')",
+      note: ['Debt detail', 'What is left, payments so far, and a quick way to record a partial or full payment.'], tags: ['FR-111']},
     {id: 'month', ic: '🗓️', name: 'Month picker', run: "go('home'); openMonthPicker()",
       note: ['Month picker', 'Jump to any month; each month shows its total spending.'], tags: ['FR-045']},
     {id: 'wallet', ic: '👛', name: 'New wallet', run: "go('settings'); openWalletForm(null)",

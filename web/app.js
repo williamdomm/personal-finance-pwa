@@ -28,12 +28,13 @@ const SEED_CATS = [
 ];
 const SEED_WALLETS = [['w_cash', '💵'], ['w_bank', '🏦']];
 
-const DEFAULT_PREFS = {defaultWallet: 'w_bank', lang: '', theme: 'auto', ai: true, bubble: true, bubblePos: null, quickMode: 'quick'};
+const DEFAULT_PREFS = {defaultWallet: 'w_bank', lang: '', theme: 'auto', ai: true, quickMode: 'quick'};
 let S = {
   transactions: [], wallets: [], categories: [], budgets: [], seeded: false,
   sync: {url: '', key: '', serverTs: 0, lastSync: 0, lastError: ''},
   prefs: {...DEFAULT_PREFS},
   groups: [],     // groups & split bills (demo: this browser only, see groups.js)
+  recurring: [], debts: [], goals: [],   // plans (demo: this browser only, see plans.js)
   inbox: [],      // transactions detected from bank messages, waiting for confirmation (this device only)
   inboxSeen: []   // ids already handled, so the same message is never offered twice
 };
@@ -169,9 +170,10 @@ let toastTimer;
 function toast(msg, type, action) {
   const t = $('toast');
   t.innerHTML = esc(msg) + (action ? ` <button id="toastAct">${esc(action.label)}</button>` : '');
-  t.className = 'show' + (type === 'err' ? ' err' : '') + (action ? ' act' : '');
+  // With Undo: at the bottom (thumb reach). Plain messages: at the top, out of the way.
+  t.className = 'show' + (type === 'err' ? ' err' : '') + (action ? ' act' : ' top');
   if (action) $('toastAct').onclick = () => { t.className = ''; action.fn(); };
-  clearTimeout(toastTimer); toastTimer = setTimeout(() => t.className = '', action ? 5000 : 2600);
+  clearTimeout(toastTimer); toastTimer = setTimeout(() => t.className = action ? '' : 'top', action ? 5000 : 2000);
 }
 
 /* ================= Data access ================= */
@@ -270,7 +272,7 @@ function render() {
     b.innerHTML = svg(b.dataset.tab) + L('nav.' + b.dataset.tab);
   });
   const h = new Date().getHours();
-  const inGroups = tab === 'groups' || tab === 'group';
+  const inGroups = ['groups', 'group', 'recurring', 'debts', 'goals'].includes(tab);
   const g = tab === 'group' && grp();
   $('hdTitle').textContent = tab === 'home' ? L(h < 12 ? 'greet.morning' : h < 18 ? 'greet.afternoon' : 'greet.evening') : g ? g.name : L('title.' + tab);
   $('hdSub').textContent = tab === 'home' ? D().wdLong[new Date().getDay()] + ', ' + fmtDate(today()) : g ? L('title.groups') : '';
@@ -280,7 +282,7 @@ function render() {
   $('monthLabel').textContent = monthName(curMonth);
   $('prevM').setAttribute('aria-label', L('month.prev')); $('nextM').setAttribute('aria-label', L('month.next'));
   Object.values(charts).forEach(c => c.destroy()); charts = {};
-  ({home: renderHome, activity: renderActivity, insights: renderInsights, settings: renderSettings, groups: renderGroups, group: renderGroup})[tab]($('view'));
+  ({home: renderHome, activity: renderActivity, insights: renderInsights, settings: renderSettings, groups: renderGroups, group: renderGroup, recurring: renderRecurring, debts: renderDebts, goals: renderGoals})[tab]($('view'));
   setSyncUI();
 }
 
@@ -348,8 +350,13 @@ function renderHome(v) {
     <div class="tile in"><div class="tico">${svg('arrowIn')}</div><div class="muted">${L('income')}</div><div class="v">${fmtShort(inc)}</div>${delta(pctChange(inc, prev.inc))}</div>
     <div class="tile out"><div class="tico">${svg('arrowOut')}</div><div class="muted">${L('expenses')}</div><div class="v">${fmtShort(exp)}</div>${delta(pctChange(exp, prev.exp))}</div>
   </div>
-  <button class="card grp-row grp-home" data-goto="groups"><span class="ico">👥</span>
-    <span class="mid"><b>${L('title.groups')}</b><small>${L('grp.homeHint')}</small></span><span class="chev">›</span></button>
+  <div class="shortcuts">
+    ${[['groups', '👥', L('plans.groups'), L('plans.groupsHint')],
+       ['recurring', '🔁', L('plans.recurring'), S.recurring.length ? L('rec.count', {n: S.recurring.length}) : '–'],
+       ['debts', '🤝', L('plans.debts'), openDebts().length ? (debtNet() >= 0 ? '+' : '−') + fmtShort(Math.abs(debtNet())) : '–'],
+       ['goals', '🌱', L('plans.goals'), S.goals.length ? fmtShort(S.goals.reduce((s, g) => s + goalSaved(g), 0)) : '–']]
+      .map(([k, ic, name, sub]) => `<button class="card sc" data-goto="${k}"><span class="ico">${ic}</span><b>${esc(name)}</b><small>${esc(sub)}</small></button>`).join('')}
+  </div>
   ${alerts ? `<div class="card" style="padding:4px 12px 12px">${alerts}</div>` : ''}
   ${top.length ? `<div class="sec"><h3>${L('home.top')}</h3><button class="link" data-goto="insights:reports">${L('home.seeReport')}</button></div>
   <div class="card spend">${top.map(([id, a]) => { const c = catOf(id);
@@ -388,13 +395,13 @@ function renderTxList() {
     (!filt.type || t.type === filt.type) &&
     (!q || BankParser.fold([t.note, catOf(t.categoryId).name, walletName(t.walletId), t.toWalletId ? walletName(t.toWalletId) : ''].join(' ')).toLowerCase().includes(q))));
   const {inc, exp} = sums(list);
-  $('txSum').innerHTML = `${L('act.count', {n: list.length})} · <span class="inc">+${fmt(inc)}</span> · <span class="exp">−${fmt(exp)}</span>`;
+  $('txSum').innerHTML = `${L('act.count', {n: list.length})} · <span class="inc">↙ ${fmt(inc)}</span> · <span class="exp">↗ ${fmt(exp)}</span> · <span class="${inc - exp < 0 ? 'exp' : 'inc'}">${inc - exp < 0 ? '↘' : '↗'} ${fmt(Math.abs(inc - exp))}</span>`;
   if (!list.length) { $('txList').innerHTML = `<div class="card empty">${L('act.emptyMonth')}</div>`; return; }
   const groups = {};
   list.forEach(t => (groups[t.date] = groups[t.date] || []).push(t));
   $('txList').innerHTML = Object.keys(groups).map(d => {
     const g = groups[d], s = sums(g);
-    return `<div class="day"><span>${fmtDayLong(d)}</span><span>${s.inc ? '<span class="inc">+' + fmt(s.inc) + '</span> ' : ''}${s.exp ? '<span class="exp">−' + fmt(s.exp) + '</span>' : ''}</span></div>
+    return `<div class="day"><span>${fmtDayLong(d)}</span><span>${s.inc ? '<span class="inc">↙ ' + fmt(s.inc) + '</span> ' : ''}${s.exp ? '<span class="exp">↗ ' + fmt(s.exp) + '</span>' : ''}</span></div>
       <div class="card" style="padding:2px 14px">${g.map(t => txItem(t, false)).join('')}</div>`;
   }).join('');
 }
@@ -585,9 +592,6 @@ function renderSettings(v) {
     <label class="f" style="margin-top:0">${L('set.defWallet')}</label>
     <select id="defWallet">${live('wallets').map(w => opt(w.id, defaultWalletId(), esc(w.icon) + ' ' + esc(seedName(w)))).join('')}</select>
     <div class="hint">${L('set.defWalletHint')}</div>
-    <label class="switch-row" style="margin-top:14px"><span>${L('set.bubble')}</span><input type="checkbox" id="bubbleOn" ${S.prefs.bubble !== false ? 'checked' : ''}></label>
-    <div class="hint" style="margin-top:0">${L('set.bubbleHint')}</div>
-    <button class="btn sm" id="bubbleReset" style="margin-top:8px">${L('set.bubbleReset')}</button>
   </div>
   <div class="card">
     <h3>${L('set.ai')}</h3>
@@ -626,12 +630,10 @@ function renderSettings(v) {
   </div>`;
 
   $('signIn').onclick = () => toast(L('acc.demo'));
-  $('langSeg').onclick = e => { const b = e.target.closest('[data-lang]'); if (b) { S.prefs.lang = b.dataset.lang; persist(); render(); placeBubble(); } };
+  $('langSeg').onclick = e => { const b = e.target.closest('[data-lang]'); if (b) { S.prefs.lang = b.dataset.lang; persist(); render(); } };
   $('themeTgl').onclick = () => { S.prefs.theme = effectiveTheme() === 'dark' ? 'light' : 'dark'; persist(); applyTheme(); render(); };
   $('themeAuto').onchange = e => { S.prefs.theme = e.target.checked ? 'auto' : effectiveTheme(); persist(); applyTheme(); render(); };
   $('defWallet').onchange = e => { S.prefs.defaultWallet = e.target.value; persist(); toast(L('set.walletSaved')); };
-  $('bubbleOn').onchange = e => { S.prefs.bubble = e.target.checked; persist(); placeBubble(); };
-  $('bubbleReset').onclick = () => { S.prefs.bubblePos = null; S.prefs.bubble = true; persist(); placeBubble(); render(); };
   $('aiOn').onchange = e => { S.prefs.ai = e.target.checked; persist(); };
   $('openInbox').onclick = openInbox;
   $('addWallet').onclick = () => openWalletForm(null);
@@ -1011,60 +1013,6 @@ async function startVoice() {
   try { rec.start(); } catch (e) { btn.classList.remove('rec'); }
 }
 
-/* ================= Floating quick-add bubble =================
-   Drag anywhere; on release it sticks to the nearest side edge and its position is saved.
-   Tap → quick-add sheet. Hold (0.45 s) → quick add by voice. Dimmed unless pressed.
-   Kept a little away from the screen edge so it doesn't fight Android's edge-swipe "back" gesture. */
-const BUBBLE = 60, EDGE = 14;
-function bubbleBounds() {
-  const top = 90 + (parseInt(getComputedStyle(document.documentElement).getPropertyValue('--sat')) || 0);
-  return {top, bottom: window.innerHeight - BUBBLE - 100};
-}
-function placeBubble() {
-  const b = $('bubble');
-  if (S.prefs.bubble === false) { b.classList.add('hidden'); return; }
-  b.classList.remove('hidden');
-  const pos = S.prefs.bubblePos || {side: 'right', y: 0.62};
-  const {top, bottom} = bubbleBounds();
-  const x = pos.side === 'left' ? EDGE : window.innerWidth - BUBBLE - EDGE;
-  const y = Math.min(bottom, Math.max(top, pos.y * window.innerHeight));
-  b.style.transform = `translate(${x}px, ${y}px)`;
-  b.dataset.x = x; b.dataset.y = y;
-  b.setAttribute('aria-label', L('q.title'));
-}
-function initBubble() {
-  const b = $('bubble');
-  b.innerHTML = svg('plus');
-  let sx, sy, ox, oy, moved, pressTimer, longPressed, active = false;
-  b.addEventListener('pointerdown', e => {
-    active = true; moved = false; longPressed = false;
-    sx = e.clientX; sy = e.clientY; ox = +b.dataset.x; oy = +b.dataset.y;
-    b.setPointerCapture(e.pointerId); b.classList.add('active');
-    pressTimer = setTimeout(() => { if (!moved) { longPressed = true; b.classList.remove('active'); if (navigator.vibrate) navigator.vibrate(15); openQuickSheet({voice: true}); } }, 450);
-  });
-  b.addEventListener('pointermove', e => {
-    if (!active) return;
-    const dx = e.clientX - sx, dy = e.clientY - sy;
-    if (!moved && Math.hypot(dx, dy) < 8) return;
-    if (!moved) { moved = true; clearTimeout(pressTimer); b.classList.add('dragging'); }
-    const x = Math.min(window.innerWidth - BUBBLE, Math.max(0, ox + dx)), y = Math.min(window.innerHeight - BUBBLE, Math.max(0, oy + dy));
-    b.style.transform = `translate(${x}px, ${y}px)`; b.dataset.x = x; b.dataset.y = y;
-  });
-  const end = () => {
-    if (!active) return;
-    active = false; clearTimeout(pressTimer); b.classList.remove('dragging', 'active');
-    if (moved) {
-      const side = +b.dataset.x + BUBBLE / 2 < window.innerWidth / 2 ? 'left' : 'right';
-      S.prefs.bubblePos = {side, y: +b.dataset.y / window.innerHeight};
-      persist(); placeBubble();
-    } else if (!longPressed) openQuickSheet();
-  };
-  b.addEventListener('pointerup', end);
-  b.addEventListener('pointercancel', end);
-  window.addEventListener('resize', placeBubble);
-  placeBubble();
-}
-
 /* ================= Modals & forms ================= */
 let modalCloseTimer = null;
 function openModal(html) {
@@ -1282,7 +1230,12 @@ function openBudgetForm(b) {
 $('prevM').onclick = () => { curMonth = shiftMonth(curMonth, -1); render(); };
 $('nextM').onclick = () => { curMonth = shiftMonth(curMonth, 1); render(); };
 $('monthLabel').onclick = openMonthPicker;
-$('fab').onclick = () => openQuickSheet();
+(() => { // "+": tap = add sheet, hold = voice (same as the app)
+  const f = $('fab'); let timer, held = false;
+  f.addEventListener('pointerdown', () => { held = false; timer = setTimeout(() => { held = true; if (navigator.vibrate) navigator.vibrate(15); openQuickSheet({voice: true}); }, 450); });
+  ['pointerup', 'pointerleave', 'pointercancel'].forEach(ev => f.addEventListener(ev, () => clearTimeout(timer)));
+  f.onclick = () => { if (!held) openQuickSheet(); };
+})();
 initSheetDrag();
 $('fab').innerHTML = svg('plus');
 $('hdBack').onclick = () => go(tab === 'group' ? 'groups' : 'home');
@@ -1340,12 +1293,13 @@ setTimeout(hideBoot, 4000);                      // never get stuck on the launc
   ensureSeed();
   if (window.PFDemo && PFDemo.active && !S.demoSeeded) PFDemo.seed({S, upsert, stamp});
   if (!Array.isArray(S.groups)) S.groups = [];
+  ['recurring', 'debts', 'goals'].forEach(k => { if (!Array.isArray(S[k])) S[k] = []; });
+  if (window.PFDemo && PFDemo.active && !S.plansSeeded) PFDemo.seedPlans(S);
   if (window.PFDemo && PFDemo.active && !S.groupsSeeded) PFDemo.seedGroups(S);
   if (window.PFDemo && PFDemo.active && new Date().getDate() < 8) curMonth = shiftMonth(curMonth, -1);   // early in the month: show a full month
   applyTheme();
   persist();
   render();
-  initBubble();
   if (window.PFDemo && PFDemo.active) toast(L('demo.hint'));
   if (navigator.storage && navigator.storage.persist) navigator.storage.persist().catch(() => {});
   // Shared from another app (Android share sheet → "Finance"): read it as a bank message

@@ -30,8 +30,8 @@ await cmd('Page.navigate', {url: url + (url.includes('?') ? '&' : '?') + 'demo'}
 await ev(`(async () => { S.prefs.lang = 'en'; S.prefs.theme = 'light'; await persist(); })()`);
 await cmd('Page.reload'); await sleep(4500);   // let the demo toast disappear
 
-const shot = async (name, setup, wait = 900, bubble = false) => {
-  await ev(`(async () => { const BUBBLE = ${bubble}; closeModal && closeModal(); window.scrollTo(0,0); curMonth = shiftMonth(today().slice(0,7), -1); selDay = curMonth + '-14'; $('bubble').style.display = BUBBLE ? '' : 'none'; ${setup} })()`); await sleep(wait);
+const shot = async (name, setup, wait = 900) => {
+  await ev(`(async () => { closeModal && closeModal(); window.scrollTo(0,0); curMonth = shiftMonth(today().slice(0,7), -1); selDay = curMonth + '-14'; ${setup} })()`); await sleep(wait);
   const r = await cmd('Page.captureScreenshot', {format: 'webp', quality: 82});
   writeFileSync(join(outDir, name + '.webp'), Buffer.from(r.result.data, 'base64')); console.log('saved', name);
 };
@@ -48,6 +48,10 @@ await shot('group', `curGroupId='g_dalat'; go('group');`);
 await shot('split-expense', `curGroupId='g_dalat'; go('group'); openExpenseForm(grp()); $('eTitle').value = 'Hotpot dinner'; $('eAmt').value = '1,200,000'; $('eAmt').dispatchEvent(new Event('input')); document.activeElement.blur();`, 1000);
 await shot('quick-add', `go('home'); S.prefs.quickMode='quick'; openQuickSheet();`, 1000);
 await shot('add-transaction', `go('home'); openTxForm(null);`, 1000);
-await shot('dark', `${theme('dark')} go('home');`, 1200, true);
+await shot('recurring', `go('recurring');`);
+await shot('debts', `go('debts');`);
+await shot('goals', `go('goals');`, 1400);
+await shot('goal', `go('goals'); openGoalDetail('g_bike');`, 1400);
+await shot('dark', `${theme('dark')} go('home');`, 1200);
 ws.close(); chrome.kill();
 process.exit(0);

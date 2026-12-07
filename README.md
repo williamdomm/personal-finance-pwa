@@ -33,6 +33,11 @@ The Android app (v2) is written in **Flutter** (iOS later) with a **Firebase** b
   <img src="meta/design/screens/group.webp" width="200" alt="Group detail">
   <img src="meta/design/screens/split-expense.webp" width="200" alt="Split an expense">
 </p>
+<p align="center">
+  <img src="meta/design/screens/goals.webp" width="200" alt="Savings goals">
+  <img src="meta/design/screens/debts.webp" width="200" alt="Debts">
+  <img src="meta/design/screens/recurring.webp" width="200" alt="Recurring transactions">
+</p>
 
 ## Features
 
@@ -44,7 +49,7 @@ The Android app (v2) is written in **Flutter** (iOS later) with a **Firebase** b
 - **Optional Google sign-in**: back up to the cloud and sync across devices automatically; the data already on the phone joins your account. When signing out you choose to keep the data on the phone or remove it
 - **Recurring transactions**: rent, internet, salary… repeat weekly / monthly / yearly; when due they wait in the inbox for one-tap confirmation, or are added automatically
 - **Debts**: who owes you and whom you owe, with due dates and partial repayments
-- **Savings goals**: a target and deadline, add money as you go, see how much to save per month
+- **Savings goals that grow**: each goal is a potted plant (one of ten species) that sprouts, grows and blooms as you get closer to the target; add money in one tap and see how much to save per month
 - **Groups & split bills** (signed-in users): create a group, invite friends with a code, add shared expenses split equally / by shares / exact amounts, see who owes whom with a suggested settle-up plan, record payments – live for every member
 - **Bank inbox**: balance-change messages from your bank become draft transactions you confirm with one tap
   - **Android app** reads bank / e-wallet notifications automatically (even when closed)
@@ -234,7 +239,7 @@ The Firebase client config (`apps/mobile/lib/config/firebase_options.dart`, `app
 
 ## Web demo (v1)
 
-The original web app in `web/` (dependency-free PWA, IndexedDB, cache-first service worker) now only serves the [live demo](https://williamdomm.github.io/personal-finance-pwa/). It is local-only: no account, no sync, no online AI. `.github/workflows/pages.yml` runs `scripts/build-site.sh` on merges to `main` and stamps the service worker's `VERSION` with the commit hash. Demo mode (`web/demo.js`) turns on under `/demo/` or with `?demo`, uses its own IndexedDB database and seeds about three months of sample data.
+The original web app in `web/` (dependency-free PWA, IndexedDB, cache-first service worker) now only serves the [live demo](https://williamdomm.github.io/personal-finance-pwa/). It shows the same screens as the app (black balance card, shortcut tiles, recurring transactions, debts, savings goals with growing plants, groups with sample friends) but is local-only: no account, no sync, no online AI. `.github/workflows/pages.yml` runs `scripts/build-site.sh` on merges to `main` and stamps the service worker's `VERSION` with the commit hash. Demo mode (`web/demo.js`) turns on under `/demo/` or with `?demo`, uses its own IndexedDB database and seeds about three months of sample data.
 
 ```bash
 npm test                                   # web parser tests
