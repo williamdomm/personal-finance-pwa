@@ -46,11 +46,80 @@ class InboxRepository extends ChangeNotifier with WidgetsBindingObserver {
     WidgetsBinding.instance.addObserver(this);
     _sub = _notifications.onNotification.listen((_) => pullNotifications());
     unawaited(pullNotifications());
+    // Recurring transactions can also arrive by sync or be edited: check whenever data changes.
+    _ledger.addListener(_onLedger);
+    unawaited(runRecurring());
   }
 
   @override
   void didChangeAppLifecycleState(AppLifecycleState state) {
-    if (state == AppLifecycleState.resumed) pullNotifications();
+    if (state == AppLifecycleState.resumed) {
+      pullNotifications();
+      runRecurring();
+    }
+  }
+
+  void _onLedger() {
+    final today = todayIso();
+    if (_ledger.ledger.recurring.any((r) => r.due(today, max: 1).isNotEmpty)) runRecurring();
+  }
+
+  bool _runningRecurring = false;
+
+  /// Turns due occurrences of recurring transactions into transactions (auto) or inbox drafts
+  /// (confirm with one tap), at most 12 per item, and remembers the last one (FR-110). Ids are
+  /// derived from the occurrence, so two devices never add the same occurrence twice.
+  Future<void> runRecurring() async {
+    if (_runningRecurring) return;
+    _runningRecurring = true;
+    try {
+      final today = todayIso();
+      var drafts = 0;
+      for (final r in List.of(_ledger.ledger.recurring)) {
+        final dates = r.due(today);
+        if (dates.isEmpty) continue;
+        final txs = <Transaction>[];
+        for (final d in dates) {
+          final id = r.txId(d);
+          if (_ledger.ledger.transaction(id) != null) continue;
+          if (r.auto) {
+            txs.add(Transaction(
+              id: id,
+              type: r.type,
+              amount: r.amount,
+              categoryId: r.categoryId,
+              walletId: r.walletId,
+              date: d,
+              note: r.note,
+              createdAt: stamp(),
+              updatedAt: 0,
+            ));
+          } else if (!_items.any((i) => i.id == id) &&
+              await (_db.select(_db.seenIds)..where((s) => s.id.equals(id))).getSingleOrNull() == null) {
+            await _db.into(_db.inboxItems).insertOnConflictUpdate(_row(InboxItem(
+                  id: id,
+                  type: r.type,
+                  amount: r.amount,
+                  note: r.note,
+                  date: d,
+                  categoryId: r.categoryId,
+                  walletId: r.walletId,
+                  source: 'recurring',
+                  time: DateTime.now().millisecondsSinceEpoch,
+                )));
+            drafts++;
+          }
+        }
+        if (txs.isNotEmpty) await _ledger.saveTransactions(txs);
+        await _ledger.savePlan(r.copyWith(lastDate: dates.last));
+      }
+      if (drafts > 0) {
+        await _reload();
+        onNewItems?.call(drafts);
+      }
+    } finally {
+      _runningRecurring = false;
+    }
   }
 
   Future<void> _reload() async {
@@ -126,9 +195,9 @@ class InboxRepository extends ChangeNotifier with WidgetsBindingObserver {
   Future<String?> confirm(String id, {Transaction? edited, String? categoryId}) async {
     final it = _items.where((i) => i.id == id).firstOrNull;
     if (it == null) return null;
-    final saved = await _ledger.saveTransaction(edited ??
+    final saved = await _ledger.saveTransaction(edited?.copyWith(id: it.source == 'recurring' ? it.id : edited.id) ??
         Transaction(
-          id: '',
+          id: it.source == 'recurring' ? it.id : '',
           type: it.type,
           amount: it.amount,
           categoryId: categoryId ?? it.categoryId,
@@ -206,6 +275,7 @@ class InboxRepository extends ChangeNotifier with WidgetsBindingObserver {
 
   @override
   void dispose() {
+    _ledger.removeListener(_onLedger);
     _sub?.cancel();
     WidgetsBinding.instance.removeObserver(this);
     super.dispose();

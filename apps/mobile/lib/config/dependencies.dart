@@ -20,6 +20,7 @@ import '../data/services/groups/groups_service.dart';
 import '../data/services/notifications/bank_notification_service.dart';
 import '../ui/add_transaction/view_models/transactions_view_model.dart';
 import '../ui/inbox/view_models/inbox_view_model.dart';
+import '../ui/plans/view_models/plans_view_model.dart';
 import '../ui/settings/view_models/settings_view_model.dart';
 import '../ui/shell/view_models/shell_view_model.dart';
 import 'firebase_options.dart';
@@ -75,5 +76,6 @@ class Dependencies {
         ChangeNotifierProvider(create: (_) => TransactionsViewModel(ledger, settings, inbox, sync, cloudAi, ai)),
         ChangeNotifierProvider(create: (_) => SettingsViewModel(ledger, settings, sync, auth, ai, notifications)),
         ChangeNotifierProvider(create: (_) => InboxViewModel(inbox, ledger)),
+        ChangeNotifierProvider(create: (_) => PlansViewModel(ledger, settings, inbox)),
       ];
 }

@@ -293,3 +293,25 @@ class FieldLabel extends StatelessWidget {
         child: Text(text.toUpperCase(), style: context.text.labelSmall),
       );
 }
+
+/// A wrapping row of single-choice chips (wallets, dates).
+class ChipChoices<T> extends StatelessWidget {
+  const ChipChoices({super.key, required this.items, required this.value, required this.onChanged});
+  final List<(T, String)> items;
+  final T value;
+  final ValueChanged<T> onChanged;
+
+  @override
+  Widget build(BuildContext context) => Wrap(spacing: 8, runSpacing: 8, children: [
+        for (final (v, label) in items)
+          ChoiceChip(
+            label: Text(label),
+            selected: v == value,
+            showCheckmark: false,
+            onSelected: (_) {
+              HapticFeedback.selectionClick();
+              onChanged(v);
+            },
+          ),
+      ]);
+}

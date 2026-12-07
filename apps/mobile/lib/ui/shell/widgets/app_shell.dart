@@ -1,6 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter/services.dart';
 import 'package:go_router/go_router.dart';
+import 'package:hugeicons/hugeicons.dart';
 import 'package:provider/provider.dart';
 
 import '../../../data/repositories/settings_repository.dart';
@@ -64,15 +65,15 @@ class _BottomBar extends StatelessWidget {
   Widget build(BuildContext context) {
     final l = context.l, fin = context.fin;
     final items = [
-      (Icons.space_dashboard_rounded, Icons.space_dashboard_outlined, l.navHome),
-      (Icons.receipt_long_rounded, Icons.receipt_long_outlined, l.navActivity),
-      (Icons.insights_rounded, Icons.insights_rounded, l.navInsights),
-      (Icons.settings_rounded, Icons.settings_outlined, l.navSettings),
+      (HugeIcons.strokeRoundedHome09, l.navHome),
+      (HugeIcons.strokeRoundedInvoice03, l.navActivity),
+      (HugeIcons.strokeRoundedPieChart, l.navInsights),
+      (HugeIcons.strokeRoundedSettings02, l.navSettings),
     ];
     final dark = Theme.of(context).brightness == Brightness.dark;
     final text = context.colors.onSurface;
     Widget tab(int i) {
-      final (on, off, label) = items[i];
+      final (icon, label) = items[i];
       final sel = i == index;
       return Expanded(
         child: InkResponse(
@@ -92,7 +93,8 @@ class _BottomBar extends StatelessWidget {
               child: AnimatedScale(
                 duration: const Duration(milliseconds: 220),
                 scale: sel ? 1.06 : 1,
-                child: Icon(sel ? on : off, color: sel ? context.colors.primary : fin.muted, size: 24),
+                // Hugeicons (stroke rounded); the selected tab gets a bolder stroke.
+                child: HugeIcon(icon: icon, color: sel ? context.colors.primary : fin.muted, size: 24, strokeWidth: sel ? 2.1 : 1.6),
               ),
             ),
             const SizedBox(height: 3),
@@ -146,7 +148,7 @@ class _BottomBar extends StatelessWidget {
                       borderRadius: BorderRadius.circular(17),
                       boxShadow: [BoxShadow(color: const Color(0xFF6D5DFC).withValues(alpha: .40), blurRadius: 14, offset: const Offset(0, 6))],
                     ),
-                    child: const Icon(Icons.add_rounded, color: Colors.white, size: 30),
+                    child: const Center(child: HugeIcon(icon: HugeIcons.strokeRoundedAdd01, color: Colors.white, size: 28, strokeWidth: 2.4)),
                   ),
                 ),
               ),

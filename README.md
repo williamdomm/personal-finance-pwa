@@ -40,6 +40,9 @@ The Android app (v2) is written in **Flutter** (iOS later) with a **Firebase** b
 - **Budgets**: monthly limits per category, with warnings at 80% and when you go over
 - **Fully offline, no account needed**: data is stored on the device (SQLite)
 - **Optional Google sign-in**: back up to the cloud and sync across devices automatically; the data already on the phone joins your account. When signing out you choose to keep the data on the phone or remove it
+- **Recurring transactions**: rent, internet, salary… repeat weekly / monthly / yearly; when due they wait in the inbox for one-tap confirmation, or are added automatically
+- **Debts**: who owes you and whom you owe, with due dates and partial repayments
+- **Savings goals**: a target and deadline, add money as you go, see how much to save per month
 - **Groups & split bills** (signed-in users): create a group, invite friends with a code, add shared expenses split equally / by shares / exact amounts, see who owes whom with a suggested settle-up plan, record payments – live for every member
 - **Bank inbox**: balance-change messages from your bank become draft transactions you confirm with one tap
   - **Android app** reads bank / e-wallet notifications automatically (even when closed)
@@ -136,7 +139,7 @@ Platform code lives only in the plugin packages: `bank_notifications` (Kotlin `N
 
 | Path | Who can read | Who can write |
 |---|---|---|
-| `users/{uid}/{transactions,wallets,categories,budgets}/{id}` | the owner | the owner (field whitelist per table, `syncedAt` = server time, no hard deletes) |
+| `users/{uid}/{transactions,wallets,categories,budgets,recurring,debts,goals}/{id}` | the owner | the owner (field whitelist per table, `syncedAt` = server time, no hard deletes) |
 | `groups/{gid}` + `expenses/`, `settlements/` | group members | only the `groups` function |
 | `invites/{code}`, `ai_usage/{uid}` | nobody (server only) | only the functions |
 

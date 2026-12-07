@@ -1,3 +1,4 @@
+import 'dart:convert';
 import 'dart:math';
 
 import 'package:drift/drift.dart';
@@ -5,6 +6,7 @@ import 'package:flutter/foundation.dart' show ChangeNotifier;
 import 'package:vn_finance_parser/vn_finance_parser.dart';
 
 import '../../domain/models/ledger.dart';
+import '../../domain/models/plans.dart';
 import '../../domain/models/records.dart';
 import '../../domain/models/seed.dart';
 import '../services/database/app_database.dart';
@@ -43,6 +45,7 @@ class LedgerRepository extends ChangeNotifier {
       wallets: (await _db.select(_db.wallets).get()).map(_wallet).toList(),
       categories: (await _db.select(_db.categories).get()).map(_category).toList(),
       budgets: (await _db.select(_db.budgets).get()).map(_budget).toList(),
+      plans: (await _db.select(_db.planRows).get()).map(_plan).toList(),
     );
   }
 
@@ -133,6 +136,23 @@ class LedgerRepository extends ChangeNotifier {
     if (b != null) await saveBudget(b.copyWith(deleted: true));
   }
 
+  /* ---------------- Recurring, debts, goals ---------------- */
+
+  /// Inserts or updates a recurring transaction, debt or goal (new id if empty).
+  Future<T> savePlan<T extends PlanRecord>(T r) async {
+    final prefix = switch (r) { Recurring _ => 'rc', Debt _ => 'd', _ => 'g' };
+    final id = r.id.isEmpty ? newId(prefix) : r.id;
+    final rec = withSyncState(r, id: id, updatedAt: _nextUpdatedAt(_ledger.plan(id)?.updatedAt), dirty: true) as T;
+    await _db.into(_db.planRows).insertOnConflictUpdate(_planRow(rec));
+    await _commit();
+    return rec;
+  }
+
+  Future<void> deletePlan(String id) async {
+    final r = _ledger.plan(id);
+    if (r != null) await savePlan(withSyncState(r, deleted: true));
+  }
+
   /* ---------------- Sync support ---------------- */
 
   /// Dirty rows per table in the sync format.
@@ -141,6 +161,7 @@ class LedgerRepository extends ChangeNotifier {
         'wallets': [for (final r in _ledger.allWallets.where((r) => r.dirty)) r.toSyncJson()],
         'categories': [for (final r in _ledger.allCategories.where((r) => r.dirty)) r.toSyncJson()],
         'budgets': [for (final r in _ledger.allBudgets.where((r) => r.dirty)) r.toSyncJson()],
+        for (final t in planTables) t: [for (final r in _ledger.allPlans.where((r) => r.dirty && tableOf(r) == t)) r.toSyncJson()],
       };
 
   /// After a successful push: rows not edited since they were sent are clean again.
@@ -170,6 +191,9 @@ class LedgerRepository extends ChangeNotifier {
       }
       for (final b in _ledger.allBudgets.where((r) => r.dirty && stillAsSent('budgets', r.id, r.updatedAt))) {
         await _db.into(_db.budgets).insertOnConflictUpdate(_budgetRow(b.copyWith(dirty: false)));
+      }
+      for (final r in _ledger.allPlans.where((r) => r.dirty && stillAsSent(tableOf(r), r.id, r.updatedAt))) {
+        await _db.into(_db.planRows).insertOnConflictUpdate(_planRow(withSyncState(r, dirty: false)));
       }
       await _reload();
 
@@ -205,6 +229,16 @@ class LedgerRepository extends ChangeNotifier {
         if (loc?.updatedAt != inc.updatedAt) changed++;
         await _db.into(_db.budgets).insertOnConflictUpdate(_budgetRow(inc));
       }
+      for (final t in planTables) {
+        for (final j in rows(t)) {
+          final inc = parsePlan(t, j);
+          if (inc.id.isEmpty) continue;
+          final loc = _ledger.plan(inc.id);
+          if (keepLocal(loc == null ? null : (dirty: loc.dirty, updatedAt: loc.updatedAt), inc.updatedAt)) continue;
+          if (loc?.updatedAt != inc.updatedAt) changed++;
+          await _db.into(_db.planRows).insertOnConflictUpdate(_planRow(inc));
+        }
+      }
     });
     await _commit();
     return changed;
@@ -218,6 +252,7 @@ class LedgerRepository extends ChangeNotifier {
       await _db.delete(_db.wallets).go();
       await _db.delete(_db.categories).go();
       await _db.delete(_db.budgets).go();
+      await _db.delete(_db.planRows).go();
       await _db.batch((b) {
         b.insertAllOnConflictUpdate(_db.categories, seedCategoryRecords().map(_categoryRow));
         b.insertAllOnConflictUpdate(_db.wallets, seedWalletRecords().map(_walletRow));
@@ -233,6 +268,7 @@ class LedgerRepository extends ChangeNotifier {
       await _db.update(_db.wallets).write(const WalletsCompanion(dirty: Value(true)));
       await _db.update(_db.categories).write(const CategoriesCompanion(dirty: Value(true)));
       await _db.update(_db.budgets).write(const BudgetsCompanion(dirty: Value(true)));
+      await _db.update(_db.planRows).write(const PlanRowsCompanion(dirty: Value(true)));
     });
     await _commit();
   }
@@ -253,6 +289,7 @@ class LedgerRepository extends ChangeNotifier {
         'wallets': [for (final r in _ledger.allWallets) r.toSyncJson()],
         'categories': [for (final r in _ledger.allCategories) r.toSyncJson()],
         'budgets': [for (final r in _ledger.allBudgets) r.toSyncJson()],
+        for (final t in planTables) t: [for (final r in _ledger.allPlans.where((r) => tableOf(r) == t)) r.toSyncJson()],
       };
 
   /// Imports a backup; a row replaces the local one only when it is newer. Returns rows imported.
@@ -286,6 +323,14 @@ class LedgerRepository extends ChangeNotifier {
         if (r.id.isEmpty || !newer(_ledger.budget(r.id)?.updatedAt, r.updatedAt)) continue;
         await _db.into(_db.budgets).insertOnConflictUpdate(_budgetRow(r.copyWith(dirty: true)));
         n++;
+      }
+      for (final t in planTables) {
+        for (final j in rows(t)) {
+          final r = parsePlan(t, j);
+          if (r.id.isEmpty || !newer(_ledger.plan(r.id)?.updatedAt, r.updatedAt)) continue;
+          await _db.into(_db.planRows).insertOnConflictUpdate(_planRow(withSyncState(r, dirty: true)));
+          n++;
+        }
       }
     });
     await _commit();
@@ -357,4 +402,12 @@ class LedgerRepository extends ChangeNotifier {
 
   static BudgetRow _budgetRow(Budget b) => BudgetRow(
       id: b.id, updatedAt: b.updatedAt, deleted: b.deleted, dirty: b.dirty, categoryId: b.categoryId, limit: b.limit);
+
+  static PlanRecord _plan(PlanRow r) {
+    final j = (jsonDecode(r.data) as Map).cast<String, Object?>();
+    return withSyncState(parsePlan(r.kind, {...j, 'id': r.id, 'updatedAt': r.updatedAt}), deleted: r.deleted, dirty: r.dirty);
+  }
+
+  static PlanRow _planRow(PlanRecord r) => PlanRow(
+      id: r.id, updatedAt: r.updatedAt, deleted: r.deleted, dirty: r.dirty, kind: tableOf(r), data: jsonEncode(r.toSyncJson()));
 }

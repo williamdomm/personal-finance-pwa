@@ -49,6 +49,14 @@ class Budgets extends Table with SyncColumns {
   IntColumn get limit => integer().named('limit_amount')();
 }
 
+/// Recurring transactions, debts and savings goals: one row per record, the record itself as
+/// JSON in the sync format ([kind] = sync table: `recurring` | `debts` | `goals`).
+@DataClassName('PlanRow')
+class PlanRows extends Table with SyncColumns {
+  TextColumn get kind => text()();
+  TextColumn get data => text()();
+}
+
 /// Drafts from bank messages (device only).
 @DataClassName('InboxRow')
 class InboxItems extends Table {
@@ -88,12 +96,19 @@ class Meta extends Table {
   Set<Column<Object>> get primaryKey => {key};
 }
 
-@DriftDatabase(tables: [Transactions, Wallets, Categories, Budgets, InboxItems, SeenIds, Meta])
+@DriftDatabase(tables: [Transactions, Wallets, Categories, Budgets, PlanRows, InboxItems, SeenIds, Meta])
 class AppDatabase extends _$AppDatabase {
   AppDatabase([QueryExecutor? executor]) : super(executor ?? driftDatabase(name: 'personal_finance'));
 
   @override
-  int get schemaVersion => 1;
+  int get schemaVersion => 2;
+
+  @override
+  MigrationStrategy get migration => MigrationStrategy(
+        onUpgrade: (m, from, to) async {
+          if (from < 2) await m.createTable(planRows);
+        },
+      );
 
   Future<String?> getMeta(String key) async =>
       (await (select(meta)..where((m) => m.key.equals(key))).getSingleOrNull())?.value;

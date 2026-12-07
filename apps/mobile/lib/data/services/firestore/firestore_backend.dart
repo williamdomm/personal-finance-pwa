@@ -13,7 +13,7 @@ class FirestoreBackend implements SyncBackend {
   final FirebaseFirestore _db;
   final String uid;
 
-  static const tables = ['transactions', 'wallets', 'categories', 'budgets'];
+  static const tables = ['transactions', 'wallets', 'categories', 'budgets', 'recurring', 'debts', 'goals'];
 
   /// Firestore allows 500 writes per transaction; stay well below.
   static const _chunk = 200;

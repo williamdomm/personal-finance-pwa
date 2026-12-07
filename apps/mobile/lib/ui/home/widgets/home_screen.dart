@@ -1,5 +1,6 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:go_router/go_router.dart';
+import 'package:hugeicons/hugeicons.dart';
 import 'package:provider/provider.dart';
 import 'package:vn_finance_parser/vn_finance_parser.dart';
 
@@ -7,6 +8,7 @@ import '../../../domain/models/ledger.dart';
 import '../../../routing/routes.dart';
 import '../../../utils/dates.dart';
 import '../../add_transaction/view_models/transactions_view_model.dart';
+import '../../plans/view_models/plans_view_model.dart';
 import '../../add_transaction/widgets/add_sheets.dart';
 import '../../core/l10n/l10n.dart';
 import '../../core/theme/app_theme.dart';
@@ -65,21 +67,8 @@ class HomeScreen extends StatelessWidget {
         ]),
         const SizedBox(height: 12),
         _BudgetCard(usage: ledger.budgetUsage(vm.month), month: vm.month, hasSpending: now.expense > 0),
-        AppCard(
-          onTap: () => context.push(Routes.groups),
-          padding: const EdgeInsets.all(14),
-          child: Row(children: [
-            IconTile.icon(Icons.groups_rounded, color: context.colors.primary),
-            const SizedBox(width: 12),
-            Expanded(
-              child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                Text(l.grpTitle, style: const TextStyle(fontWeight: FontWeight.w700)),
-                Text(l.grpHomeHint, maxLines: 1, overflow: TextOverflow.ellipsis, style: context.text.bodySmall),
-              ]),
-            ),
-            Icon(Icons.chevron_right_rounded, color: fin.muted),
-          ]),
-        ),
+        const _Shortcuts(),
+        const SizedBox(height: 12),
         if (alerts.isNotEmpty) ...[
           const SizedBox(height: 12),
           for (final a in alerts)
@@ -300,5 +289,44 @@ class _BudgetCard extends StatelessWidget {
         ]),
       ),
     );
+  }
+}
+
+/// Groups · Recurring · Debts · Savings: one row of compact tiles, each with its key number.
+class _Shortcuts extends StatelessWidget {
+  const _Shortcuts();
+
+  @override
+  Widget build(BuildContext context) {
+    final p = context.watch<PlansViewModel>();
+    final l = context.l, f = context.fmt;
+    Widget tile(List<List<dynamic>> icon, String label, String value, String route) => Expanded(
+          child: AppCard(
+            onTap: () => context.push(route),
+            padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 12),
+            child: Column(children: [
+              Container(
+                width: 40,
+                height: 40,
+                alignment: Alignment.center,
+                decoration: BoxDecoration(color: context.colors.primaryContainer, borderRadius: BorderRadius.circular(13)),
+                child: HugeIcon(icon: icon, color: context.colors.primary, size: 22, strokeWidth: 1.8),
+              ),
+              const SizedBox(height: 6),
+              Text(label, maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 13)),
+              Text(value, maxLines: 1, overflow: TextOverflow.ellipsis, style: context.text.bodySmall?.copyWith(fontSize: 11.5)),
+            ]),
+          ),
+        );
+    final net = p.owedToMe - p.iOwe;
+    return Row(children: [
+      tile(HugeIcons.strokeRoundedUserGroup, l.plansGroups, l.plansGroupsHint, Routes.groups),
+      const SizedBox(width: 8),
+      tile(HugeIcons.strokeRoundedRepeat, l.plansRecurring, p.recurring.isEmpty ? '–' : l.recCount(p.recurring.length), Routes.recurring),
+      const SizedBox(width: 8),
+      tile(HugeIcons.strokeRoundedAgreement01, l.plansDebts, p.openDebts.isEmpty ? '–' : '${net >= 0 ? '+' : '−'}${f.short(net.abs())}', Routes.debts),
+      const SizedBox(width: 8),
+      tile(HugeIcons.strokeRoundedPiggyBank, l.plansGoals, p.goals.isEmpty ? '–' : f.short(p.totalSaved), Routes.goals),
+    ]);
   }
 }

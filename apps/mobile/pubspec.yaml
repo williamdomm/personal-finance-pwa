@@ -42,6 +42,7 @@ dependencies:
   cloud_firestore: ^7.2.0
   google_sign_in: ^7.2.0
   cloud_functions: ^7.1.0
+  hugeicons: ^4.4.0
 dev_dependencies:
   flutter_test:
     sdk: flutter
