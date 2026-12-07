@@ -56,7 +56,7 @@ class _ToastHostState extends State<ToastHost> {
     _timer?.cancel();
     final t = _toast.value;
     if (t != null) {
-      _timer = Timer(Duration(milliseconds: t.actionLabel != null ? 5000 : 2600), () {
+      _timer = Timer(Duration(milliseconds: t.actionLabel != null ? 5000 : 2000), () {
         if (_toast.value == t) _toast.value = null;
       });
     }
@@ -82,32 +82,48 @@ class _ToastHostState extends State<ToastHost> {
           ),
           child: t == null
               ? const SizedBox.shrink()
-              : Material(
+              // Compact pill; swipe it sideways or down to dismiss at once.
+              : Dismissible(
                   key: ObjectKey(t),
-                  elevation: 6,
-                  borderRadius: BorderRadius.circular(14),
-                  color: t.error ? context.fin.expense : (dark ? const Color(0xFFE8EAF2) : const Color(0xFF1E2230)),
-                  child: Padding(
-                    padding: EdgeInsets.fromLTRB(16, 6, t.actionLabel == null ? 16 : 4, 6),
-                    child: ConstrainedBox(
-                      constraints: const BoxConstraints(minHeight: 40),
-                      child: Row(children: [
-                        Expanded(
-                          child: Text(t.message,
-                              style: TextStyle(
-                                  color: t.error ? Colors.white : (dark ? const Color(0xFF0F172A) : Colors.white),
-                                  fontWeight: FontWeight.w600)),
-                        ),
-                        if (t.actionLabel != null)
-                          TextButton(
-                            onPressed: () {
-                              _toast.value = null;
-                              t.onAction?.call();
-                            },
-                            child: Text(t.actionLabel!,
-                                style: TextStyle(fontWeight: FontWeight.w800, color: dark ? const Color(0xFF5B4CF5) : const Color(0xFFB8AEFF))),
+                  direction: DismissDirection.horizontal,
+                  onDismissed: (_) => _toast.value = null,
+                  child: Dismissible(
+                    key: ValueKey(t.hashCode),
+                    direction: DismissDirection.down,
+                    onDismissed: (_) => _toast.value = null,
+                    child: Center(
+                      child: Material(
+                        elevation: 4,
+                        shape: const StadiumBorder(),
+                        color: t.error ? context.fin.expense : (dark ? const Color(0xFFE8EAF2) : const Color(0xFF1E2230)),
+                        child: Padding(
+                          padding: EdgeInsets.fromLTRB(18, 2, t.actionLabel == null ? 18 : 6, 2),
+                          child: ConstrainedBox(
+                            constraints: const BoxConstraints(minHeight: 40),
+                            child: Row(mainAxisSize: MainAxisSize.min, children: [
+                              Flexible(
+                                child: Text(t.message,
+                                    maxLines: 2,
+                                    overflow: TextOverflow.ellipsis,
+                                    style: TextStyle(
+                                        fontSize: 14,
+                                        color: t.error ? Colors.white : (dark ? const Color(0xFF0F172A) : Colors.white),
+                                        fontWeight: FontWeight.w600)),
+                              ),
+                              if (t.actionLabel != null)
+                                TextButton(
+                                  style: TextButton.styleFrom(visualDensity: VisualDensity.compact),
+                                  onPressed: () {
+                                    _toast.value = null;
+                                    t.onAction?.call();
+                                  },
+                                  child: Text(t.actionLabel!,
+                                      style: TextStyle(fontWeight: FontWeight.w800, color: dark ? const Color(0xFF5B4CF5) : const Color(0xFFB8AEFF))),
+                                ),
+                            ]),
                           ),
-                      ]),
+                        ),
+                      ),
                     ),
                   ),
                 ),

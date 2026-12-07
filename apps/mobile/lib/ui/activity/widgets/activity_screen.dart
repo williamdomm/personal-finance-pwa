@@ -1,3 +1,4 @@
+import 'package:hugeicons/hugeicons.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
 import 'package:vn_finance_parser/vn_finance_parser.dart';
@@ -37,6 +38,7 @@ class _ActivityScreenState extends State<ActivityScreen> {
         const SizedBox(height: 8),
         Segmented<ActivityView>(
           items: [(ActivityView.list, l.actList), (ActivityView.calendar, l.actCalendar)],
+          icons: const [HugeIcons.strokeRoundedLeftToRightListBullet, HugeIcons.strokeRoundedCalendar03],
           value: vm.activityView,
           onChanged: vm.setActivityView,
         ),
@@ -113,12 +115,12 @@ class _ActivityScreenState extends State<ActivityScreen> {
             ]),
           ),
           const SizedBox(height: 10),
-          Text.rich(TextSpan(style: context.text.bodySmall, children: [
-            TextSpan(text: '${l.actCount(list.length)} · '),
-            TextSpan(text: '+${f.money(sums.income)}', style: TextStyle(color: fin.income, fontWeight: FontWeight.w700)),
-            const TextSpan(text: ' · '),
-            TextSpan(text: '−${f.money(sums.expense)}', style: TextStyle(color: fin.expense, fontWeight: FontWeight.w700)),
-          ])),
+          Wrap(spacing: 12, runSpacing: 4, crossAxisAlignment: WrapCrossAlignment.center, children: [
+            Text(l.actCount(list.length), style: context.text.bodySmall),
+            FlowAmount(MoneyFlow.income, f.money(sums.income)),
+            FlowAmount(MoneyFlow.expense, f.money(sums.expense)),
+            FlowAmount(MoneyFlow.net, f.money(sums.net.abs()), value: sums.net),
+          ]),
         ]),
       ),
       if (list.isEmpty) Padding(padding: const EdgeInsets.only(top: 12), child: AppCard(child: EmptyState('🗓️', l.actEmptyMonth))),
@@ -141,10 +143,11 @@ class _ActivityScreenState extends State<ActivityScreen> {
   }
 
   List<Widget> _dayTotals(BuildContext context, Totals s) {
-    final f = context.fmt, fin = context.fin;
+    final f = context.fmt;
     return [
-      if (s.income > 0) Text('+${f.money(s.income)} ', style: TextStyle(color: fin.income, fontWeight: FontWeight.w700, fontSize: 13)),
-      if (s.expense > 0) Text('−${f.money(s.expense)}', style: TextStyle(color: fin.expense, fontWeight: FontWeight.w700, fontSize: 13)),
+      if (s.income > 0) FlowAmount(MoneyFlow.income, f.money(s.income)),
+      if (s.income > 0 && s.expense > 0) const SizedBox(width: 10),
+      if (s.expense > 0) FlowAmount(MoneyFlow.expense, f.money(s.expense)),
     ];
   }
 
@@ -173,10 +176,11 @@ class _ActivityScreenState extends State<ActivityScreen> {
     final ds = Totals.of(dayList);
     final today = todayIso();
 
-    Widget stat(String label, int v, Color c) => Expanded(
+    Widget stat(String label, int v, MoneyFlow flow) => Expanded(
           child: Column(children: [
             Text(label, style: TextStyle(color: fin.muted, fontWeight: FontWeight.w600)),
-            Text(f.short(v), style: TextStyle(color: c, fontWeight: FontWeight.w800, fontSize: 18)),
+            const SizedBox(height: 2),
+            FlowAmount(flow, f.short(flow == MoneyFlow.net ? v.abs() : v), value: v, size: 17),
           ]),
         );
 
@@ -184,9 +188,9 @@ class _ActivityScreenState extends State<ActivityScreen> {
       AppCard(
         child: Column(children: [
           Row(children: [
-            stat(l.income, sums.income, fin.income),
-            stat(l.expenses, sums.expense, fin.expense),
-            stat(l.net, sums.net, sums.net < 0 ? fin.expense : fin.income),
+            stat(l.income, sums.income, MoneyFlow.income),
+            stat(l.expenses, sums.expense, MoneyFlow.expense),
+            stat(l.net, sums.net, MoneyFlow.net),
           ]),
           const SizedBox(height: 8),
           Text(l.calAvg(f.short(avg), spendDays), style: context.text.bodySmall, textAlign: TextAlign.center),
@@ -251,12 +255,11 @@ class _ActivityScreenState extends State<ActivityScreen> {
             EmptyState('🌤️', l.calEmptyDay)
           else ...[
             const SizedBox(height: 4),
-            Text.rich(TextSpan(style: context.text.bodySmall, children: [
-              TextSpan(text: '${l.actCount(dayList.length)} · '),
-              TextSpan(text: '${l.calIn} ${f.money(ds.income)}', style: TextStyle(color: fin.income)),
-              const TextSpan(text: ' · '),
-              TextSpan(text: '${l.calOut} ${f.money(ds.expense)}', style: TextStyle(color: fin.expense)),
-            ])),
+            Wrap(spacing: 12, crossAxisAlignment: WrapCrossAlignment.center, children: [
+              Text(l.actCount(dayList.length), style: context.text.bodySmall),
+              FlowAmount(MoneyFlow.income, f.money(ds.income), bold: false),
+              FlowAmount(MoneyFlow.expense, f.money(ds.expense), bold: false),
+            ]),
             for (final t in dayList) TxTile(tx: t, ledger: ledger, showDate: false, onTap: () => openTxForm(context, tx: t), onDelete: () => deleteWithUndo(context.l, context.read<TransactionsViewModel>(), t)),
           ],
         ]),

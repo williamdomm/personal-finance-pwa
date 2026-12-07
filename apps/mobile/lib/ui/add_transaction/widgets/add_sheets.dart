@@ -1,3 +1,4 @@
+import 'package:hugeicons/hugeicons.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter/services.dart';
 import 'package:provider/provider.dart';
@@ -137,6 +138,7 @@ class _ModeSwitch extends StatelessWidget {
       padding: const EdgeInsets.only(bottom: 14),
       child: Segmented<bool>(
         items: [(false, l.qModeQuick), (true, l.qModeManual)],
+        icons: const [HugeIcons.strokeRoundedFlash, HugeIcons.strokeRoundedPencilEdit01],
         value: manual,
         onChanged: onChanged,
       ),
@@ -587,6 +589,7 @@ class _TxFormState extends State<_TxForm> {
       if (!widget.embedded) SheetTitle(title),
       Segmented<EntryType>(
         items: [(EntryType.expense, l.expense), (EntryType.income, l.income), (EntryType.transfer, l.transfer)],
+        icons: const [HugeIcons.strokeRoundedArrowUpRight01, HugeIcons.strokeRoundedArrowDownLeft01, HugeIcons.strokeRoundedArrowDataTransferHorizontal],
         value: _type,
         onChanged: (t) => setState(() => _type = t),
       ),
