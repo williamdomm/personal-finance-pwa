@@ -5,6 +5,7 @@ import 'package:vn_finance_parser/vn_finance_parser.dart';
 
 import '../../../data/services/speech/speech_service.dart';
 import '../../../domain/models/ledger.dart';
+import '../../../domain/models/plans.dart';
 import '../../../domain/models/records.dart';
 import '../../../domain/use_cases/parse_quick_add.dart';
 import '../../../utils/dates.dart';
@@ -13,6 +14,7 @@ import '../../core/l10n/l10n.dart';
 import '../../core/theme/app_theme.dart';
 import '../../core/widgets/common.dart';
 import '../../core/widgets/feedback.dart';
+import '../../plans/view_models/plans_view_model.dart';
 import '../view_models/transactions_view_model.dart';
 
 /// Localised display name of a wallet / category id (for the parsers and AI prompt).
@@ -471,6 +473,9 @@ class _TxFormState extends State<_TxForm> {
   late String _walletId;
   late String _toWalletId;
   late String _date;
+
+  /// "Repeat" on a new transaction: also creates a recurring one (FR-110).
+  Freq? _repeat;
   final _amount = TextEditingController();
   final _note = TextEditingController();
   final _amountFocus = FocusNode();
@@ -528,9 +533,25 @@ class _TxFormState extends State<_TxForm> {
           error: true);
       return;
     }
+    final plans = context.read<PlansViewModel>();
+    final repeat = _repeat;
     Navigator.of(context).pop();
     final old = widget.tx;
     final rec = await vm.save(t, inboxId: widget.inboxId);
+    if (repeat != null && !t.isTransfer) {
+      await plans.saveRecurring(Recurring(
+        id: '',
+        type: t.type,
+        amount: t.amount,
+        categoryId: t.categoryId,
+        walletId: t.walletId,
+        note: t.note,
+        freq: repeat,
+        startDate: t.date,
+        lastDate: t.date,
+        updatedAt: 0,
+      ));
+    }
     if (widget.inboxId != null) {
       showToast(l.txAdded);
     } else {
@@ -586,14 +607,14 @@ class _TxFormState extends State<_TxForm> {
       ],
       // One tap instead of dropdowns / the date picker for the common choices.
       FieldLabel(tr ? l.txFrom : l.txWallet),
-      _ChipRow<String>(
+      ChipChoices<String>(
         items: [for (final w in vm.ledger.wallets) (w.id, '${w.icon} ${l.walletName(w)}')],
         value: _walletId,
         onChanged: (v) => setState(() => _walletId = v),
       ),
       if (tr) ...[
         FieldLabel(l.txTo),
-        _ChipRow<String>(
+        ChipChoices<String>(
           items: [for (final w in vm.ledger.wallets) (w.id, '${w.icon} ${l.walletName(w)}')],
           value: _toWalletId,
           onChanged: (v) => setState(() => _toWalletId = v),
@@ -603,7 +624,7 @@ class _TxFormState extends State<_TxForm> {
       Builder(builder: (_) {
         final today = todayIso(), yesterday = isoDay(DateTime.now().subtract(const Duration(days: 1)));
         final other = _date != today && _date != yesterday;
-        return _ChipRow<String>(
+        return ChipChoices<String>(
           items: [
             (today, l.today),
             (yesterday, l.yesterday),
@@ -615,6 +636,14 @@ class _TxFormState extends State<_TxForm> {
       }),
       FieldLabel(l.txNote),
       TextField(controller: _note, maxLength: 500, decoration: InputDecoration(hintText: l.txOptional, counterText: '')),
+      if (!_isEdit && widget.inboxId == null && !tr) ...[
+        FieldLabel(l.recRepeat),
+        ChipChoices<Freq?>(
+          items: [(null, l.recNone), (Freq.weekly, l.recWeekly), (Freq.monthly, l.recMonthly), (Freq.yearly, l.recYearly)],
+          value: _repeat,
+          onChanged: (v) => setState(() => _repeat = v),
+        ),
+      ],
       FormActions(
         onSave: _save,
         onDelete: _isEdit
@@ -626,26 +655,4 @@ class _TxFormState extends State<_TxForm> {
       ),
     ]);
   }
-}
-
-/// A wrapping row of single-choice chips (wallets, dates).
-class _ChipRow<T> extends StatelessWidget {
-  const _ChipRow({required this.items, required this.value, required this.onChanged});
-  final List<(T, String)> items;
-  final T value;
-  final ValueChanged<T> onChanged;
-
-  @override
-  Widget build(BuildContext context) => Wrap(spacing: 8, runSpacing: 8, children: [
-        for (final (v, label) in items)
-          ChoiceChip(
-            label: Text(label),
-            selected: v == value,
-            showCheckmark: false,
-            onSelected: (_) {
-              HapticFeedback.selectionClick();
-              onChanged(v);
-            },
-          ),
-      ]);
 }

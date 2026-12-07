@@ -15,6 +15,7 @@ import 'routing/router.dart';
 import 'ui/core/l10n/l10n.dart';
 import 'ui/core/theme/app_theme.dart';
 import 'ui/core/widgets/feedback.dart';
+import 'ui/shell/widgets/app_lock.dart';
 import 'ui/inbox/widgets/inbox_sheet.dart';
 import 'ui/shell/widgets/app_shell.dart';
 
@@ -36,7 +37,7 @@ class _PersonalFinanceAppState extends State<PersonalFinanceApp> with WidgetsBin
     super.initState();
     WidgetsBinding.instance.addObserver(this);
     _scheduleThemeTick();
-    widget.deps.inbox.onNewItems = (n) => showToast(_l?.ibNewN(n) ?? '');
+    widget.deps.inbox.onNewItems = (n, {recurring = false}) => showToast((recurring ? _l?.recDueN(n) : _l?.ibNewN(n)) ?? '');
     _listenForShares();
   }
 
@@ -130,7 +131,7 @@ class _PersonalFinanceAppState extends State<PersonalFinanceApp> with WidgetsBin
           localeResolutionCallback: (locale, supported) =>
               locale?.languageCode == 'vi' ? const Locale('vi') : const Locale('en'),
           routerConfig: _router,
-          builder: (context, child) => ToastHost(child: child ?? const SizedBox.shrink()),
+          builder: (context, child) => AppLock(child: ToastHost(child: child ?? const SizedBox.shrink())),
         );
       }),
     );

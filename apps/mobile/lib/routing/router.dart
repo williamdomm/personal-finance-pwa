@@ -7,6 +7,7 @@ import '../ui/home/widgets/home_screen.dart';
 import '../ui/insights/widgets/insights_screen.dart';
 import '../ui/settings/widgets/settings_screen.dart';
 import '../ui/shell/widgets/app_shell.dart';
+import '../ui/plans/widgets/plans_screens.dart';
 import 'routes.dart';
 
 /// Four tabs in a stateful shell (each keeps its scroll position). Sheets are modal
@@ -24,6 +25,9 @@ GoRouter buildRouter() => GoRouter(
           ],
         ),
         // Full-screen pages pushed above the tabs (system back pops them first).
+        GoRoute(path: Routes.recurring, builder: (_, _) => const RecurringScreen()),
+        GoRoute(path: Routes.debts, builder: (_, _) => const DebtsScreen()),
+        GoRoute(path: Routes.goals, builder: (_, _) => const GoalsScreen()),
         GoRoute(
           path: Routes.groups,
           builder: (_, _) => const GroupsScreen(),

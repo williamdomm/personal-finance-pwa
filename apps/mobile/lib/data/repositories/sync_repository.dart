@@ -128,11 +128,17 @@ class SyncRepository extends ChangeNotifier with WidgetsBindingObserver {
       final since = int.tryParse(await _db.getMeta(key) ?? '') ?? 0;
       final sent = _ledger.dirtyChanges();
       final res = await b.sync(since, sent);
-      final changed = await _ledger.applySyncResult(sent, res.changes);
+      // Rows of a table that failed stay dirty (pushed again next time).
+      final accepted = {for (final e in sent.entries) if (!res.errors.containsKey(e.key)) e.key: e.value};
+      final changed = await _ledger.applySyncResult(accepted, res.changes);
       await _db.setMeta(key, '${res.cursor}');
       _lastSync = DateTime.now().millisecondsSinceEpoch;
-      _lastError = '';
       await _db.setMeta('lastSync', '$_lastSync');
+      if (res.errors.isNotEmpty) {
+        // The other tables synced; report the failing one(s) and retry with backoff.
+        throw res.errors.values.first;
+      }
+      _lastError = '';
       await _db.setMeta('lastError', '');
       _failures = 0;
       return changed;

@@ -1,6 +1,9 @@
 /// Result of one sync round with a backend.
 class SyncResponse {
-  const SyncResponse({required this.cursor, required this.changes});
+  const SyncResponse({required this.cursor, required this.changes, this.errors = const {}});
+
+  /// Tables that failed (e.g. rules not deployed yet for a new table); the others synced.
+  final Map<String, Object> errors;
 
   /// Opaque position to pass as `since` next time (server time in ms).
   final int cursor;

@@ -646,5 +646,196 @@
         "type": "String"
       }
     }
+  },
+  "plansRecurring": "Recurring",
+  "plansDebts": "Debts",
+  "plansGoals": "Savings",
+  "recTitle": "Recurring transactions",
+  "recEmpty": "Rent, internet, salary… add them once and they show up on their own.",
+  "recAdd": "Add recurring",
+  "recEdit": "Edit recurring",
+  "recMonthly": "Monthly",
+  "recWeekly": "Weekly",
+  "recYearly": "Yearly",
+  "recFreq": "Repeats",
+  "recStart": "First date",
+  "recAuto": "Add automatically",
+  "recAutoHint": "Off: a draft appears in the bank inbox for you to confirm with one tap.",
+  "recNext": "Next: {date}",
+  "recPerMonth": "≈ {x} a month in recurring expenses",
+  "recSaved": "Recurring transaction saved",
+  "recDeleted": "Recurring transaction deleted",
+  "recRepeat": "Repeat",
+  "recNone": "Once",
+  "recCount": "{n} active",
+  "debtTitle": "Debts",
+  "debtEmpty": "Lent someone money or borrowed some? Keep track here.",
+  "debtAdd": "Add debt",
+  "debtEdit": "Edit debt",
+  "debtLent": "I lent",
+  "debtBorrowed": "I borrowed",
+  "debtPerson": "Who",
+  "debtPersonPh": "Name",
+  "debtOwedToMe": "Owed to you",
+  "debtIOwe": "You owe",
+  "debtOpen": "Open",
+  "debtSettled": "Settled",
+  "debtDue": "Due date",
+  "debtNoDue": "No due date",
+  "debtIn1w": "In 1 week",
+  "debtIn1m": "In 1 month",
+  "debtLeft": "{x} left",
+  "debtPaidOf": "Paid {paid} of {total}",
+  "debtOverdue": "Overdue",
+  "debtRecord": "Record a payment",
+  "debtPaidAll": "Paid in full",
+  "debtPayments": "Payments",
+  "debtSaved": "Debt saved",
+  "debtDeleted": "Debt deleted",
+  "debtPaymentSaved": "Payment recorded",
+  "debtNeedPerson": "Enter a name",
+  "debtLentTo": "Lent to {name}",
+  "debtBorrowedFrom": "Borrowed from {name}",
+  "debtSummary": "{a} owed to you · you owe {b}",
+  "goalTitle": "Savings goals",
+  "goalEmpty": "Saving for something? Set a goal and add money as you go.",
+  "goalAdd": "New goal",
+  "goalEdit": "Edit goal",
+  "goalName": "Goal",
+  "goalNamePh": "e.g. New phone, Trip to Japan",
+  "goalTarget": "Target",
+  "goalDeadline": "Deadline",
+  "goalNoDeadline": "No deadline",
+  "goalIn6m": "In 6 months",
+  "goalIn1y": "In 1 year",
+  "goalSavedOf": "{saved} of {target}",
+  "goalPerMonth": "Save {x} a month to make it by {date}",
+  "goalReached": "Goal reached!",
+  "goalDeposit": "Add money",
+  "goalWithdraw": "Take out",
+  "goalDeposits": "History",
+  "goalSaved": "Goal saved",
+  "goalDeleted": "Goal deleted",
+  "goalAdded": "Added {x} to {name}",
+  "goalTotal": "{x} saved",
+  "goalNeedName": "Enter a name for the goal",
+  "goalNeedTarget": "Enter a target amount",
+  "plansNeedAmount": "Enter an amount",
+  "@recNext": {
+    "placeholders": {
+      "date": {
+        "type": "String"
+      }
+    }
+  },
+  "@recPerMonth": {
+    "placeholders": {
+      "x": {
+        "type": "String"
+      }
+    }
+  },
+  "@recCount": {
+    "placeholders": {
+      "n": {
+        "type": "int"
+      }
+    }
+  },
+  "@debtLeft": {
+    "placeholders": {
+      "x": {
+        "type": "String"
+      }
+    }
+  },
+  "@debtPaidOf": {
+    "placeholders": {
+      "paid": {
+        "type": "String"
+      },
+      "total": {
+        "type": "String"
+      }
+    }
+  },
+  "@debtLentTo": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "@debtBorrowedFrom": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "@debtSummary": {
+    "placeholders": {
+      "a": {
+        "type": "String"
+      },
+      "b": {
+        "type": "String"
+      }
+    }
+  },
+  "@goalSavedOf": {
+    "placeholders": {
+      "saved": {
+        "type": "String"
+      },
+      "target": {
+        "type": "String"
+      }
+    }
+  },
+  "@goalPerMonth": {
+    "placeholders": {
+      "x": {
+        "type": "String"
+      },
+      "date": {
+        "type": "String"
+      }
+    }
+  },
+  "@goalAdded": {
+    "placeholders": {
+      "x": {
+        "type": "String"
+      },
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "@goalTotal": {
+    "placeholders": {
+      "x": {
+        "type": "String"
+      }
+    }
+  },
+  "plansGroups": "Groups",
+  "plansGroupsHint": "Split bills",
+  "lockTitle": "App lock",
+  "lockSub": "Fingerprint, face or the phone's PIN when opening the app",
+  "lockReason": "Unlock Personal Finance",
+  "lockUnlock": "Unlock",
+  "lockUnsupported": "Set a screen lock on the phone first",
+  "lockOn": "App lock on",
+  "lockOff": "App lock off",
+  "lockLocked": "Personal Finance is locked",
+  "recDueN": "{n, plural, =1{1 recurring transaction is due – confirm it in the inbox} other{{n} recurring transactions are due – confirm them in the inbox}}",
+  "@recDueN": {
+    "placeholders": {
+      "n": {
+        "type": "int"
+      }
+    }
   }
 }

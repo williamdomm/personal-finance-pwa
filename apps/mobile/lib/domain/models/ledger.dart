@@ -1,6 +1,7 @@
 import 'package:vn_finance_parser/vn_finance_parser.dart';
 
 import '../../utils/dates.dart';
+import 'plans.dart';
 import 'records.dart';
 
 /// Income and expense totals of a set of transactions (transfers are neither).
@@ -43,7 +44,12 @@ class Ledger {
     required List<Wallet> wallets,
     required List<Category> categories,
     required List<Budget> budgets,
-  })  : allTransactions = transactions,
+    List<PlanRecord> plans = const [],
+  })  : allPlans = plans,
+        recurring = plans.whereType<Recurring>().where((r) => !r.deleted).toList()..sort((a, b) => a.startDate.compareTo(b.startDate)),
+        debts = plans.whereType<Debt>().where((r) => !r.deleted).toList()..sort((a, b) => b.date.compareTo(a.date)),
+        goals = plans.whereType<Goal>().where((r) => !r.deleted).toList(),
+        allTransactions = transactions,
         allWallets = wallets,
         allCategories = categories,
         allBudgets = budgets,
@@ -66,6 +72,13 @@ class Ledger {
   final List<Wallet> allWallets;
   final List<Category> allCategories;
   final List<Budget> allBudgets;
+
+  /// Recurring transactions, debts and goals (including soft-deleted rows).
+  final List<PlanRecord> allPlans;
+  final List<Recurring> recurring;
+  final List<Debt> debts;
+  final List<Goal> goals;
+  PlanRecord? plan(String id) => allPlans.where((p) => p.id == id).firstOrNull;
 
   /// Live rows; transactions newest first.
   final List<Transaction> transactions;

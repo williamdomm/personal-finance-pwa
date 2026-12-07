@@ -54,6 +54,25 @@ describe('users/{uid}', () => {
     await assertSucceeds(setDoc(doc(db, 'users/alice/budgets/b1'), { id: 'b1', categoryId: 'c_food', limit: 3000000, ...base }));
   });
 
+  test('recurring transactions, debts and goals are accepted and validated', async () => {
+    const db = env.authenticatedContext('alice').firestore();
+    const base = { updatedAt: 1, deleted: 0, syncedAt: serverTimestamp() };
+    const rec = { id: 'rc1', type: 'expense', amount: 250000, categoryId: 'c_bills', walletId: 'w_bank', note: 'Internet',
+      freq: 'monthly', startDate: '2026-12-04', lastDate: '', auto: 0, ...base };
+    const debt = { id: 'd1', person: 'Minh', kind: 'lent', amount: 500000, date: '2026-12-01', dueDate: '', note: '',
+      payments: [{ date: '2026-12-05', amount: 200000 }], ...base };
+    const goal = { id: 'g1', name: 'Xe máy', icon: '🛵', target: 30000000, deadline: '2027-06-01',
+      deposits: [{ date: '2026-12-05', amount: 1000000 }], ...base };
+    await assertSucceeds(setDoc(doc(db, 'users/alice/recurring/rc1'), rec));
+    await assertSucceeds(setDoc(doc(db, 'users/alice/debts/d1'), debt));
+    await assertSucceeds(setDoc(doc(db, 'users/alice/goals/g1'), goal));
+    await assertFails(setDoc(doc(db, 'users/alice/recurring/rc1'), { ...rec, freq: 'hourly' }));
+    await assertFails(setDoc(doc(db, 'users/alice/debts/d1'), { ...debt, kind: 'gift' }));
+    await assertFails(setDoc(doc(db, 'users/alice/goals/g1'), { ...goal, extra: 1 }));
+    const bob = env.authenticatedContext('bob').firestore();
+    await assertFails(getDoc(doc(bob, 'users/alice/debts/d1')));
+  });
+
   test('records are never hard-deleted', async () => {
     const db = env.authenticatedContext('alice').firestore();
     await assertSucceeds(setDoc(doc(db, 'users/alice/transactions/t1'), tx()));

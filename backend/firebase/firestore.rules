@@ -1,6 +1,7 @@
 rules_version = '2';
 
-// Personal data: users/{uid}/{table}/{id}, one document per record in the app's sync format.
+// Personal data: users/{uid}/{table}/{id}, one document per record in the app's sync format
+// (transactions, wallets, categories, budgets, recurring, debts, goals).
 // Only the signed-in owner can read or write it. Records are never hard-deleted (soft delete
 // with deleted = 1), and every write must carry the server time in syncedAt (pull cursor).
 // Groups (split bills): members can read their groups; all writes go through the Python
@@ -37,7 +38,25 @@ service cloud.firestore {
           && d.name is string && d.name.size() <= 200)
         || (table == 'budgets'
           && common(id, ['categoryId', 'limit'])
-          && d.limit is number);
+          && d.limit is number)
+        || (table == 'recurring'
+          && common(id, ['type', 'amount', 'categoryId', 'walletId', 'note', 'freq', 'startDate', 'lastDate', 'auto'])
+          && d.type in ['expense', 'income', 'transfer']
+          && d.amount is number
+          && d.freq in ['weekly', 'monthly', 'yearly']
+          && d.note is string && d.note.size() <= 1000)
+        || (table == 'debts'
+          && common(id, ['person', 'kind', 'amount', 'date', 'dueDate', 'note', 'payments'])
+          && d.kind in ['lent', 'borrowed']
+          && d.amount is number
+          && d.person is string && d.person.size() <= 200
+          && d.note is string && d.note.size() <= 1000
+          && d.payments is list && d.payments.size() <= 500)
+        || (table == 'goals'
+          && common(id, ['name', 'icon', 'target', 'deadline', 'deposits'])
+          && d.target is number
+          && d.name is string && d.name.size() <= 200
+          && d.deposits is list && d.deposits.size() <= 1000);
     }
 
     match /users/{uid}/{table}/{id} {
