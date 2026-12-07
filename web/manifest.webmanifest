@@ -1,6 +1,6 @@
 {
-  "name": "Personal Finance",
-  "short_name": "Finance",
+  "name": "Sapling",
+  "short_name": "Sapling",
   "description": "Track income and expenses – works offline, syncs to Google Sheets",
   "lang": "en",
   "start_url": "./",

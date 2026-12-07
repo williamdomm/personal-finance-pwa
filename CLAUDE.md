@@ -40,6 +40,9 @@
   - The signing key's SHA-1/SHA-256 are registered on the Android app (needed for Google sign-in).
 - Toolchain on the owner's Mac (Homebrew): Flutter in `/opt/homebrew/share/flutter`, Android SDK in `/opt/homebrew/share/android-commandlinetools`, JDK 21 (`/opt/homebrew/opt/openjdk@21`). No IDE – build from the CLI or CI and install with adb.
 
+## Name and icon
+- The app is called **Sapling** (shown under the icon, in the notification-access list and in texts); the icon is logo concept 9 "Money sprout" (`apps/mobile/assets/icon/src`, `meta/design/logo-concepts/`). Code names stay `personal_finance` / `io.github.williamdomm.personalfinance` / repo `personal-finance-pwa` (changing the applicationId would break installs over older versions).
+
 ## What the app is
 A personal finance app (income/expense by category, wallets, budgets, reports, calendar) that is **100% offline-first**. The v2 Flutter app and Firebase backend are described above; this section describes **v1**, whose web app now only serves as the live demo (data stays in the browser, no sync).
 

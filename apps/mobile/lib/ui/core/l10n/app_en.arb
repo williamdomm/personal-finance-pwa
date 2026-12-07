@@ -208,7 +208,7 @@
   "aiDlStarted": "Downloading the model in the background",
   "setBank": "Bank notifications",
   "setChecking": "Checking…",
-  "setBankHintNative": "The app reads balance-change notifications from your bank and e-wallet apps (even when it’s closed) and puts them in the Bank inbox for you to confirm. Nothing leaves your phone.\nSwitch greyed out? Android 13+: Settings → Apps → Finance → ⋮ → Allow restricted settings.",
+  "setBankHintNative": "The app reads balance-change notifications from your bank and e-wallet apps (even when it’s closed) and puts them in the Bank inbox for you to confirm. Nothing leaves your phone.\nSwitch greyed out? Android 13+: Settings → Apps → Sapling → ⋮ → Allow restricted settings.",
   "setInbox": "Inbox ({n})",
   "@setInbox": {
     "placeholders": {
@@ -221,7 +221,7 @@
   "setSettingsBtn": "Settings",
   "setNativeErr": "Could not reach the Android part of the app – please reinstall the latest version",
   "setNotifOn": "● Enabled – bank notifications are captured",
-  "setNotifOff": "● Not enabled – tap “Enable access” and turn on Finance",
+  "setNotifOff": "● Not enabled – tap “Enable access” and turn on Sapling",
   "setWallets": "Wallets / Accounts",
   "setAddWallet": "+ Add wallet",
   "setOpening": "Opening balance: {x}",
@@ -475,7 +475,7 @@
     }
   },
   "grpInvite": "Invite",
-  "grpInviteText": "Join my group \"{name}\" in Personal Finance: open Groups & split bills → Join with code → {code}",
+  "grpInviteText": "Join my group \"{name}\" in Sapling: open Groups & split bills → Join with code → {code}",
   "@grpInviteText": {
     "placeholders": {
       "name": {
@@ -824,12 +824,12 @@
   "plansGroupsHint": "Split bills",
   "lockTitle": "App lock",
   "lockSub": "Fingerprint, face or the phone's PIN when opening the app",
-  "lockReason": "Unlock Personal Finance",
+  "lockReason": "Unlock Sapling",
   "lockUnlock": "Unlock",
   "lockUnsupported": "Set a screen lock on the phone first",
   "lockOn": "App lock on",
   "lockOff": "App lock off",
-  "lockLocked": "Personal Finance is locked",
+  "lockLocked": "Sapling is locked",
   "recDueN": "{n, plural, =1{1 recurring transaction is due – confirm it in the inbox} other{{n} recurring transactions are due – confirm them in the inbox}}",
   "@recDueN": {
     "placeholders": {
