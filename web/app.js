@@ -20,7 +20,7 @@ const DATE_TXT = {
 
 /* Default data – fixed IDs so several devices seeding at once never create duplicates */
 const SEED_CATS = [
-  ['c_food', 'expense', '🍜', '#ef4444'], ['c_transport', 'expense', '🛵', '#f97316'], ['c_housing', 'expense', '🏠', '#a855f7'],
+  ['c_food', 'expense', '🍜', '#ef4444'], ['c_transport', 'expense', '🚗', '#f97316'], ['c_housing', 'expense', '🏠', '#a855f7'],
   ['c_bills', 'expense', '💡', '#eab308'], ['c_shopping', 'expense', '🛍️', '#ec4899'], ['c_entertainment', 'expense', '🎮', '#8b5cf6'],
   ['c_health', 'expense', '💊', '#14b8a6'], ['c_education', 'expense', '📚', '#3b82f6'], ['c_family', 'expense', '👪', '#f43f5e'],
   ['c_other_expense', 'expense', '📦', '#64748b'], ['c_salary', 'income', '💼', '#16a34a'], ['c_bonus', 'income', '🎁', '#22c55e'],
