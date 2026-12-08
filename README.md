@@ -2,7 +2,7 @@
 
 # 🌱 Sapling
 
-![Offline first](https://img.shields.io/badge/offline-first-0f766e) ![Flutter](https://img.shields.io/badge/app-Flutter-02569B) ![Firebase](https://img.shields.io/badge/backend-Firebase-FFCA28)
+[![Live demo](https://img.shields.io/badge/▶_live_demo-open-0f766e)](https://williamdomm.github.io/sapling-finance/) [![Download APK](https://img.shields.io/github/v/release/williamdomm/sapling-finance?label=Android%20APK&color=064e3b)](https://github.com/williamdomm/sapling-finance/releases/latest/download/personal-finance.apk) ![Offline first](https://img.shields.io/badge/offline-first-0f766e) ![Flutter](https://img.shields.io/badge/app-Flutter-02569B) ![Firebase](https://img.shields.io/badge/backend-Firebase-FFCA28)
 
 **Sapling** is a mobile personal-finance app that **works 100% offline, no account needed**. Your savings goals grow like plants, from seed to bloom. Sign in with Google when you want a cloud backup and sync across your devices.
 

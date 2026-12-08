@@ -6,6 +6,15 @@
 <title>Sapling Demo</title>
 <meta name="description" content="Live demo of the Sapling app with sample data: jump to any screen, sheet or theme.">
 <meta name="theme-color" content="#0e1020">
+<link rel="icon" href="demo/icons/icon-192.png">
+<link rel="apple-touch-icon" href="demo/icons/icon-192.png">
+<meta property="og:type" content="website">
+<meta property="og:title" content="Sapling – offline-first money tracker (live demo)">
+<meta property="og:description" content="Bank notifications become transactions, “phở 45k tiền mặt” becomes a record, budgets, split bills and savings goals that grow like plants. Try it in your browser with sample data.">
+<meta property="og:url" content="https://williamdomm.github.io/sapling-finance/">
+<meta property="og:image" content="https://williamdomm.github.io/sapling-finance/social-preview.png">
+<meta property="og:image:width" content="1280"><meta property="og:image:height" content="640">
+<meta name="twitter:card" content="summary_large_image">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap">
@@ -38,9 +47,9 @@ a { color: var(--pri-2); }
 .nav { display: flex; flex-direction: column; gap: 18px; overflow-y: auto; min-height: 0; padding-right: 4px; }
 .brand { display: flex; align-items: center; gap: 12px; }
 .brand .logo {
-  width: 42px; height: 42px; border-radius: 13px; display: grid; place-items: center; font-size: 22px; font-weight: 800; color: #fff;
-  background: linear-gradient(135deg, #5b4cf5, #8b5cf6 55%, #d946ef);
+  width: 42px; height: 42px; flex: none; filter: drop-shadow(0 6px 14px rgba(6, 78, 59, .35));
 }
+.brand .logo svg { width: 100%; height: 100%; display: block; }
 .brand b { display: block; font-size: 17px; }
 .brand span { color: var(--muted); font-size: 12.5px; }
 .group { display: flex; flex-direction: column; gap: 4px; }
@@ -110,7 +119,19 @@ a { color: var(--pri-2); }
 <div class="layout">
   <nav class="nav" aria-label="Screens">
     <div class="brand">
-      <div class="logo">₫</div>
+      <div class="logo" aria-hidden="true"><svg role="img" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#064E3B"/><stop offset="1" stop-color="#0F766E"/></linearGradient>
+    <linearGradient id="gold" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#FDE68A"/><stop offset="1" stop-color="#F59E0B"/></linearGradient>
+    <linearGradient id="leaf" x1="0" y1="1" x2="1" y2="0"><stop offset="0" stop-color="#34D399"/><stop offset="1" stop-color="#A7F3D0"/></linearGradient>
+  </defs><rect width="512" height="512" rx="116" fill="url(#bg)"/>
+  <!-- a sprout growing from a coin: money that grows -->
+  <path d="M 256 300 C 256 250 256 220 256 190" stroke="#A7F3D0" stroke-width="16" stroke-linecap="round" fill="none"/>
+  <path d="M 256 220 C 206 222 166 192 156 132 C 214 128 252 160 256 220 Z" fill="url(#leaf)"/>
+  <path d="M 256 196 C 300 196 338 168 350 116 C 296 112 260 140 256 196 Z" fill="url(#leaf)"/>
+  <ellipse cx="256" cy="352" rx="124" ry="46" fill="#B45309"/>
+  <ellipse cx="256" cy="336" rx="124" ry="46" fill="url(#gold)"/>
+  <ellipse cx="256" cy="336" rx="92" ry="30" fill="none" stroke="#fff" stroke-opacity=".5" stroke-width="6"/>
+</svg></div>
       <div><b>Sapling</b><span>Live demo · sample data</span></div>
     </div>
     <div id="groups"></div>

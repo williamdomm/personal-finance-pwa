@@ -12,6 +12,7 @@ version=${2:-dev}
 rm -rf "$out"
 mkdir -p "$out/demo"
 cp meta/design/showcase.html "$out/index.html"
+cp meta/design/social-preview.png "$out/social-preview.png"
 # Kill switch for browsers that still run the old PWA service worker registered at the site root
 # (before the app moved to /demo/): it clears the root app's caches, unregisters itself and reloads
 # open pages so they get the current site.

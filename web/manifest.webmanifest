@@ -1,7 +1,7 @@
 {
   "name": "Sapling",
   "short_name": "Sapling",
-  "description": "Track income and expenses – works offline, syncs to Google Sheets",
+  "description": "Offline-first money tracker: quick add in plain language, budgets, split bills and savings goals that grow like plants",
   "lang": "en",
   "start_url": "./",
   "scope": "./",
