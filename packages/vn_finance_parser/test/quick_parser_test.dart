@@ -62,6 +62,7 @@ void main() {
     ('chuyển 500k từ bank sang momo', {'type': EntryType.transfer, 'amount': 500000, 'walletId': 'w_bank', 'toWalletId': 'w_momo'}),
     ('nạp momo 300k', {'type': EntryType.transfer, 'amount': 300000, 'walletId': 'w_bank', 'toWalletId': 'w_momo'}),
     ('lunch 85k yesterday', {'amount': 85000, 'categoryId': 'c_food', 'date': '2026-11-29'}),
+    ('coffee 45k cash', {'amount': 45000, 'categoryId': 'c_food', 'walletId': 'w_cash', 'date': '2026-11-30'}),
     ('pho 45', {'amount': 45000, 'categoryId': 'c_food'}),
   ];
 
