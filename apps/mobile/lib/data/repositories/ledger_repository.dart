@@ -35,8 +35,18 @@ class LedgerRepository extends ChangeNotifier {
       await _db.setMeta('seeded', '1');
     }
     await _reload();
+    await _migrateTransportIcon();
     _loaded = true;
     notifyListeners();
+  }
+
+  /// The Transport seed icon changed from a motorbike to a car. Devices that still show the
+  /// old default get the new one once (synced like any edit); a custom icon is left alone.
+  Future<void> _migrateTransportIcon() async {
+    if (await _db.getMeta('transportCar') != null) return;
+    final c = _ledger.category('c_transport');
+    if (c != null && !c.deleted && c.icon == '🛵') await saveCategory(c.copyWith(icon: '🚗'));
+    await _db.setMeta('transportCar', '1');
   }
 
   Future<void> _reload() async {

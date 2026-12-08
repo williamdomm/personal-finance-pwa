@@ -6,7 +6,7 @@ import 'records.dart';
 /// create duplicates (NFR-020). Names are stored in English and shown localised.
 const seedCategories = <(String id, EntryType type, String icon, String color, String name)>[
   ('c_food', EntryType.expense, '🍜', '#ef4444', 'Food & Drinks'),
-  ('c_transport', EntryType.expense, '🛵', '#f97316', 'Transport'),
+  ('c_transport', EntryType.expense, '🚗', '#f97316', 'Transport'),
   ('c_housing', EntryType.expense, '🏠', '#a855f7', 'Housing'),
   ('c_bills', EntryType.expense, '💡', '#eab308', 'Bills'),
   ('c_shopping', EntryType.expense, '🛍️', '#ec4899', 'Shopping'),

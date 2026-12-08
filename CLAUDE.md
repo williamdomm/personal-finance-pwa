@@ -53,7 +53,7 @@ A personal finance app (income/expense by category, wallets, budgets, reports, c
   - `bank-parser.js` – offline rule-based parser for Vietnamese bank / e-wallet notifications.
   - `quick-parser.js` – offline natural-language parser for quick add ("phở 45k tiền mặt hôm qua").
   - `groups.js` – demo version of groups & split bills (sample friends in `S.groups`, local only; same split / balance rules as `group_balances.dart` – keep in sync). Settings shows a guest-mode account card; Google sign-in is app-only.
-  - `demo.js` – demo mode (under `/demo/` or `?demo`): separate IndexedDB database `personal-finance-demo`, seeds ~3 months of sample data; also used by `scripts/screenshots.mjs`.
+  - `demo.js` – demo mode (under `/demo/` or `?demo`): separate IndexedDB database `sapling-demo-v2` (bump the name when the sample data changes, so returning visitors get the new data), seeds ~3 months of English sample data; also used by `scripts/screenshots.mjs`.
   - `sw.js` – cache-first service worker; `VERSION` is stamped with the commit hash by CI. **Add every new web file to `ASSETS`.**
   - `vendor/` – Chart.js, `capacitor.js` (copied from `node_modules/@capacitor/core/dist/capacitor.js` – needed because the page has no bundler; without it `Capacitor.registerPlugin` is undefined in the Android app), fonts (Plus Jakarta Sans incl. Vietnamese subset).
 - `android/` – Capacitor 8 wrapper (appId `io.github.williamdomm.personalfinance`, minSdk 26). Custom plugins in `android/app/src/main/java/io/github/williamdomm/personalfinance/`:

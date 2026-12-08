@@ -51,7 +51,7 @@ await shot('add-transaction', `go('home'); openTxForm(null);`, 1000);
 await shot('recurring', `go('recurring');`);
 await shot('debts', `go('debts');`);
 await shot('goals', `go('goals');`, 1400);
-await shot('goal', `go('goals'); openGoalDetail('g_bike');`, 1400);
+await shot('goal', `go('goals'); openGoalDetail('g_car');`, 1400);
 await shot('dark', `${theme('dark')} go('home');`, 1200);
 ws.close(); chrome.kill();
 process.exit(0);

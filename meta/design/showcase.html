@@ -10,7 +10,7 @@
 <link rel="apple-touch-icon" href="demo/icons/icon-192.png">
 <meta property="og:type" content="website">
 <meta property="og:title" content="Sapling – offline-first money tracker (live demo)">
-<meta property="og:description" content="Bank notifications become transactions, “phở 45k tiền mặt” becomes a record, budgets, split bills and savings goals that grow like plants. Try it in your browser with sample data.">
+<meta property="og:description" content="Bank notifications become transactions, “lunch 65k cash” becomes a record, budgets, split bills and savings goals that grow like plants. Try it in your browser with sample data.">
 <meta property="og:url" content="https://williamdomm.github.io/sapling-finance/">
 <meta property="og:image" content="https://williamdomm.github.io/sapling-finance/social-preview.png">
 <meta property="og:image:width" content="1280"><meta property="og:image:height" content="640">
@@ -161,7 +161,7 @@ a { color: var(--pri-2); }
       <ul>
         <li>Drag sheets down or tap outside to close them.</li>
         <li>Tap “+” to add; hold it to add by voice.</li>
-        <li>Quick add understands “phở 45k tiền mặt hôm qua”.</li>
+        <li>Quick add understands “lunch 65k cash yesterday” (and the same in Vietnamese).</li>
       </ul>
     </div>
     <div class="card links">
@@ -203,7 +203,7 @@ const VIEWS = [
   ]},
   {group: 'Sheets', items: [
     {id: 'quick', ic: '⚡', name: 'Quick add', run: "go('home'); S.prefs.quickMode='quick'; openQuickSheet()",
-      note: ['Quick add', 'Type or say what you spent. The offline parser understands amounts like 45k or 1tr2, dates like “hôm qua” and wallets like “tiền mặt”; frequent transactions repeat in one tap.'], tags: ['FR-010–018']},
+      note: ['Quick add', 'Type or say what you spent. The offline parser understands amounts like 45k or 1tr2, dates like “yesterday” and wallets like “cash” (Vietnamese works too); frequent transactions repeat in one tap.'], tags: ['FR-010–018']},
     {id: 'manual', ic: '✏️', name: 'Manual entry', run: "go('home'); openTxForm(null, null, null, {quick: true})",
       note: ['Manual entry', 'Expense, income or transfer with amount, category, wallet, date and note. The wallet defaults to Bank.'], tags: ['FR-001–004']},
     {id: 'inbox', ic: '📥', name: 'Bank inbox', run: "go('home'); openInbox()",
@@ -212,7 +212,7 @@ const VIEWS = [
       note: ['Split an expense', 'Who paid, who shares it and how: equally, by shares or exact amounts, with a live preview of each person’s part. The server applies the same rules, so it always adds up.'], tags: ['FR-101']},
     {id: 'invite', ic: '👋', name: 'Invite to group', run: "curGroupId='g_dalat'; go('group'); openInvite(grp())",
       note: ['Invite', 'Share or copy the group’s invite code; friends enter it under Join with code.'], tags: ['FR-100']},
-    {id: 'goal', ic: '🌻', name: 'Goal detail', run: "closeModal(); go('goals'); openGoalDetail('g_bike')",
+    {id: 'goal', ic: '🌻', name: 'Goal detail', run: "closeModal(); go('goals'); openGoalDetail('g_car')",
       note: ['Goal detail', 'The plant in full size. Add money with one tap (+100k … +2M) and watch it grow; Undo takes it back.'], tags: ['FR-112']},
     {id: 'debt', ic: '💸', name: 'Debt detail', run: "closeModal(); go('debts'); openDebtDetail('d_minh')",
       note: ['Debt detail', 'What is left, payments so far, and a quick way to record a partial or full payment.'], tags: ['FR-111']},
@@ -294,7 +294,7 @@ document.getElementById('langSeg').addEventListener('click', e => { const b = e.
 document.getElementById('fab').addEventListener('click', () => document.body.classList.toggle('menu'));
 document.getElementById('sheetBack').addEventListener('click', () => document.body.classList.remove('menu'));
 document.getElementById('reset').addEventListener('click', () => {
-  const req = app().indexedDB.deleteDatabase('personal-finance-demo');
+  const req = app().indexedDB.deleteDatabase(app().PFDemo.dbName);
   const reload = () => frame.contentWindow.location.reload();
   req.onsuccess = req.onerror = req.onblocked = reload;
   try { app().idb._db = null; } catch (e) {}

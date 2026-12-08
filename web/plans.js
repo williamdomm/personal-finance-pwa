@@ -317,7 +317,7 @@ function openGoalDetail(id, from) {
     toast(L('goal.deleted'), null, {label: L('undo'), fn: () => { S.goals.push(g); persist(); render(); }}); });
 }
 function openGoalForm() {
-  const icons = ['🎯', '🏍️', '🚗', '🏠', '✈️', '📱', '💻', '💍', '🎓', '🎁'];
+  const icons = ['🎯', '🚗', '🏍️', '🏠', '✈️', '📱', '💻', '💍', '🎓', '🎁'];
   let icon = '🎯';
   openModal(`<h3>${L('goal.add')}</h3>
     <div class="emojis" id="gIcons">${icons.map(e => `<button type="button">${e}</button>`).join('')}</div>
