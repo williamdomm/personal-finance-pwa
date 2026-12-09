@@ -2,7 +2,7 @@
 
 # 🌱 Sapling
 
-[![Live demo](https://img.shields.io/badge/▶_live_demo-open-0f766e)](https://williamdomm.github.io/sapling-finance/) [![Download APK](https://img.shields.io/github/v/release/williamdomm/sapling-finance?label=Android%20APK&color=064e3b)](https://github.com/williamdomm/sapling-finance/releases/latest/download/personal-finance.apk) ![Offline first](https://img.shields.io/badge/offline-first-0f766e) ![Flutter](https://img.shields.io/badge/app-Flutter-02569B) ![Firebase](https://img.shields.io/badge/backend-Firebase-FFCA28)
+[![Live demo](https://img.shields.io/badge/▶_live_demo-open-0f766e)](https://williamdomm.github.io/sapling-finance/) [![Download APK](https://img.shields.io/github/v/release/williamdomm/sapling-finance?label=Android%20APK&color=064e3b)](https://github.com/williamdomm/sapling-finance/releases/latest/download/personal-finance.apk) ![Offline first](https://img.shields.io/badge/offline-first-0f766e) ![Flutter](https://img.shields.io/badge/app-Flutter-02569B) ![Firebase](https://img.shields.io/badge/backend-Firebase-FFCA28) [![License](https://img.shields.io/badge/license-Apache--2.0-blue)](LICENSE)
 
 **Sapling** is a mobile personal-finance app that **works 100% offline, no account needed**. Your savings goals grow like plants, from seed to bloom. Sign in with Google when you want a cloud backup and sync across your devices.
 
@@ -247,3 +247,7 @@ npm test                                   # web parser tests
 node scripts/screenshots.mjs http://localhost:8765/ meta/design/screens   # README screenshots
 scripts/build-site.sh                      # → _site/ (serve _site/ to try /demo/)
 ```
+
+## License
+
+Sapling is released under the [Apache License 2.0](LICENSE). You may use, modify and redistribute it, including commercially, as long as you keep the license and the [NOTICE](NOTICE) file and mark the files you changed. Third-party files in `web/vendor/` keep their own licenses.
